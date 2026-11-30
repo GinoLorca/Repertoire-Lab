@@ -59,7 +59,7 @@ export default function LegalDots({
             return (
               <g key={mv.to} transform={pip.transform}>
                 <path className="ld-halo" d={pip.d} strokeWidth={pip.halo} />
-                <path className={pip.star ? 'ld-ink star' : 'ld-ink'} d={pip.d} />
+                <path className="ld-ink" d={pip.d} />
               </g>
             );
           })}

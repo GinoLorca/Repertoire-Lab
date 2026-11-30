@@ -92,10 +92,20 @@ test('the Court Cards pips: one per quiet move in the piece\'s suit, no dots, no
   const b = suited(QUEEN.replace(' w ', ' b '), 'd5', 480);
   assert.match(b, /<g class="ld-pips b">/);
   assert.ok(b.includes(`d="${PIP.spade}"`) && !b.includes(`d="${PIP.heart}"`));
-  // a bishop: the Joker's star, inked heavier
+  // the bishops: their king's suit, drawn as every suit is (White's heart, Black's spade; the Joker's star until 2026-11-29)
   const bishop = suited('4k3/8/2n3r1/8/4B3/8/8/4K3 w - - 0 1', 'e4', 480);
-  assert.ok(bishop.includes(`class="ld-ink star" d="${PIP.star}"`));
-  assert.match(bishop, /stroke-width="6.9"/);
+  const bpips = bishop.match(/<g transform="[^"]+"><path class="ld-halo"[^>]*><\/path><path class="ld-ink"[^>]*><\/path><\/g>/g) ?? [];
+  assert.equal(bpips.length, 8); // d5 f5 d3 c2 b1 f3 g2 h1; c6 and g6 are captures
+  assert.match(bishop, /<g class="ld-pips w">/);
+  for (const p of bpips) {
+    assert.ok(p.includes(`class="ld-ink" d="${PIP.heart}"`));
+    assert.match(p, /class="ld-halo" d="[^"]+" stroke-width="4.8"/);
+  }
+  assert.doesNotMatch(bishop, /star/);
+  const bbishop = suited('4k3/8/8/4b3/8/2N3R1/8/4K3 b - - 0 1', 'e5', 480);
+  assert.match(bbishop, /<g class="ld-pips b">/);
+  assert.ok(bbishop.includes(`class="ld-ink" d="${PIP.spade}"`) && !bbishop.includes(`d="${PIP.heart}"`));
+  assert.equal((bbishop.match(/class="ld-ink"/g) ?? []).length, 8); // d6 c7 b8 f6 g7 h8 d4 f4; c3 and g3 are captures
 });
 
 test('a pip sits on its own square, flipped boards included', () => {

@@ -74,7 +74,8 @@ test('the Court Cards set\'s rules key on the set, not on the theme, and its pal
     assert.ok(!r.selector.includes('data-skin="cards"'), `${r.selector}: keyed on the theme`);
   }
   const cc = PIECES.filter((r) => /--cc-(pl|pd|pip|pipc|halo|px)\b/.test(r.body) || /::(before|after)$/.test(r.selector));
-  assert.ok(cc.length >= 20, 'the set\'s rules are in the block');
+  // 19 since 2026-11-29: the bishops' pip rule went, as they wear their king's (named in the K Q rules)
+  assert.ok(cc.length >= 19, 'the set\'s rules are in the block');
   for (const r of cc) for (const sel of parts(r.selector)) assert.ok(sel.includes('[data-ps="courtCards"]'), `${sel}: not the set's`);
   // the set's --ccs-* by day and after dark equal the Court Cards theme's --cc-* (so that theme looks as it did)
   const tok = (sel) => Object.fromEntries(declarations(ALL.find((r) => r.selector === sel && /--cc(s)?-pip-w/.test(r.body)).body));

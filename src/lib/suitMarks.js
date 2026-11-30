@@ -22,20 +22,23 @@
 // on the board's holder instead, every pick and put-down made the browser
 // restyle most of the board.
 //
-// The suits are the Court Cards set's own: White's king and queen hearts,
-// rook and knight diamonds; Black's spades and clubs; both bishops the Joker's
-// star; pawns their army's suit (the spot cards: hearts, spades). Chess Arcade
-// also lets the suit fade in and the gilt glow once; here they're still.
+// The suits are the Court Cards set's own: White's king, queen and bishops
+// hearts, rook and knight diamonds; Black's spades and clubs the same way (the
+// bishops wore the Joker's star until 2026-11-29, which read as a diamond on
+// Black); pawns their army's suit (the spot cards: hearts, spades). Chess
+// Arcade also lets the suit fade in and the gilt glow once; here they're still.
 //
 // Whatever set the boards draw on Court Cards, those are the suits, except the
 // Card Crown set, which prints its own (Chess Arcade's
 // :root[data-skin="cards"][data-pset="cardCrown"] rules): White's queen, rook
-// and knight its narrow diamond, Black's queen clubs (SET_SUITS). So a view
-// hands its set in with the pick (suitPick's `set`).
+// and knight its narrow diamond, Black's queen clubs (SET_SUITS). Its bishops
+// print the Joker's star in their own drawing, which SET_SUITS leaves out: a
+// picked one shows the deck's heart / spade. So a view hands its set in with
+// the pick (suitPick's `set`).
 
 export const SUIT_OF = {
-  wK: 'heart', wQ: 'heart', wP: 'heart', wR: 'diamond', wN: 'diamond', wB: 'star',
-  bK: 'spade', bQ: 'spade', bP: 'spade', bR: 'club', bN: 'club', bB: 'star',
+  wK: 'heart', wQ: 'heart', wB: 'heart', wP: 'heart', wR: 'diamond', wN: 'diamond',
+  bK: 'spade', bQ: 'spade', bB: 'spade', bP: 'spade', bR: 'club', bN: 'club',
 };
 
 // A set's own suits, where they differ from SUIT_OF (Chess Arcade's gen_suithl.py
@@ -112,11 +115,9 @@ export function hasCoordinate(sq, orientation = 'white') {
 export function suitSquareStyles(pick, { orientation = 'white', notation = true, badge = null } = {}) {
   const suit = suitOf(pick?.code, pick?.set);
   if (!suit) return {};
-  const side = pick.code[0];
   const out = { [pick.square]: { '--shl-em': `var(--shl-e${isDarkSquare(pick.square) ? 'b' : 'f'}-${suit})` } };
-  const pip = suit === 'star' ? `star${side}` : suit;
   for (const sq of pick.caps ?? []) {
-    const style = { '--shl-c': `var(--shl-c-${pip})`, '--shl-d': `var(--shl-d-${pip})` };
+    const style = { '--shl-c': `var(--shl-c-${suit})`, '--shl-d': `var(--shl-d-${suit})` };
     if (notation && hasCoordinate(sq, orientation)) {
       style['--shl-alt'] = '1';
       if (sq === badge) style['--shl-c'] = 'none';
@@ -135,31 +136,25 @@ export const PIP = {
   kdiamond: 'M10 0L16.3 10 10 20 3.7 10z',
   spade: 'M10 1.6C8.2 4.6 2 7.7 2 11.8c0 2.3 1.8 3.9 3.9 3.9 1.4 0 2.6-.7 3.3-1.8-.2 1.9-1 3.4-2.7 4.5h7c-1.7-1.1-2.5-2.6-2.7-4.5.7 1.1 1.9 1.8 3.3 1.8 2.1 0 3.9-1.6 3.9-3.9C18 7.7 11.8 4.6 10 1.6z',
   club: 'M10 1.9a3.7 3.7 0 0 0-2.6 6.3A3.7 3.7 0 1 0 9.1 14c-.2 1.9-1 3.3-2.6 4.4h7c-1.6-1.1-2.4-2.5-2.6-4.4a3.7 3.7 0 1 0 1.7-5.8A3.7 3.7 0 0 0 10 1.9z',
-  star: 'M10 .4C10.7 6.6 12.3 8.9 19.6 10 12.3 11.1 10.7 13.4 10 19.6 9.3 13.4 7.7 11.1 .4 10 7.7 8.9 9.3 6.6 10 .4z',
 };
 
 const round = (v) => Math.round(v * 10000) / 10000;
 
 // The quiet move's pip, as Chess Arcade draws it: the suit in its ink over an
-// ivory halo (a round-joined stroke under the fill; the Joker's star inked
-// heavier, with an outline of its own ink, or its thin points read as a
-// glint), centered on the square at 34% of it, from 11 to 30 px. The box is
-// the 20-unit pip plus its halo, so the pip itself is a little smaller.
-// Returns what LegalDots draws: the path, the transform that places it, and
-// the halo's width in the pip's own units.
+// ivory halo (a round-joined stroke under the fill), centered on the square at
+// 34% of it, from 11 to 30 px. The box is the 20-unit pip plus its halo, so
+// the pip itself is a little smaller. Returns what LegalDots draws: the path,
+// the transform that places it, and the halo's width in the pip's own units.
 export function quietPip(suit, size, cx, cy) {
   const d = PIP[suit];
   if (!d) return null;
-  const star = suit === 'star';
-  const fat = star ? 1.7 : 0;
-  const halo = star ? 2.6 : 2.4;
-  const pad = halo + fat / 2 + 0.2;
+  const halo = 2.4;
+  const pad = halo + 0.2;
   const box = Math.min(30, Math.max(11, 0.34 * size));
   const k = box / (20 + 2 * pad);
   return {
     d,
-    star,
-    halo: round(halo * 2 + fat),
+    halo: round(halo * 2),
     transform: `translate(${round(cx - box / 2 + pad * k)} ${round(cy - box / 2 + pad * k)}) scale(${round(k)})`,
   };
 }

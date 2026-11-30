@@ -1,9 +1,9 @@
 {
-  "from": "Chess Arcade with accuracy by piece (the rules RL ported at 7598522, and Analytics' .ga-pci icons added to them: nothing to port)",
+  "from": "fa8324c Court Cards set: bishops wear their king's suit (a heart on White's, a spade on Black's) (review.772d77ab6a.html)",
   "groups": {
     "base": "b8bdc33de81c77fe7bd6830c89c20a9aa955f5541d84b7e35f8656ab8054bc55",
     "set:cardCrown": "072ea5d8e82035cb6c1f56df0d3f9992103f5fffc992d7032edc56dd1d8258c8",
-    "set:courtCards": "6973dc48792c9dc3afd89c6764ea07b1e4f232ce737975df47643b89ffd6e329",
+    "set:courtCards": "37c0f486d12e2c8cd4607e43dc986643f2dc8195134373610fca89af5aef4321",
     "theme:cards": "583e684da2cc3760081ebe01e02d9ebc4d109778bd8eac450c635e5e925ddb98",
     "theme:chessbook": "609413501b174d6a3822bcca5b9476ae96be874b07aba5999cd06a445355d5e4",
     "theme:drivethru": "46e452d081326844a54cb9eb371965a927bb9c1e2b906b8cb8e8c6d47418619b",
