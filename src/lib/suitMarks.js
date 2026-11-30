@@ -31,10 +31,10 @@
 // Whatever set the boards draw on Court Cards, those are the suits, except the
 // Card Crown set, which prints its own (Chess Arcade's
 // :root[data-skin="cards"][data-pset="cardCrown"] rules): White's queen, rook
-// and knight its narrow diamond, Black's queen clubs (SET_SUITS). Its bishops
-// print the Joker's star in their own drawing, which SET_SUITS leaves out: a
-// picked one shows the deck's heart / spade. So a view hands its set in with
-// the pick (suitPick's `set`).
+// and knight its narrow diamond, Black's queen clubs (SET_SUITS). SET_SUITS
+// leaves its bishops out: a picked one shows the deck's heart / spade, which
+// since 2026-11-30 is the suit their own drawing prints too (the Joker's star
+// until then). So a view hands its set in with the pick (suitPick's `set`).
 
 export const SUIT_OF = {
   wK: 'heart', wQ: 'heart', wB: 'heart', wP: 'heart', wR: 'diamond', wN: 'diamond',
