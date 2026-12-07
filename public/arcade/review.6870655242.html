@@ -6130,7 +6130,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   #view-play-history .hv-fav.is-on:hover{ background-color:color-mix(in srgb, var(--ink) 86%, var(--surface)); }
   @media (pointer:coarse){ .hv-fav::after{ content:''; position:absolute; inset:-8px 0 0; } }      /* (44 to a finger, all of it upward, into the 9px over its line: the card ends at the line's foot and clips what passes it, and is no taller for the star: 2026-12-07) */
   .gh-fav-chip svg{ margin:0 5px 0 0; vertical-align:-1px; }
-  html.rl-embed :is(.gh-fav, #hv-fav, #gh-fav){ display:none !important; }
+  html.rl-embed :is(.gh-fav, #hv-fav, #gh-fav, #gh-sub .gh-sub-b[data-val="favorites"]){ display:none !important; }      /* (the Games tab's Favorites view too, 2026-12-07) */
   .history-row:focus{ outline:none; }
   .history-row:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px; }
   :root[data-skin="bauhaus"] .gh-note-btn{ border-radius:0; }
@@ -6641,7 +6641,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .history-head > .gh-view{ align-self:center; }
   #gh-view .toggle{ min-width:0; }             /* seven tabs from 641px (Positions, 2026-11-23): as wide as their words, one row, so the title keeps its room beside them */
   #gh-view .toggle.active{ background:var(--ink); border-color:var(--ink); color:var(--surface); }
-  /* a tab's own views (Games: All games | Groups; Openings: Overview | Variations; Positions: Pawn structures | Find a
+  /* a tab's own views (Games: All games | Groups | Favorites; Openings: Overview | Variations; Positions: Pawn structures | Find a
      position): a quieter row under the site tabs, shown only on its tab */
   .gh-sub{ display:flex; flex-wrap:wrap; gap:2px 6px; margin:2px 0 0; }
   .gh-sub[hidden]{ display:none; }
@@ -11129,6 +11129,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   /* as White / as Black: in the card's free room on the right; a line of its own on phones */
   .ga-recc{ margin-left:auto; align-self:center; display:grid; grid-template-columns:auto auto minmax(96px, 170px) auto; align-items:center; gap:10px 14px; }
   .ga-reccl{ font-size:12.5px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; }
+  button.ga-reccl{ justify-self:start; text-decoration-thickness:1px; text-underline-offset:3px; padding-left:0; padding-right:0; }      /* the words open that color's games (2026-12-07): underlined as the numbers beside them; no side padding (the touch rule's 2px would push the % past a 320 screen) */
   .ga-reccn{ font-size:20px; font-weight:700; line-height:1.1; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .ga-reccn .ga-b{ color:var(--ink); text-decoration-thickness:1px; text-underline-offset:4px; }
   .ga-reccd{ margin:0 5px; font-weight:300; color:var(--ink-soft); }
@@ -12220,7 +12221,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         <button type="button" role="tab" id="gh-site-lichess" class="gh-site-tab" data-site="lichess" aria-selected="false" tabindex="-1" aria-controls="history-list gho ct tt ga gz cc-setup">Lichess <span class="gh-site-n"></span></button>
         <button type="button" role="tab" id="gh-site-chesscom" class="gh-site-tab" data-site="chesscom" aria-selected="false" tabindex="-1" aria-controls="history-list gho ct tt ga gz cc-setup">Chess.com <span class="gh-site-n"></span></button>
       </div>
-      <div class="gh-sub" id="gh-sub" role="group" aria-label="Games: what to show"><button type="button" class="gh-sub-b is-on" data-val="games" aria-pressed="true">All games</button><button type="button" class="gh-sub-b" data-val="groups" aria-pressed="false">Groups</button></div>
+      <div class="gh-sub" id="gh-sub" role="group" aria-label="Games: what to show"><button type="button" class="gh-sub-b is-on" data-val="games" aria-pressed="true">All games</button><button type="button" class="gh-sub-b" data-val="groups" aria-pressed="false">Groups</button><button type="button" class="gh-sub-b" data-val="favorites" aria-pressed="false">Favorites</button></div>
       <div class="gh-sub" id="gho-sub" role="group" aria-label="Openings: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="overview" aria-pressed="true">Overview</button><button type="button" class="gh-sub-b" data-val="variations" aria-pressed="false">Variations</button></div>
       <div class="gh-sub" id="ghp-sub" role="group" aria-label="Positions: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="structures" aria-pressed="true">Pawn structures</button><button type="button" class="gh-sub-b" data-val="find" aria-pressed="false">Find a position</button></div>
       <div class="gh-sub" id="ga-sub" role="group" aria-label="Analytics: what to show" hidden><button type="button" class="gh-sub-b is-on" data-val="overview" aria-pressed="true">Overview</button><button type="button" class="gh-sub-b" data-val="blunders" aria-pressed="false">Blunder Forensics</button></div>
@@ -17478,6 +17479,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           showView(tv);
           if(slug==='history'){ const i = h.indexOf('?'); route.applyParams(new URLSearchParams(i < 0 ? '' : h.slice(i+1))); }
         } else r = openDeepLink(h, { showOnly:ours });
+        // the Games tab's Favorites view is a step (ghGamesSub): a step of this page in the Games view without fav=1 is All games
+        // (a bare #history keeps the remembered filters, the Favorites filter aside), on Back, Forward and a reload alike
+        if(slug==='history' && state && state.ca && typeof ghStepFav==='function') ghStepFav(h);
       }
     }catch(e){}
     const done = ()=>{
@@ -17499,7 +17503,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     done();
     return null;
   }
-  function dlSyncHash(slug, withStart){
+  function dlSyncHash(slug, withStart, opts){
     if(!slug){ dlWrite(''); return; }
     const route = DEEP_LINKS[slug];
     const params = route ? (route.getParams ? route.getParams() : dlCurrentParamsForRoute(route)) : new URLSearchParams();
@@ -17508,7 +17512,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // the same address: nothing to write (Safari allows 100 replaceState calls per 10 s, then throws; a write after a
     // redraw also forces the browser to restyle the page there and then)
     if(location.hash===h) return;
-    dlWrite(h);
+    dlWrite(h, opts);
   }
   // showView('menu') below immediately rewrites the address bar, wiping any
   // incoming #hash before the page-bottom deep-link handler ever runs -- so
@@ -33560,7 +33564,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     ghFiltersChanged(true);
     return true;
   }
-  function ghSyncHash(){ if(currentView==='history') dlSyncHash('history'); }
+  function ghSyncHash(){ if(currentView==='history') dlSyncHash('history', false, GH_TAB_STEP ? { step:true } : null); }      // (a Games sub-tab pressed: a step, ghGamesSub)
   function ghFiltersChanged(now){
     GH_STATE.shown = GH_WINDOW;
     GH_FAV_KEEP = null;              // (a star taken off under Favorites: its game goes with any change of the filters, fvKept)
@@ -40470,6 +40474,30 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return rpChapterPath(o, c)+(l ? ' \u203a '+l.short : '');
   }
   var GH_GSUB = 'games';           // the Games view last shown (All games or Groups): the top Games button goes back to it
+  // the Games tab's own views (2026-12-07, the user: "in order to access favorites, can we put a favorite tab next to groups"):
+  // All games | Groups | Favorites. Favorites is the Games list with the Favorites filter on (the chip beside Has notes, fav), so
+  // the two always agree: the underline follows the filter (the chip, Clear filters, a #history?fav=1 link, Back, a reload) and a
+  // tab pressed sets it. A tab pressed is a step of its own, as Groups is (Back: the tab before). Never in Repertoire Lab's frame (fvOn)
+  function ghGamesSubOn(){ return GH_GSUB==='games' && ghIsOn('fav') ? 'favorites' : GH_GSUB; }
+  var GH_TAB_STEP = false;         // a sub-tab pressed: its address is a new step (ghSyncHash), not the filter's in-place write
+  function ghGamesSub(v){
+    if(v==='groups'){ ghoSetView('groups'); return; }
+    const fav = v==='favorites';
+    if(fav && !fvOn()) return;
+    if(GH_UI.view==='games' && !!GH_FILTERS.fav===fav) return;          // there already
+    if(!!GH_FILTERS.fav!==fav){
+      GH_FILTERS = ghValidFilters(Object.assign({}, GH_FILTERS, { fav }));
+      GH_STATE.shown = GH_WINDOW;
+      GH_FAV_KEEP = null;
+    }
+    if(GH_UI.view!=='games'){ ghoSetView('games'); return; }           // from Groups (or another tab): one redraw, a new step (the view)
+    GH_TAB_STEP = true;
+    try{ ghFiltersChanged(true); } finally{ GH_TAB_STEP = false; }
+  }
+  function ghStepFav(h){
+    const i = h.indexOf('?'), p = new URLSearchParams(i < 0 ? '' : h.slice(i+1));
+    if(currentView==='history' && GH_UI.view==='games' && GH_FILTERS.fav && p.get('fav')!=='1') ghSetFilters({ fav:false });
+  }
   function ghoSyncControls(){
     const on = ghoOn(), cv = ctOn(), tv = ttOn(), av = gaOn(), zv = gzOn(), pv = GH_UI.view==='positions';
     if(!on && !cv && !tv && !av && !zv && !pv) GH_GSUB = GH_UI.view==='groups' ? 'groups' : 'games';
@@ -40479,12 +40507,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       b.classList.toggle('active', a);
       b.setAttribute('aria-pressed', a ? 'true' : 'false');
     });
-    // under the site tabs, in the Games view only: All games / Groups
+    // under the site tabs, in the Games view only: All games / Groups / Favorites (the Favorites filter on: ghGamesSubOn)
     const sub = document.getElementById('gh-sub');
     if(sub){
       sub.hidden = on || cv || tv || av || zv || pv;
+      const gsv = ghGamesSubOn();
       sub.querySelectorAll('.gh-sub-b').forEach(b=>{
-        const a = !on && !cv && !tv && !av && !zv && !pv && b.dataset.val===GH_GSUB;
+        const a = !on && !cv && !tv && !av && !zv && !pv && b.dataset.val===gsv;
         b.classList.toggle('is-on', a);
         b.setAttribute('aria-pressed', a ? 'true' : 'false');
       });
@@ -41259,7 +41288,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(b.dataset.val==='openings' || b.dataset.val==='positions' || b.dataset.val==='clamp' || b.dataset.val==='tactics' || b.dataset.val==='analytics' || b.dataset.val==='puzzles') ghoSetView(b.dataset.val);
       else ghoSetView(ghoOn() || GH_UI.view==='positions' || ctOn() || ttOn() || gaOn() || gzOn() ? GH_GSUB : 'games');
     });
-    document.getElementById('gh-sub').addEventListener('click', e=>{ const b = e.target.closest('.gh-sub-b'); if(b) ghoSetView(b.dataset.val); });
+    document.getElementById('gh-sub').addEventListener('click', e=>{ const b = e.target.closest('.gh-sub-b'); if(b) ghGamesSub(b.dataset.val); });
     document.getElementById('gh-rep-chip').addEventListener('click', ()=>{ if(!ghoOn()){ ghSetFilters({ rep:'' }); ctFocusList(); } });
     document.getElementById('gho-connect-btn').addEventListener('click', ()=>{
       if(rlState()==='in' && !RP && rlMessage().kind!=='error') rlRefresh(); else rlOpenSettings();      // no copy, nothing wrong: read it here
@@ -47329,9 +47358,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const cb = ghEl('div', 'ga-recc');
       cb.setAttribute('role', 'group');
       cb.setAttribute('aria-label', 'By color in '+w[2]);
+      // (2026-12-07, the user: "make as white and as black ... as links, so I can click them and I can easily see the games that are
+      // being referenced"): the words open all that color's games of the window, as the bar does (every result); a color with no
+      // games: plain words, as a 0
       [['white', 'As White'], ['black', 'As Black']].forEach(([col, lab])=>{
         const x = K.C[col], Lc = col==='white' ? 'White' : 'Black';
-        const l = ghEl('span', 'ga-reccl', lab);
+        const l = x.n ? gaGo(lab, patch({ color:col }), 'rec|colall|'+col, gaOpenLab(x.n, 'you played as '+Lc, words), 'ga-reccl') : ghEl('span', 'ga-reccl', lab);
         cb.appendChild(l);
         if(!x.n){ const z = ghEl('span', 'ga-recc0', 'no games'); cb.appendChild(z); return; }
         const nums = ghEl('span', 'ga-reccn');
@@ -68183,8 +68215,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   /* ================= GAMES REVIEWED BY THEMSELVES (hra*, 2026-11-23) =================
      The user: "after a game is automatically done, let's have the game analyzed automatically." Finished games against
      people that have no review get one in the background: the review the Review button runs (hrRun, depth hrDepth), kept
-     the same way (hrSave) and carried to the other devices (hrs*), newest first, one at a time, the last 14 days (older
-     ones only when asked: Settings). A Stockfish of its own (HRA.eng), never hve, and it gives way at once to anything
+     the same way (hrSave) and carried to the other devices (hrs*), newest first (the game you're looking at before them: hraNext),
+     one at a time, the last 14 days (older ones only when asked: Settings). A Stockfish of its own (HRA.eng), never hve, and it gives way at once to anything
      else of the engine's (hve.send, smEngNext, hveBoot call hraNudge), to a live game, and while the page isn't on screen;
      it goes on 1.5 s after that ends, from the position it was at (what it has is kept as a partial: store p, so a reload
      or the Review button picks it up too). Phones and tablets: a few games a visit, a rest between them, the worker gone
@@ -68192,11 +68224,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      (navigator.locks); a game another device has claimed (hrs* claims) is left to it. Never in Repertoire Lab's frame.
      HRA_OK = false turns it off (the kits). */
   var HRA_OK = true, HRA_KEY = 'wavyChessPrepAutoReview', HRA_OLD_KEY = 'wavyChessPrepAutoReviewOlder', HRA_MS_KEY = 'wavyChessPrepAutoReviewMs';
-  var HRA_DAYS = 14, HRA_BOOT = 20000, HRA_IDLE = 3000, HRA_CLEAR = 1500, HRA_DOG = 120000, HRA_TICK = 1000, HRA_WANT = 30000, HRA_CLAIM = 20*60e3, HRA_KEEP = 60000, HRA_DEAD_MS = 600000, HRA_ACK = 10000, HRA_LIVE_MS = 60000;
+  var HRA_DAYS = 14, HRA_BOOT = 20000, HRA_IDLE = 3000, HRA_CLEAR = 1500, HRA_DOG = 120000, HRA_TICK = 1000, HRA_WANT = 30000, HRA_CLAIM = 20*60e3, HRA_KEEP = 60000, HRA_DEAD_MS = 600000, HRA_ACK = 10000, HRA_LIVE_MS = 60000, HRA_LOOK = 30*60e3;
   var HRA_BUDGET = { mac:{ games:Infinity, rest:1000, bat:0.2 }, tablet:{ games:10, rest:10000, bat:0.3 }, phone:{ games:4, rest:30000, bat:0.3 } };
   var HRA_F = new Map(), HRA_FI = new Set(), HRA_PT = new Map(), HRA_FV = 0, HRA_H = new WeakMap(), HRA_TODO = null;
   var HRA = { cur:null, eng:null, held:true, why:'boot', clear:0, idle:0, t:0, boot:Date.now(), input:Date.now(), rest:0, done:0, visit:0, paused:false, dead:'', bat:null, save:'',
-    lead:false, unlead:null, asking:false, otherTab:0, starting:false, want:[], wantBusy:false, got:new Map(), live:null, liveTry:0, liveTab:0, deadAt:0, deadN:0, nnAt:0, nn:false, ms:[], drawn:0, drawT:0, hid:0, ask:false };
+    lead:false, unlead:null, asking:false, otherTab:0, starting:false, want:[], wantBusy:false, got:new Map(), live:null, liveTry:0, liveTab:0, deadAt:0, deadN:0, nnAt:0, nn:false, ms:[], drawn:0, drawT:0, hid:0, ask:false, look:null };
   function hraRead(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   var HRA_ON = hraRead(HRA_KEY)!=='off', HRA_OLD = hraRead(HRA_OLD_KEY)==='on';
   function hraOn(){ return !!HRA_OK && hrsOn() && HRS_LOADED; }
@@ -68275,6 +68307,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!hraOn()) return;
     if(HRS_BC && olBusy()) try{ HRS_BC.postMessage({ live:document.hidden ? 70000 : 4000 }); }catch(e){}          // a game here: no other tab's engine either
     const now = Date.now();
+    if(HV_STATE && HV_STATE.game && HV_STATE.game.id && hvViewActive()) HRA.look = { id:String(HV_STATE.game.id), at:now };          // (hraNext: it goes first)
     if(HRA.dead && HRA.dead!=='no' && HRA.deadN <= 3 && now - HRA.deadAt > HRA_DEAD_MS) HRA.dead = '';          // it didn't start: tried again
     const why = hraBlock();
     if(why==='game' && !olBusy() && nowPlayingGame && hraLiveDue(30000) && (HRA.cur || HRA.want.length || hraTodo().list.length)) hraLive();
@@ -68358,9 +68391,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function hraAt(g){ const t = hraEnd(g); return t > 0 ? Math.min(t, Date.now()) : 1; }
   // you cleared its review: only Analyze game makes a new one
   function hraCleared(g){ return HRX.size > 0 && HRX.has(g.id+'.'+hraSigOf(g).h); }
+  // the game you're looking at goes first (2026-12-07): the one on the review screen, else the one you opened there in the last
+  // half hour, so its badges come while you're on it (or soon after), not after every newer game's; newest first otherwise
   function hraNext(){
-    const now = Date.now();
-    return hraTodo().list.find(x=>{ const c = HRS_CLAIMS.get(x.id+'.'+hraSigOf(x.g).h); return !(c && c > now); }) || null;
+    const now = Date.now(), L = hraTodo().list, free = (x)=>{ const c = HRS_CLAIMS.get(x.id+'.'+hraSigOf(x.g).h); return !(c && c > now); };
+    const lk = HRA.look, on = HV_STATE && HV_STATE.game && hvViewActive() ? String(HV_STATE.game.id || '') : lk && now - lk.at < HRA_LOOK ? lk.id : '';
+    return (on && L.find(x=> x.id===on && free(x))) || L.find(free) || null;
   }
   // its review came meanwhile (the button, another device), or the same one is here already
   function hraSettled(J){ const r = HRS.get(J.k); return HRX.has(J.k) || (!!r && r.d >= J.depth); }          // (or it was cleared meanwhile)
