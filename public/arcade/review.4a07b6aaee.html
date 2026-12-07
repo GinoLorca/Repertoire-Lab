@@ -85779,7 +85779,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       '#holddraw-field',
       // the pieces too: the set picked in Repertoire Lab (Settings → Themes → Piece style), and Custom's outline as
       // Repertoire Lab draws it (look); the Piece outline row only ever changed this frame
-      '#settings-overlay .field:has(#piece-style-row)', '#custom-piece-stroke-field'];
+      '#settings-overlay .field:has(#piece-style-row)', '#custom-piece-stroke-field',
+      // Stained Glass's weather: Repertoire Lab's own (Settings → Themes → Weather), handed over already decided (look)
+      '#settings-overlay #sg-wx-field'];
     const css = document.createElement('style');
     css.textContent = HIDE.map((s)=> (s.indexOf('html')===0 ? s : 'html.rl-embed '+s)).join(', ')+' { display:none !important; }'
       + ' #rl-menu { position:fixed; right:16px; bottom:16px; z-index:40; display:flex; flex-direction:row-reverse; gap:8px; align-items:center; }'
@@ -86277,7 +86279,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       // newer than it) leaves the theme's own set.
       look(o){
         o = o || {};
-        const SK = ['felt','hustler','bauhaus','gameboy','outerspace','drivethru','rose','chessbook','uptown','cards','custom'];
+        const SK = ['felt','hustler','bauhaus','gameboy','outerspace','drivethru','rose','chessbook','uptown','cards','glass','neon','custom'];
         const skin = SK.indexOf(o.skin)>=0 ? o.skin : 'custom';
         const theme = o.theme==='light' ? 'light' : 'dark';
         const col = (v)=> typeof v==='string' && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\))$/i.test(v.trim()) ? v.trim() : null;
@@ -86288,9 +86290,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           boardDark:col(c.boardDark), pieceWhite:col(c.pieceWhite), pieceBlack:col(c.pieceBlack), pieceStroke:col(c.pieceStroke) } : null;
         // A finger rested on a piece draws an arrow from it (Repertoire Lab's "Hold a piece to draw"), or picks it up.
         const hold = o.holdDraw===false ? 'off' : 'on';
+        // Stained Glass's weather, as Repertoire Lab already decided it (clear, partly, cloudy, rain or snow): this copy
+        // shows that sky and never asks Open-Meteo itself. A change of weather alone is not saved: it repaints the light.
+        const WX = ['clear','partly','cloudy','rain','snow'];
+        const wx = skin==='glass' && WX.indexOf(o.weather)>=0 ? o.weather : null;
         const sig = skin+'|'+theme+'|'+JSON.stringify(colors)+'|'+hold+'|'+(pieces || '');
-        if(sig===lookSig) return false;
+        if(sig===lookSig){
+          if(!wx || lookPrefs.sgWeather===wx) return false;
+          lookPrefs.sgWeather = wx;
+          try{ sgLight(true); sgWxUi(); }catch(e){}
+          return true;
+        }
         lookSig = sig;
+        if(wx) lookPrefs.sgWeather = wx;
         lookPrefs.skin = skin;
         lookPrefs.holdDrawPieces = hold;
         if(colors) lookPrefs.customColors = colors;
@@ -86386,6 +86398,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         try{ void OJ_VER; }catch(e){ gone.push('OJ_VER'); }
         try{ void ctModel; }catch(e){ gone.push('ctModel'); }
         try{ void ctRender; }catch(e){ gone.push('ctRender'); }
+        try{ void sgLight; }catch(e){ gone.push('sgLight'); }
+        try{ void sgWxUi; }catch(e){ gone.push('sgWxUi'); }
         if(POSITIONS){
         try{ void GHP; }catch(e){ gone.push('GHP'); }
         try{ void GHP_IX; }catch(e){ gone.push('GHP_IX'); }
@@ -86401,7 +86415,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         try{ void pxAfter; }catch(e){ gone.push('pxAfter'); }
         try{ void pxBackText; }catch(e){ gone.push('pxBackText'); }
         }
-        return gone.concat(["home-fab","view-history","gh-oj","piece-style-row","custom-piece-stroke-field"].filter((id)=> !document.getElementById(id)).map((id)=> '#'+id));
+        return gone.concat(["home-fab","view-history","gh-oj","piece-style-row","custom-piece-stroke-field","sg-wx-field"].filter((id)=> !document.getElementById(id)).map((id)=> '#'+id));
       },
     };
     tell('ready');
