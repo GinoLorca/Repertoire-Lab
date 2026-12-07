@@ -1,6 +1,6 @@
 // Written by scripts/sync-arcade.mjs — run `npm run sync:arcade` to update.
 // Chess Arcade's Game Review, as Repertoire Lab's Game Review tab loads it.
-export const ARCADE_REVIEW_URL = '/arcade/review.0c1b349eb2.html';
-export const ARCADE_FROM = "b3ed42c Grand Theft: the twilight sun breathes and its rays turn";
+export const ARCADE_REVIEW_URL = '/arcade/review.5a6e87c1f3.html';
+export const ARCADE_FROM = "bb0019f Grand Theft: the capture sound is now the user's Engine Blower";
 // Whether that copy has Positions (pawn structures): the player page's Positions tab, and Game Review's "Find games with…".
 export const ARCADE_POSITIONS = true;
