@@ -1,5 +1,5 @@
 import React from 'react';
-import { squareCell } from '../lib/legalMoves';
+import { squareCell, captureCorners } from '../lib/legalMoves';
 import { quietPip, suitOf, pieceCode } from '../lib/suitMarks';
 import { usePressed } from '../lib/usePressed';
 import { shownPick } from '../lib/pressed';
@@ -21,8 +21,16 @@ import { shownPick } from '../lib/pressed';
 // screen would be felt. `suited`: Court Cards is the theme (a press has no
 // `suitPick` from the view yet; the suit is read off the piece), and
 // `pieceSet` the set the board draws (the Card Crown set prints its own suits).
+//
+// `marks`: the theme's own way of marking moves (lib/skins skinMarks), or
+// nothing for the dots and rings above. { side } names whose piece is picked
+// on the overlay (data-pick="w" | "b"), so a theme colors the marks by side;
+// { corners } draws a capture as four corner wedges in a fine edge (Chess
+// Arcade's .move-cap), --legal-cap and --legal-cap-edge, instead of a ring.
+// Stained Glass and Grand Theft use them. Without `marks`, byte for byte as before.
 export default function LegalDots({
   game, square: picked, boardWidth, orientation, suitPick: viewPick = null, boardId = null, suited = false, pieceSet = null,
+  marks = null,
 }) {
   const pressed = usePressed(boardId);
   const square = shownPick(pressed, picked);
@@ -67,6 +75,7 @@ export default function LegalDots({
       </svg>
     );
   }
+  if (marks) return <MarkedDots game={game} square={square} moves={moves} size={size} boardWidth={boardWidth} orientation={orientation} marks={marks} />;
   return (
     <svg
       width={boardWidth}
@@ -94,6 +103,59 @@ export default function LegalDots({
             key={mv.to}
             cx={cx}
             cy={cy}
+            r={size * 0.16}
+            strokeWidth={size * 0.05}
+            style={{ fill: 'var(--legal-dot, rgba(20, 23, 29, 0.34))', stroke: 'var(--legal-dot-edge, none)' }}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+// A theme's own marks (`marks`, above): the dots as ever, with the side of the
+// picked piece on the overlay; captures as corners when the theme says so.
+function MarkedDots({ game, square, moves, size, boardWidth, orientation, marks }) {
+  let side = null;
+  if (marks.side) {
+    try { side = game.get(square)?.color ?? null; } catch { side = null; }
+  }
+  return (
+    <svg
+      className="legal-dots marked"
+      data-pick={side ?? undefined}
+      width={boardWidth}
+      height={boardWidth}
+      viewBox={`0 0 ${boardWidth} ${boardWidth}`}
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 11 }}
+    >
+      {moves.map((mv) => {
+        const c = squareCell(mv.to, orientation);
+        const x = c.x * size;
+        const y = c.y * size;
+        if (mv.captured && marks.corners) {
+          return (
+            <g key={mv.to} className="ld-cap">
+              <path d={captureCorners(x, y, size, 0.38)} style={{ fill: 'var(--legal-cap-edge, rgba(246, 241, 228, 0.8))' }} />
+              <path d={captureCorners(x, y, size, 0.3)} style={{ fill: 'var(--legal-cap, var(--legal-dot, rgba(20, 23, 29, 0.34)))' }} />
+            </g>
+          );
+        }
+        return mv.captured ? (
+          <circle
+            key={mv.to}
+            cx={x + size / 2}
+            cy={y + size / 2}
+            r={size * 0.42}
+            fill="none"
+            strokeWidth={size * 0.11}
+            style={{ stroke: 'var(--legal-ring, rgba(20, 23, 29, 0.32))' }}
+          />
+        ) : (
+          <circle
+            key={mv.to}
+            cx={x + size / 2}
+            cy={y + size / 2}
             r={size * 0.16}
             strokeWidth={size * 0.05}
             style={{ fill: 'var(--legal-dot, rgba(20, 23, 29, 0.34))', stroke: 'var(--legal-dot-edge, none)' }}

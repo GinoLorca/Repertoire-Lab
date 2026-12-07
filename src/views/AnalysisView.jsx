@@ -50,7 +50,7 @@ import BoardEditor from '../components/BoardEditor';
 import GameFlagPicker from '../components/GameFlagPicker';
 import { lastMoveOf, NOTE_HIGHLIGHT_STYLE, PICKED_STYLE } from '../lib/legalMoves';
 import { suitPick } from '../lib/suitMarks';
-import { skinId } from '../lib/skins';
+import { skinId, skinMarks } from '../lib/skins';
 import { pieceStyleOf } from '../lib/pieceStyles';
 import { useBackGuard } from '../lib/backGuard';
 import { parseStudyUrl, fetchStudyPgn } from '../lib/lichess';
@@ -2690,6 +2690,7 @@ export default function AnalysisView({
         boardId="analysis"
         suited={suitedSkin}
         pieceSet={suitSet}
+        marks={skinMarks(state.settings)}
       />
     )}
     </div>

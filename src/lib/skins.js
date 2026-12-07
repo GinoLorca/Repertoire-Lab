@@ -458,10 +458,78 @@ export const SKINS = {
       pieceLight: 'var(--cc-pl, #f6f1e4)', pieceDark: 'var(--cc-pd, #181923)',
     },
   },
+
+  // Stained Glass: a leaded rose window, built for Chess Arcade in November 2026 and brought straight over (7f5f5de).
+  // Vellum and limestone by day, deep night blue after dark, where its amber accent gets the dark-text fix in
+  // styles.css (the @glass block). The board is a leaded window (boardArt: the squares clear over its panes, drawn by
+  // styles.css), lit by the real sun or the moon (lib/glassLight.js); the colors below still go to the coordinates,
+  // the promotion picker and the review. Its move marks are Chess Arcade's (marks): yellow glass for White's piece,
+  // burgundy for Black's, captures as four cut-glass corners. The piece inks are var()s as Court Cards' are:
+  // styles.css gives the Default set milk glass for White and smoked garnet glass with gold-stain detail for Black
+  // (--sg-pl, --sg-pd on [data-pc]); a picture of a piece gets the plain color after the comma.
+  glass: {
+    id: 'glass',
+    name: 'Stained Glass',
+    blurb: 'A leaded rose window in ruby, cobalt and amber. The real sun crosses the sky behind the tracery and its colored light moves over the board with the hours; by night, lantern light and the moon.',
+    boardArt: true,
+    lastMoveTo: true,
+    marks: { side: true, corners: true },
+    light: {
+      '--bg': '#d6cfc2', '--panel': '#fbf8f2', '--card': '#f1ece2', '--card-hover': '#e9e2d4',
+      '--border': '#d9d0c0', '--text': '#1d1a22', '--muted': '#56515d',
+      '--accent': '#9b1730', '--accent-dim': '#7e1227',
+      '--green': '#2a7a4f', '--red': '#b0302b', '--amber': '#a65c16', '--track': '#d9d0c0',
+      boardLight: '#e9e4d1', boardDark: '#4a669e',
+      pieceLight: 'var(--sg-pl, #f6f2e7)', pieceDark: 'var(--sg-pd, #1f1822)',
+    },
+    dark: {
+      '--bg': '#0b0e1a', '--panel': '#151a2a', '--card': '#1c2236', '--card-hover': '#242b42',
+      '--border': '#2a3148', '--text': '#ece6d8', '--muted': '#a9a6b6',
+      '--accent': '#e0a843', '--accent-dim': '#8a6420',
+      '--green': '#5cc08a', '--red': '#ec6d6d', '--amber': '#e7a650', '--track': '#2a3148',
+      boardLight: '#d8ccb1', boardDark: '#3e5987',
+      pieceLight: 'var(--sg-pl, #f0ebdf)', pieceDark: 'var(--sg-pd, #1a1520)',
+    },
+  },
+  // Grand Theft: an 80s Florida bayfront, built for Chess Arcade in December 2026 and brought straight over (the
+  // picker name is the user's own, exactly "Grand Theft"). The golden hour over the bay by day, the city lit in
+  // pink and teal neon after dark. The board is one picture, teal and cream squares with palms printed on them
+  // (boardArt: the squares are clear over it, styles.css paints it); boardLight and boardDark stay the real
+  // colors for the coordinates, the promotion picker and the review. Its night accent is a light pink (Chess
+  // Arcade's --brass-text: #d1166f is 3.47:1 as text on the panel), so its fills take the dark-text fix
+  // (styles.css, the @neon block), and #d1166f carries white text as --accent-dim. By day the accent is Chess
+  // Arcade's text pink too (its --brass-text, #b0115d; the pink buttons keep its #c8166c, styles.css), and the muted
+  // ink, green, red and amber sit a shade deeper than Chess Arcade's: this app sets more of its text on the page
+  // itself, and on hovered cards (4.5:1 or more on panel, card and card-hover, and on the day haze). Captures are marked by four corners, as in Chess Arcade; its
+  // marks don't change with the side.
+  neon: {
+    id: 'neon',
+    name: 'Grand Theft',
+    blurb: 'An 80s Florida bayfront: the golden hour over the skyline by day, the city lit in pink and teal neon after dark. A teal and cream board with palms printed on the squares.',
+    boardArt: true,
+    lastMoveTo: true,
+    marks: { corners: true },
+    light: {
+      '--bg': '#e9b3ad', '--panel': '#fff6ef', '--card': '#fbe6de', '--card-hover': '#f4d9cf',
+      '--border': '#eec3c2', '--text': '#24132e', '--muted': '#5e4565',
+      '--accent': '#b0115d', '--accent-dim': '#8f0d4b',
+      '--green': '#186c4b', '--red': '#b8243f', '--amber': '#9a4a17', '--track': '#eec3c2',
+      boardLight: '#f7e3c6', boardDark: '#167b80',
+      pieceLight: '#fff4e2', pieceDark: '#1a1222',
+    },
+    dark: {
+      '--bg': '#140a26', '--panel': '#1c1031', '--card': '#26173f', '--card-hover': '#2f1d4d',
+      '--border': '#3b2558', '--text': '#f8eaf6', '--muted': '#bba7cb',
+      '--accent': '#ff6cb4', '--accent-dim': '#d1166f',
+      '--green': '#4fd39a', '--red': '#ff6b8a', '--amber': '#ffae5c', '--track': '#3b2558',
+      boardLight: '#f7e3c6', boardDark: '#167b80',
+      pieceLight: '#fff4e2', pieceDark: '#17111f',
+    },
+  },
 };
 
 // The order they're offered in — Chess Arcade's own, with Custom last.
-export const SKIN_ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards'];
+export const SKIN_ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon'];
 
 export const CUSTOM_SKIN = {
   id: 'custom',
@@ -486,3 +554,8 @@ export const CUSTOM_SKIN = {
 export const skinOf = (settings) => SKINS[settings?.skin] ?? null;
 
 export const skinId = (settings) => (SKINS[settings?.skin] ? settings.skin : 'custom');
+
+// How a theme marks a picked piece's moves (components/LegalDots): an entry's `marks`, { side, corners }, or
+// undefined for the usual dots and rings. side: the overlay says whose piece it is (data-pick="w" | "b"), for
+// marks in that side's color; corners: a capture is four corner wedges, not a ring (Chess Arcade's .move-cap).
+export const skinMarks = (settings) => SKINS[skinId(settings)]?.marks;

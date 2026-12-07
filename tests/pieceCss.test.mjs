@@ -55,7 +55,7 @@ test('every theme rule on a piece\'s drawing keys on the span and leaves the Cou
       else assert.ok(/:not\(\.bpv-sq\):not\(\.promotion-option\)\s*>/.test(sel), `${sel}: the board's form`);
     }
   }
-  assert.deepEqual([...skins].sort(), ['drivethru', 'gameboy', 'hustler', 'outerspace', 'rose', 'uptown']);
+  assert.deepEqual([...skins].sort(), ['drivethru', 'gameboy', 'glass', 'hustler', 'outerspace', 'rose', 'uptown']);
   // Hustler's rims are the Default set's; its other sets go plain monochrome
   const hustler = drawing.filter((r) => r.selector.includes('data-skin="hustler"'));
   assert.equal(hustler.filter((r) => r.selector.includes('[data-ps="default"]') && /drop-shadow/.test(decl(r, 'filter')[0])).length, 2, 'two rims, Default only');

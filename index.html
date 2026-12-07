@@ -33,6 +33,27 @@
         <stop offset=".5" stop-color="#1e202d"/><stop offset="1" stop-color="#101119"/>
       </linearGradient>
     </svg>
+    <!-- Stained Glass's milk and smoked glass (Chess Arcade 7f5f5de's sg-defs): the Default set's White and Black on that
+         theme, by day and (-n) at night (styles.css, the @glass block: --sg-pl, --sg-pd on [data-pc]). Out of the way
+         at 0 x 0 as cc-defs is, in the pieces' own 45 x 45 box. -->
+    <svg id="sg-defs" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+      <linearGradient id="sg-milk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="45" y2="45">
+        <stop offset="0" stop-color="#efe8d8"/><stop offset=".32" stop-color="#fbf8ef"/><stop offset=".42" stop-color="#ffffff"/>
+        <stop offset=".5" stop-color="#f8f3e7"/><stop offset="1" stop-color="#e3dac6"/>
+      </linearGradient>
+      <linearGradient id="sg-smoke" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="45" y2="45">
+        <stop offset="0" stop-color="#3a2532"/><stop offset=".34" stop-color="#1b1219"/><stop offset=".44" stop-color="#4a2c3c"/>
+        <stop offset=".53" stop-color="#1e141c"/><stop offset="1" stop-color="#0f0a10"/>
+      </linearGradient>
+      <linearGradient id="sg-milk-n" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="45" y2="45">
+        <stop offset="0" stop-color="#e3dfd6"/><stop offset=".32" stop-color="#f1eee6"/><stop offset=".42" stop-color="#fbfaf6"/>
+        <stop offset=".5" stop-color="#ece8de"/><stop offset="1" stop-color="#d6d1c4"/>
+      </linearGradient>
+      <linearGradient id="sg-smoke-n" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="45" y2="45">
+        <stop offset="0" stop-color="#33263a"/><stop offset=".34" stop-color="#17111b"/><stop offset=".44" stop-color="#3e2c47"/>
+        <stop offset=".53" stop-color="#1a131e"/><stop offset="1" stop-color="#0d0a10"/>
+      </linearGradient>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

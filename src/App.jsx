@@ -44,6 +44,11 @@ const SYNC_ALERT = {
 // the library's positions are worked out in the background (lib/positions).
 const WARM_AFTER_MS = 1500;
 
+// Stained Glass: the screens with a board (Practice and Learn, a chapter's line preview, Analysis with its Board Editor,
+// Game Review and Studio, the players' games, Coaches Corner, an import being checked), where its rain or snow holds
+// still, as Chess Arcade holds it on every board screen.
+const GLASS_BOARD_VIEWS = new Set(['practice', 'chapter', 'analysis', 'games', 'coaches', 'verify']);
+
 function AppInner() {
   const { state, dispatch } = useStore();
   const { attention: syncAttention } = useCloud();
@@ -309,6 +314,23 @@ function AppInner() {
     const t = setInterval(paint, 60000);
     return () => clearInterval(t);
   }, [themeSettings?.theme, themeSettings?.lightFrom, themeSettings?.darkFrom, themeSettings?.skin, themeSettings?.skinWallpaper, themeSettings?.skinArtOff, themeSettings?.pieceStyleBySkin, themeSettings?.pieceLight, themeSettings?.pieceDark]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Stained Glass's light on the boards, its sun or moon and its weather (lib/glassLight.js, Chess Arcade's): loaded
+  // only once the theme is picked, so no other theme carries it; after the paint above, so <html> already names the
+  // theme. Learn and Practice hold the light still and dim; the rain or snow stops where it is on every screen with a
+  // board, as in Chess Arcade (its weather moves only between games: the library, Collections, Import, Settings);
+  // another view or tab only has the pillars beside the board look again.
+  const glassOn = themeSettings?.skin === 'glass';
+  const glassHold = view === 'practice';
+  const glassWxHold = GLASS_BOARD_VIEWS.has(view);
+  useEffect(() => {
+    if (!glassOn && !document.getElementById('sg-light')) return undefined;
+    let live = true;
+    import('./lib/glassLight.js')
+      .then((m) => { if (live) m.glassLight({ on: glassOn, weather: themeSettings?.sgWeather, hold: glassHold, wxHold: glassWxHold, where: `${view}/${sub ?? ''}` }); })
+      .catch(() => { /* offline before it was ever loaded: the theme without its light */ });
+    return () => { live = false; };
+  }, [glassOn, glassHold, glassWxHold, themeSettings?.sgWeather, view, sub]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     applyBackground(themeSettings);

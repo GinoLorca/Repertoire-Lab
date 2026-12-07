@@ -49,6 +49,9 @@ export function currentLook(settings) {
     holdDraw: settings?.holdDrawFromPieces !== false,
     // the set, by its name (lib/pieceStyles pieceStyleOf, as applySkin paints it)
     pieces,
+    // Stained Glass's weather as it is here, already decided (lib/glassLight.js writes it on <html> as data-sg-wx:
+    // clear, partly, cloudy, rain or snow), so the review shows the same sky and never asks for it itself
+    weather: skin === 'glass' ? (root.dataset.sgWx || 'clear') : undefined,
     colors: {
       accent: v('--accent'),
       bg: v('--bg'),
@@ -74,7 +77,7 @@ export function useArcadeLook(api, ready) {
     const push = () => { try { api()?.look?.(currentLook(state.settings)); } catch { /* frame gone */ } };
     push();
     const watch = new MutationObserver(push);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'data-theme', 'data-pset', 'style'] });
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'data-theme', 'data-pset', 'style', 'data-sg-wx'] });
     return () => watch.disconnect();
   }, [ready, state.settings]); // eslint-disable-line react-hooks/exhaustive-deps
   // The arrow colour profile too: one setting for both apps' boards. One

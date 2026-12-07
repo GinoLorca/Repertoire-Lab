@@ -86,7 +86,7 @@ const USES = [
   'rpMake', 'rpQueue', 'saveLookPrefs', 'showView', 'ttPractice', 'setAnnoProfile', 'annoProfile',
   'hrSave', 'hrLoad', 'hrSig', 'hrEncScore', 'hrDecScore', 'hrValidEntry', 'hrReadStore', 'hrJob',
   'hrRenderAll', 'hvRedraw', 'HR_BY_ID', 'HR_BY_CODE', 'GH_FILTERS', 'PIECE_SETS', 'HRS_VER', 'OJ_RS', 'OJ_VER',
-  'ctModel', 'ctRender',
+  'ctModel', 'ctRender', 'sgLight', 'sgWxUi',
 ];
 // …and the ones only a player's Positions uses (the bridge's POSITIONS part). Chess Arcade has had Positions as a tab of
 // its own, with pawn structures, since 2026-11; a copy from before it is never asked for these, nor for Positions
@@ -96,7 +96,7 @@ const USES_POSITIONS = [
   'psOpen', 'pxAfter', 'pxBackText',
 ];
 // …and the parts of its page it reaches for (or hides: a renamed one would show again).
-const USES_IDS = ['home-fab', 'view-history', 'gh-oj', 'piece-style-row', 'custom-piece-stroke-field'];
+const USES_IDS = ['home-fab', 'view-history', 'gh-oj', 'piece-style-row', 'custom-piece-stroke-field', 'sg-wx-field'];
 
 // Inside the app's own closure, so it can reach the review's functions and
 // its notes store by name. Everything it touches is listed here, in one
@@ -148,7 +148,9 @@ const BRIDGE = String.raw`
       '#holddraw-field',
       // the pieces too: the set picked in Repertoire Lab (Settings → Themes → Piece style), and Custom's outline as
       // Repertoire Lab draws it (look); the Piece outline row only ever changed this frame
-      '#settings-overlay .field:has(#piece-style-row)', '#custom-piece-stroke-field'];
+      '#settings-overlay .field:has(#piece-style-row)', '#custom-piece-stroke-field',
+      // Stained Glass's weather: Repertoire Lab's own (Settings → Themes → Weather), handed over already decided (look)
+      '#settings-overlay #sg-wx-field'];
     const css = document.createElement('style');
     css.textContent = HIDE.map((s)=> (s.indexOf('html')===0 ? s : 'html.rl-embed '+s)).join(', ')+' { display:none !important; }'
       + ' #rl-menu { position:fixed; right:16px; bottom:16px; z-index:40; display:flex; flex-direction:row-reverse; gap:8px; align-items:center; }'
@@ -646,7 +648,7 @@ const BRIDGE = String.raw`
       // newer than it) leaves the theme's own set.
       look(o){
         o = o || {};
-        const SK = ['felt','hustler','bauhaus','gameboy','outerspace','drivethru','rose','chessbook','uptown','cards','custom'];
+        const SK = ['felt','hustler','bauhaus','gameboy','outerspace','drivethru','rose','chessbook','uptown','cards','glass','neon','custom'];
         const skin = SK.indexOf(o.skin)>=0 ? o.skin : 'custom';
         const theme = o.theme==='light' ? 'light' : 'dark';
         const col = (v)=> typeof v==='string' && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\))$/i.test(v.trim()) ? v.trim() : null;
@@ -657,9 +659,19 @@ const BRIDGE = String.raw`
           boardDark:col(c.boardDark), pieceWhite:col(c.pieceWhite), pieceBlack:col(c.pieceBlack), pieceStroke:col(c.pieceStroke) } : null;
         // A finger rested on a piece draws an arrow from it (Repertoire Lab's "Hold a piece to draw"), or picks it up.
         const hold = o.holdDraw===false ? 'off' : 'on';
+        // Stained Glass's weather, as Repertoire Lab already decided it (clear, partly, cloudy, rain or snow): this copy
+        // shows that sky and never asks Open-Meteo itself. A change of weather alone is not saved: it repaints the light.
+        const WX = ['clear','partly','cloudy','rain','snow'];
+        const wx = skin==='glass' && WX.indexOf(o.weather)>=0 ? o.weather : null;
         const sig = skin+'|'+theme+'|'+JSON.stringify(colors)+'|'+hold+'|'+(pieces || '');
-        if(sig===lookSig) return false;
+        if(sig===lookSig){
+          if(!wx || lookPrefs.sgWeather===wx) return false;
+          lookPrefs.sgWeather = wx;
+          try{ sgLight(true); sgWxUi(); }catch(e){}
+          return true;
+        }
         lookSig = sig;
+        if(wx) lookPrefs.sgWeather = wx;
         lookPrefs.skin = skin;
         lookPrefs.holdDrawPieces = hold;
         if(colors) lookPrefs.customColors = colors;

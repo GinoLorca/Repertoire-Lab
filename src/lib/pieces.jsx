@@ -143,6 +143,9 @@ function toSvg(node, light, dark, opacity, art) {
   const { style, ...props } = node.p ?? {};
   if (node.t === 'svg') Object.assign(props, { viewBox: art ? (art.viewBox ?? props.viewBox) : '0 0 45 45', opacity });
   const value = art ? art.color : (v) => v;
+  // A set that colors its drawings with fill and stroke attributes (the Stained Glass and Neon Palms sets) has
+  // them made literal and filtered as the style's are; a value that is no color ('none') comes back as it went.
+  if (art) for (const k of ['fill', 'stroke']) if (typeof props[k] === 'string') props[k] = value(props[k]);
   const css = style ? Object.entries(paint(style, light, dark)).map(([k, v]) => `${kebab(k)}:${value(v)}`).join(';') : '';
   const attrs = Object.entries(props).map(([k, v]) => ` ${k === 'viewBox' ? k : kebab(k)}="${attr(v)}"`).join('');
   const kids = 'c' in node ? toSvg(node.c, light, dark, opacity, art) : '';

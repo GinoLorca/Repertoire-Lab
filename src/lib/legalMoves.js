@@ -37,6 +37,23 @@ export function checkedKingSquare(game) {
 // Themes can restyle these through CSS custom properties; the fallbacks are
 // the look every theme had before.
 export const LAST_MOVE_STYLE = { backgroundColor: 'var(--last-move-wash, rgba(245, 205, 78, 0.42))', boxShadow: 'var(--last-move-edge, none)' };
+// The square the piece reached: LAST_MOVE_STYLE's wash and edge, unless a theme gives that square its own
+// (--last-move-wash-to, --last-move-edge-to: Stained Glass and Grand Theft mark it a little stronger, as Chess
+// Arcade's .lm-to). Board puts it there only for a theme whose entry says lastMoveTo (lib/skins); every other
+// theme keeps LAST_MOVE_STYLE on both squares, byte for byte as before.
+export const LAST_MOVE_TO_STYLE = {
+  backgroundColor: 'var(--last-move-wash-to, var(--last-move-wash, rgba(245, 205, 78, 0.42)))',
+  boxShadow: 'var(--last-move-edge-to, var(--last-move-edge, none))',
+};
+
+// A capture's four corner wedges (Chess Arcade's .move-cap: legs 30% of the
+// square, its edge 38%), as one path, corner by corner.
+export function captureCorners(x, y, size, leg) {
+  const l = size * leg;
+  const r = x + size;
+  const b = y + size;
+  return `M${x} ${y}h${l}L${x} ${y + l}Z M${r} ${y}v${l}L${r - l} ${y}Z M${r} ${b}h${-l}L${r} ${b - l}Z M${x} ${b}v${-l}L${x + l} ${b}Z`;
+}
 
 // The from/to of the move that produced the position at `ply` in a line of SAN
 // moves, for boards that want to mark it. `ply` counts moves played.

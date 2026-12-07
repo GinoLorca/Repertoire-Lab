@@ -72,7 +72,9 @@ test('Chess Arcade’s sets: named, fitted, in their CSS colors, decoration only
     for (const code of CODES) {
       const html = draw(pieces, code, 50);
       assert.ok(html.startsWith(`<span data-pc="${code}" data-ps="${set}" style="width:50px;height:50px;display:block">`), `${set} ${code}`);
-      assert.ok(html.includes(`viewBox="${fitViewBox(set)}"`), `${set} ${code} fitted`);
+      // fitted to RL's square, or (a set drawn in the Default set's 45 box, with no fit: Stained Glass, Neon Palms)
+      // its own box, where the Default pieces stand
+      assert.ok(html.includes(`viewBox="${fitViewBox(set) ?? PIECE_ART[set][code].p.viewBox}"`), `${set} ${code} fitted`);
       assert.ok(!/LIGHT|DARK/.test(html), `${set} ${code}: no ink placeholders`);
       // every drawing element of the tree is drawn, in order
       const tags = (n, out = []) => { if (Array.isArray(n)) n.forEach((x) => tags(x, out)); else if (n) { out.push(n.t); tags(n.c, out); } return out; };
@@ -127,7 +129,8 @@ function expectedArt(set, code, skin, tokens, opacity) {
     if (Array.isArray(n)) return n.map(map);
     const p = { ...n.p };
     if (p.style) p.style = Object.fromEntries(Object.entries(p.style).map(([k, v]) => [k, steps ? filterColor(literalColor(v, tokens), steps) : literalColor(v, tokens)]));
-    if (n.t === 'svg') Object.assign(p, { viewBox: fitViewBox(set), opacity });
+    for (const k of ['fill', 'stroke']) if (typeof p[k] === 'string') p[k] = steps ? filterColor(literalColor(p[k], tokens), steps) : literalColor(p[k], tokens);
+    if (n.t === 'svg') Object.assign(p, { viewBox: fitViewBox(set) ?? n.p.viewBox, opacity });
     return 'c' in n ? { t: n.t, p, c: map(n.c) } : { t: n.t, p };
   };
   return treeToSvg(map(PIECE_ART[set][code]));
@@ -147,7 +150,7 @@ test('Chess Arcade’s sets as pictures: literal colors, the theme’s filter, f
       // Game Boy: as green as the pieces around it — nothing pure white is left (black stays black: its filter
       // keeps 0 at 0, in the browser too)
       const gb = svgOf(pieceImage(code, { set, skin: 'gameboy', tokens: none }, 1));
-      assert.ok(!/(fill|stroke):(#fff\b|#ffffff\b|rgb\(255, 255, 255\)|white\b)/i.test(gb), `${set} ${code}: nothing white on Game Boy`);
+      assert.ok(!/(fill|stroke)(:|=")(#fff\b|#ffffff\b|rgb\(255, 255, 255\)|white\b)/i.test(gb), `${set} ${code}: nothing white on Game Boy`);
       assert.notEqual(pieceImage(code, { set, skin: 'gameboy', tokens: none }, 0.3), pieceImage(code, { set, skin: 'felt', tokens: none }, 0.3), `${set} ${code}: the theme shows`);
     }
   }

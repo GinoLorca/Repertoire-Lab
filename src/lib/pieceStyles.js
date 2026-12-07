@@ -26,7 +26,10 @@ export { PIECE_STYLE_LABELS, PIECE_STYLE_HINTS };
 
 // The sets Repertoire Lab offers: one appears here only once its look is
 // ported and has been seen in screenshots.
-export const RL_PIECE_STYLES = ['default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal'];
+export const RL_PIECE_STYLES = [
+  'default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal',
+  'stainedGlass', 'neonPalms',
+];
 // …in Chess Arcade's order, as its Settings row offers them.
 export const PIECE_STYLE_ORDER = CA_ORDER.filter((k) => RL_PIECE_STYLES.includes(k));
 // The three piece colors a theme can give every set (Chess Arcade's names).
@@ -231,6 +234,10 @@ export const PIECE_FIT = {
   // Bauhaus Original (2026-11-23): Black's thin edge reaches 92; its king and queen are the set's tallest (3 clear
   // at the top of its 100 box), so at RL's scale they stand a little under 11% from the top of the square.
   bauhausOriginal: { scale: 0.88, base: 92 },
+  // The Stained Glass and Neon Palms sets (2026-12-07) have none: they are the Default set's shapes, restyled, in the
+  // Default set's own 45 box, so drawn in their own box they stand exactly where Repertoire Lab's Default pieces stand
+  // (Stained Glass measured: base 91.3% down, every piece inside 3%-97%, clear of Uptown's tab). tests/pieceStyles
+  // exempts a 45-box set.
 };
 const CA_SCALE = 0.8;
 const round2 = (v) => Math.round(v * 100) / 100;

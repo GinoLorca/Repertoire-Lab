@@ -34,10 +34,10 @@ test('each theme’s own set, as Chess Arcade’s (Game Boy: Minimal Chess ONE)'
 });
 
 test('the sets offered: Chess Arcade’s nine, its names and descriptions, in its order', () => {
-  assert.deepEqual(PIECE_STYLE_ORDER, ['default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal']);
+  assert.deepEqual(PIECE_STYLE_ORDER, ['default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal', 'stainedGlass', 'neonPalms']);
   assert.deepEqual(PIECE_STYLE_ORDER.map((k) => PIECE_STYLE_LABELS[k]), [
     'Default Chess Set', 'Wavy Coach Chess Set', 'Rim Light Chess Set', 'Royal Minimal Chess Set', 'Court Cards Chess Set',
-    'Card Crown Chess Set', 'Minimal Chess ONE', 'Minimal Chess TWO', 'Bauhaus Original',
+    'Card Crown Chess Set', 'Minimal Chess ONE', 'Minimal Chess TWO', 'Bauhaus Original', 'Stained Glass Chess Set', 'Neon Palms Chess Set',
   ]);
   for (const k of PIECE_STYLE_ORDER) assert.ok(typeof PIECE_STYLE_HINTS[k] === 'string' && PIECE_STYLE_HINTS[k].length > 10, k);
   assert.deepEqual([...RL_PIECE_STYLES].sort(), [...PIECE_STYLE_ORDER].sort());
@@ -159,7 +159,17 @@ test('sizes: an art set fits RL’s square at its scale with its base on RL’s 
   assert.equal(fitViewBox('default'), null);
   assert.equal(fitViewBox('courtCards'), null);
   assert.equal(fitViewBox('nope'), null);
-  for (const set of RL_PIECE_STYLES.filter((k) => !drawnByTrees(k))) {
+  // A set drawn in the Default set's own 45 box (the Default shapes, restyled: Stained Glass, Neon Palms) already
+  // stands where the Default pieces stand: it has no fit, and every piece keeps its own box in either answer.
+  const box45 = (set) => Object.values(PIECE_ART[set]).every((t) => t.p.viewBox === '0 0 45 45');
+  assert.ok(box45('stainedGlass') && box45('neonPalms'), 'the two sets ported 2026-12-07 are drawn in the 45 box');
+  for (const set of RL_PIECE_STYLES.filter((k) => !drawnByTrees(k) && box45(k))) {
+    assert.ok(!Object.hasOwn(PIECE_FIT, set), `${set}: drawn in its own 45 box, no fit`);
+    assert.equal(fitViewBox(set), null, set);
+    assert.equal(fitViewBox(set, 'rl'), null, set);
+    assert.equal(fitViewBox(set, 'ca'), null, set);
+  }
+  for (const set of RL_PIECE_STYLES.filter((k) => !drawnByTrees(k) && !box45(k))) {
     assert.ok(Object.hasOwn(PIECE_FIT, set), `${set} has a fit`);
     assert.equal(fitViewBox(set), fitViewBox(set, PIECE_FIT_MODE), `${set}: the switch's answer by default`);
     const [x0, y0, w, h] = fitViewBox(set, 'rl').split(' ').map(Number);

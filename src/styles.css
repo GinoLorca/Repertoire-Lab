@@ -6617,3 +6617,499 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
    page's width, and a full-width bar ran its Black end under the Telestrator's
    pencil (.tele-fab, fixed in the window's bottom right corner). */
 .calc-panel.compact .calc-bar { max-width: 480px; }
+
+/* @glass */
+/* ---------- Stained Glass (from Chess Arcade 7f5f5de, 2026-12-07) ----------
+   Light is what makes stained glass. The board is a leaded window: every square a pane (pale cathedral glass on the
+   light squares, cobalt on the dark), lead came between them. The page is the stone of a rose window (plain geometric
+   tracery: lancets, roundels, foils, a pearl border; no figures, no symbols, no named building) with the sky behind its
+   glass and the real sun crossing it by the local clock; by night the moon, in its phase and at its hours. The light
+   through a two-light leaded window falls on every board and moves over it with the hours; src/lib/glassLight.js (loaded
+   only while this theme is on) writes it, once a minute at most, never per move, held still on Learn and Practice and
+   with reduced motion. The weather in Midtown Manhattan (or the one picked in Settings > Themes) grays the sky, beads
+   the glass with rain or lets snow fall behind it. Church motifs only; no card suits. Chess Arcade's drawings, word for
+   word: the big ones are files in public/themes/glass/ (styles.css blocks the first paint of every theme), the small
+   ones inline. The tokens: the dark face here, the light face under [data-theme="light"] (applySkin always names one). */
+@font-face {
+  font-family: 'Cinzel'; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url('/fonts/cinzel-400-900.ttf') format('truetype');
+}
+@property --sg-cl-img { syntax: '*'; inherits: false; }
+@property --sg-cl-pos { syntax: '*'; inherits: false; }
+:root[data-skin="glass"] {
+  /* the drawings, each written once: day (-d) and night (-n) */
+  --sg-panes-d: url("/themes/glass/sg-panes-d.svg"); --sg-panes-n: url("/themes/glass/sg-panes-n.svg");
+  --sg-wall-d: url("/themes/glass/sg-wall-d.svg"); --sg-wall-n: url("/themes/glass/sg-wall-n.svg");
+  /* the rose window's openings (white): the sun's, the moon's and the weather's mask */
+  --sg-open: url("/themes/glass/sg-open.svg");
+  --sg-twinkle-n: url("/themes/glass/sg-twinkle-n.svg");
+  --sg-wx-sky-d: url("/themes/glass/sg-wx-sky-d.svg"); --sg-wx-sky-n: url("/themes/glass/sg-wx-sky-n.svg");
+  --sg-wx-part-d: url("/themes/glass/sg-wx-part-d.svg"); --sg-wx-part-n: url("/themes/glass/sg-wx-part-n.svg");
+  --sg-wx-beads-d: url("/themes/glass/sg-wx-beads-d.svg"); --sg-wx-beads-n: url("/themes/glass/sg-wx-beads-n.svg");
+  --sg-wx-rain-d: url("/themes/glass/sg-wx-rain-d.svg"); --sg-wx-rain-n: url("/themes/glass/sg-wx-rain-n.svg");
+  --sg-wx-flakes-d: url("/themes/glass/sg-wx-flakes-d.svg"); --sg-wx-flakes-n: url("/themes/glass/sg-wx-flakes-n.svg");
+  /* the window's light on the cards: the sun high, low from the left, low from the right; the moon */
+  --sg-cl-gold: url("/themes/glass/sg-cl-gold.svg"); --sg-cl-dawn: url("/themes/glass/sg-cl-dawn.svg");
+  --sg-cl-dusk: url("/themes/glass/sg-cl-dusk.svg"); --sg-cl-moon: url("/themes/glass/sg-cl-moon.svg");
+  /* the cards' glass edge (along and down) */
+  --sg-edge-h-d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cpattern id='p' width='150' height='5.6' patternUnits='userSpaceOnUse'%3E%3Crect width='150' height='5.6' fill='%231b1a1f'/%3E%3Crect x='1' y='1' width='36' height='3.6' fill='%2324499e'/%3E%3Crect x='2' y='1.2' width='34' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='38' y='1' width='7' height='3.6' fill='%23e0a12b'/%3E%3Crect x='39' y='1.2' width='5' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='46' y='1' width='33' height='3.6' fill='%231d3f8f'/%3E%3Crect x='47' y='1.2' width='31' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='80' y='1' width='33' height='3.6' fill='%232a54ad'/%3E%3Crect x='81' y='1.2' width='31' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='114' y='1' width='7' height='3.6' fill='%23a8142d'/%3E%3Crect x='115' y='1.2' width='5' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='122' y='1' width='27' height='3.6' fill='%23203f86'/%3E%3Crect x='123' y='1.2' width='25' height='.9' fill='%23fff' opacity='.26'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23p)'/%3E%3C/svg%3E");
+  --sg-edge-h-n: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cpattern id='p' width='150' height='5.6' patternUnits='userSpaceOnUse'%3E%3Crect width='150' height='5.6' fill='%2307070b'/%3E%3Crect x='1' y='1' width='36' height='3.6' fill='%231a3067'/%3E%3Crect x='2' y='1.2' width='34' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='38' y='1' width='7' height='3.6' fill='%23876324'/%3E%3Crect x='39' y='1.2' width='5' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='46' y='1' width='33' height='3.6' fill='%23152a5e'/%3E%3Crect x='47' y='1.2' width='31' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='80' y='1' width='33' height='3.6' fill='%231d376f'/%3E%3Crect x='81' y='1.2' width='31' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='114' y='1' width='7' height='3.6' fill='%23661125'/%3E%3Crect x='115' y='1.2' width='5' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='122' y='1' width='27' height='3.6' fill='%23172a59'/%3E%3Crect x='123' y='1.2' width='25' height='.9' fill='%23fff' opacity='.10'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23p)'/%3E%3C/svg%3E");
+  --sg-edge-v-d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cpattern id='p' width='5.6' height='150' patternUnits='userSpaceOnUse' patternTransform='rotate(90) translate(0 -5.6)'%3E%3Crect width='150' height='5.6' fill='%231b1a1f'/%3E%3Crect x='1' y='1' width='36' height='3.6' fill='%2324499e'/%3E%3Crect x='2' y='1.2' width='34' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='38' y='1' width='7' height='3.6' fill='%23e0a12b'/%3E%3Crect x='39' y='1.2' width='5' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='46' y='1' width='33' height='3.6' fill='%231d3f8f'/%3E%3Crect x='47' y='1.2' width='31' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='80' y='1' width='33' height='3.6' fill='%232a54ad'/%3E%3Crect x='81' y='1.2' width='31' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='114' y='1' width='7' height='3.6' fill='%23a8142d'/%3E%3Crect x='115' y='1.2' width='5' height='.9' fill='%23fff' opacity='.26'/%3E%3Crect x='122' y='1' width='27' height='3.6' fill='%23203f86'/%3E%3Crect x='123' y='1.2' width='25' height='.9' fill='%23fff' opacity='.26'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23p)'/%3E%3C/svg%3E");
+  --sg-edge-v-n: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cpattern id='p' width='5.6' height='150' patternUnits='userSpaceOnUse' patternTransform='rotate(90) translate(0 -5.6)'%3E%3Crect width='150' height='5.6' fill='%2307070b'/%3E%3Crect x='1' y='1' width='36' height='3.6' fill='%231a3067'/%3E%3Crect x='2' y='1.2' width='34' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='38' y='1' width='7' height='3.6' fill='%23876324'/%3E%3Crect x='39' y='1.2' width='5' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='46' y='1' width='33' height='3.6' fill='%23152a5e'/%3E%3Crect x='47' y='1.2' width='31' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='80' y='1' width='33' height='3.6' fill='%231d376f'/%3E%3Crect x='81' y='1.2' width='31' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='114' y='1' width='7' height='3.6' fill='%23661125'/%3E%3Crect x='115' y='1.2' width='5' height='.9' fill='%23fff' opacity='.10'/%3E%3Crect x='122' y='1' width='27' height='3.6' fill='%23172a59'/%3E%3Crect x='123' y='1.2' width='25' height='.9' fill='%23fff' opacity='.10'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23p)'/%3E%3C/svg%3E");
+  /* the night face (RL's dark): stone, lead came, the jewels; the marks; the header's frost */
+  --sg-stone: #2c303c; --sg-stone-hi: #3b4050; --sg-lead: #0f0e13; --sg-lead-hi: #3c3a46;
+  --sg-ruby: #b51b36; --sg-ruby-hi: #e04a63; --sg-cobalt: #3a62b8; --sg-amber: #e8ac3c; --sg-amber-hi: #f6cf72;
+  --sg-lm: rgba(236, 176, 62, 0.46); --sg-pick: #efe8d6; --sg-check: #c62441;
+  --sg-dot: rgba(14, 12, 18, 0.86); --sg-halo: rgba(236, 232, 220, 0.86); --sg-hl-key: #e6dcc6;
+  --sg-frost: rgb(21 26 42 / 0.86); --sg-wall-c: #272b36; /* CA .82: .86 keeps the muted tabs 4.5:1 over any wall */
+  --sg-glow-hi: rgba(255, 220, 128, 0.94); --sg-glow-mid: rgba(238, 180, 58, 0.9); --sg-glow-lo: rgba(212, 140, 28, 0.9);
+  --sg-glow-edge: #f2c55a; --sg-glow-out: rgba(255, 180, 60, 0.5);
+  --sg-dot-w: #f0bd2c; --sg-dot-b: #a0244a;
+  --sg-label-pale: #3b3644; --sg-label-cobalt: #f1ece2;
+  --sg-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -14px rgba(0, 0, 0, 0.8);
+  /* the veil over the window where the page's own words stand on it (the column; the margins keep the glass bright) */
+  --sg-veil: rgba(11, 14, 26, 0.62); --sg-plaque: rgb(21 26 42 / 0.88);
+  --sg-panes: var(--sg-panes-n); --sg-wall: var(--sg-wall-n);
+  --sg-edge-h: var(--sg-edge-h-n); --sg-edge-v: var(--sg-edge-v-n);
+  --sg-twinkle: var(--sg-twinkle-n); --sg-twinkle-anim: sgTwinkle; --sg-twinkle-wc: opacity;
+  --sg-wx-sky: var(--sg-wx-sky-n); --sg-wx-part: var(--sg-wx-part-n); --sg-wx-beads: var(--sg-wx-beads-n);
+  --sg-wx-rain: var(--sg-wx-rain-n); --sg-wx-flakes: var(--sg-wx-flakes-n);
+  --sg-pick-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none'%3E%3Crect x='4.4' y='4.4' width='91.2' height='91.2' rx='6' stroke='%230f0e13' stroke-width='1.6'/%3E%3Crect x='6.9' y='6.9' width='86.2' height='86.2' rx='4.6' stroke='%23efe8d6' stroke-width='3.8'/%3E%3Crect x='9.4' y='9.4' width='81.2' height='81.2' rx='3.4' stroke='%230f0e13' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E");
+  --radius: 10px;
+}
+:root[data-skin="glass"][data-theme="light"] {
+  --sg-stone: #cdc4b1; --sg-stone-hi: #e0d8c8; --sg-lead: #24222a; --sg-lead-hi: #5d5a64;
+  --sg-ruby: #a3142c; --sg-ruby-hi: #d8344f; --sg-cobalt: #1f4fa8; --sg-amber: #e0a12b; --sg-amber-hi: #f3c45e;
+  --sg-lm: rgba(238, 178, 60, 0.42); --sg-pick: #f7f2e6; --sg-check: #d2213f;
+  --sg-dot: rgba(29, 26, 34, 0.84); --sg-halo: rgba(250, 246, 236, 0.86); --sg-hl-key: #f4efe2;
+  --sg-frost: rgb(251 248 242 / 0.82); --sg-wall-c: #a59b89; /* CA .76: .82 keeps the muted tabs 4.5:1 over any wall */
+  --sg-glow-hi: rgba(255, 226, 130, 0.96); --sg-glow-mid: rgba(246, 190, 64, 0.92); --sg-glow-lo: rgba(226, 152, 30, 0.92);
+  --sg-glow-edge: #f8d56a; --sg-glow-out: rgba(255, 190, 60, 0.62);
+  --sg-dot-w: #f2c12e; --sg-dot-b: #8f1d3f;
+  --sg-label-pale: #3b3644; --sg-label-cobalt: #f1ece2;
+  --sg-shadow: 0 1px 2px rgba(30, 24, 30, 0.16), 0 12px 26px -14px rgba(30, 24, 40, 0.42);
+  --sg-veil: rgba(214, 207, 194, 0.55); --sg-plaque: rgb(251 248 242 / 0.88);
+  --sg-panes: var(--sg-panes-d); --sg-wall: var(--sg-wall-d);
+  --sg-edge-h: var(--sg-edge-h-d); --sg-edge-v: var(--sg-edge-v-d);
+  --sg-twinkle: none; --sg-twinkle-anim: none; --sg-twinkle-wc: auto;
+  --sg-wx-sky: var(--sg-wx-sky-d); --sg-wx-part: var(--sg-wx-part-d); --sg-wx-beads: var(--sg-wx-beads-d);
+  --sg-wx-rain: var(--sg-wx-rain-d); --sg-wx-flakes: var(--sg-wx-flakes-d);
+  --sg-pick-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none'%3E%3Crect x='4.4' y='4.4' width='91.2' height='91.2' rx='6' stroke='%2324222a' stroke-width='1.6'/%3E%3Crect x='6.9' y='6.9' width='86.2' height='86.2' rx='4.6' stroke='%23f7f2e6' stroke-width='3.8'/%3E%3Crect x='9.4' y='9.4' width='81.2' height='81.2' rx='3.4' stroke='%2324222a' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* The page: the rose window on body::before (its glass and its stone, painted once per day or night), the sun or the
+   moon (#sg-sun, the script's: screened over the glass and masked to the rose's openings, so it lights the glass and
+   hides behind the stone) and the weather (#sg-wx) over it, then a stone veil over the page's column (body::after), so
+   the words that stand on the wall here (headings, hints, the way back) read at 4.5:1 or more, the margins' glass left
+   bright. A picture of your own, or the theme's wallpaper off, replaces all of them. */
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) { background: var(--bg); }
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) body { background: transparent; }
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--sg-wall) 50% 50% / max(122vw, 122vh) auto no-repeat, var(--sg-wall-c);
+}
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) body::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(50% - 660px), var(--sg-veil) calc(50% - 590px), var(--sg-veil) calc(50% + 590px), transparent calc(50% + 660px));
+}
+#sg-sun, #sg-wx { display: none; }
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) #sg-sun {
+  display: block; position: fixed; left: 0; top: 0; width: 720px; height: 720px; z-index: -1; pointer-events: none; will-change: transform;
+  mix-blend-mode: screen;
+  -webkit-mask-image: var(--sg-open); mask-image: var(--sg-open);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: max(122vw, 122vh) max(122vw, 122vh); mask-size: max(122vw, 122vh) max(122vw, 122vh);
+  transform: translate(calc(50vw - 360px), calc(4vh - 360px));
+}
+/* the weather: over the rose's glass only (masked to its openings), never over the stone or a card. Under cloud the sky
+   goes gray (and no stars show); in rain beads sit on the glass and drops run down it (two layers, each its own speed);
+   in snow two layers of flakes fall behind the glass. Composited motion alone (transform), and only between games:
+   held still on every screen with a board (data-hold, as in Chess Arcade) and with reduced motion (the running drops
+   then none) */
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) #sg-wx {
+  display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: var(--sg-open); mask-image: var(--sg-open); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: max(122vw, 122vh) max(122vw, 122vh); mask-size: max(122vw, 122vh) max(122vw, 122vh);
+  -webkit-mask-position: 50% 50%; mask-position: 50% 50%;
+}
+#sg-wx > i { position: absolute; display: none; }
+:root[data-skin="glass"]:is([data-sg-wx="cloudy"], [data-sg-wx="rain"], [data-sg-wx="snow"]) #sg-wx > .wx-sky { display: block; inset: 0; background: var(--sg-wx-sky) 50% 50% / cover no-repeat; }
+:root[data-skin="glass"][data-sg-wx="partly"] #sg-wx > .wx-sky { display: block; inset: 0; background: var(--sg-wx-part) 50% 50% / cover no-repeat; }
+:root[data-skin="glass"][data-sg-wx="rain"] #sg-wx > .wx-beads { display: block; inset: 0; background: var(--sg-wx-beads) 0 0 / 260px 260px repeat; }
+:root[data-skin="glass"][data-sg-wx="rain"] #sg-wx > .wx-rain { display: block; left: 0; right: 0; will-change: transform; }
+:root[data-skin="glass"][data-sg-wx="rain"] #sg-wx > .wx-r1 { top: -900px; height: calc(100% + 900px); background: var(--sg-wx-rain) 0 0 / 520px 900px repeat; animation: sgRain1 30s linear infinite; }
+:root[data-skin="glass"][data-sg-wx="rain"] #sg-wx > .wx-r2 { top: -1170px; height: calc(100% + 1170px); background: var(--sg-wx-rain) 210px 330px / 676px 1170px repeat; animation: sgRain2 47s linear infinite; }
+:root[data-skin="glass"][data-sg-wx="snow"] #sg-wx > .wx-snow { display: block; left: 0; right: 0; will-change: transform; }
+:root[data-skin="glass"][data-sg-wx="snow"] #sg-wx > .wx-s1 { top: -400px; height: calc(100% + 400px); background: var(--sg-wx-flakes) 0 0 / 400px 400px repeat; animation: sgSnow1 34s linear infinite; }
+:root[data-skin="glass"][data-sg-wx="snow"] #sg-wx > .wx-s2 { top: -640px; height: calc(100% + 640px); background: var(--sg-wx-flakes) 130px 70px / 640px 640px repeat; animation: sgSnow2 30s linear infinite; }
+#sg-wx[data-hold] > i { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { #sg-wx > i { animation: none !important; } #sg-wx > .wx-rain { display: none !important; } }
+/* the pillars (lib/glassLight.js's sgPil, Chess Arcade's drawing): two lancet windows in the page's margins beside the
+   board's band, a white knight left and a black knight right, on windows 1200 px wide or more with room (decision 3) */
+#sg-pil-l, #sg-pil-r { display: none; }
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) :is(#sg-pil-l, #sg-pil-r)[data-on] {
+  display: block; position: absolute; z-index: -1; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat;
+}
+@keyframes sgRain1 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 900px, 0); } }
+@keyframes sgRain2 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 1170px, 0); } }
+@keyframes sgSnow1 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 400px, 0); } }
+@keyframes sgSnow2 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 640px, 0); } }
+@keyframes sgTwinkle { 0% { opacity: 0.15; } 16% { opacity: 0.8; } 29% { opacity: 0.35; } 47% { opacity: 0.95; } 63% { opacity: 0.2; } 81% { opacity: 0.7; } 100% { opacity: 0.15; } }
+
+/* Type: inscribed capitals (Cinzel, the Mac's own OFL copy, self-hosted) for the logo, the page titles, the Settings
+   groups and dialog titles; EB Garamond (already here) behind it, as in Chess Arcade. */
+:root[data-skin="glass"] :is(.topbar .logo, .page-head h1, .settings-head h2, .modal h3) {
+  font-family: 'Cinzel', 'EB Garamond', Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: 0;
+}
+:root[data-skin="glass"] button,
+:root[data-skin="glass"] input,
+:root[data-skin="glass"] select,
+:root[data-skin="glass"] textarea { border-radius: 6px; }
+
+/* The cards: vellum on stone, a lead edge, and a band of leaded glass 6 px deep inside it (cobalt, with an amber and a
+   ruby piece), a jewel at each corner; the sun's or the moon's light falls on their tops (the script's --sg-cl-img, at
+   most once a minute). Background layers only, inside the cards' padding: the cards keep their size. */
+:root[data-skin="glass"] :is(.chapter-card:not(.folder-card):not(.just-visited), .panel:not(.dock-placeholder), .practice-status, .settings-section, .variation-row, .course-options, .opening-row, .modal, .sheet) {
+  border-color: rgba(36, 34, 42, 0.55);
+  background-image:
+    var(--sg-cl-img, none),
+    radial-gradient(circle at 5px 5px, var(--sg-amber-hi) 0 1.5px, var(--sg-amber) 2.5px, var(--sg-lead) 3.3px, transparent 3.9px),
+    radial-gradient(circle at calc(100% - 5px) 5px, var(--sg-amber-hi) 0 1.5px, var(--sg-amber) 2.5px, var(--sg-lead) 3.3px, transparent 3.9px),
+    radial-gradient(circle at 5px calc(100% - 5px), var(--sg-amber-hi) 0 1.5px, var(--sg-amber) 2.5px, var(--sg-lead) 3.3px, transparent 3.9px),
+    radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), var(--sg-amber-hi) 0 1.5px, var(--sg-amber) 2.5px, var(--sg-lead) 3.3px, transparent 3.9px),
+    var(--sg-edge-h), var(--sg-edge-h), var(--sg-edge-v), var(--sg-edge-v);
+  background-size: auto, auto, auto, auto, auto, calc(100% - 20px) 5.6px, calc(100% - 20px) 5.6px, 5.6px calc(100% - 20px), 5.6px calc(100% - 20px);
+  background-position: var(--sg-cl-pos, 0 0), 0 0, 0 0, 0 0, 0 0, 10px 0, 10px 100%, 0 10px, 100% 10px;
+  background-repeat: no-repeat;
+}
+/* the line list beside the practice board runs its rows to its edges: its lead edge and jewels only */
+:root[data-skin="glass"] .variation-list {
+  border-color: rgba(36, 34, 42, 0.55);
+  background-image:
+    radial-gradient(circle at 5px 5px, var(--sg-amber-hi) 0 1.5px, var(--sg-amber) 2.5px, var(--sg-lead) 3.3px, transparent 3.9px),
+    radial-gradient(circle at calc(100% - 5px) 5px, var(--sg-amber-hi) 0 1.5px, var(--sg-amber) 2.5px, var(--sg-lead) 3.3px, transparent 3.9px);
+  background-repeat: no-repeat;
+}
+/* a tabbed dock's panels sit inside a card already */
+:root[data-skin="glass"] .dock-tabs .panel { border-color: currentcolor; background-image: none; }
+:root[data-skin="glass"] :is(.chapter-card:not(.folder-card):not(.just-visited), .practice-status, .settings-section, .variation-row, .course-options, .opening-row) { box-shadow: var(--sg-shadow); }
+/* the top bar: frosted glass over the window, a ruby and lead fillet at its foot */
+:root[data-skin="glass"] .topbar { border-bottom-color: var(--sg-lead); box-shadow: inset 0 -2px 0 var(--sg-ruby), var(--sg-shadow); }
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) .topbar {
+  background-color: var(--sg-frost); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15);
+}
+/* a clear button would stand straight on the glass of the wall: the card's vellum */
+:root[data-skin="glass"] button.ghost { background-color: var(--panel); }
+:root[data-skin="glass"] button.ghost:hover { background-color: var(--card-hover); }
+/* Repertoire Lab sets more of its words straight on the page than Chess Arcade does (titles, the way back, a chapter's
+   progress, hints and notes, an empty list's note, Settings' tabs, the dashed "add" and drop boxes, the Board Editor's
+   side): over the window they stand on a vellum plaque (the panel's color, a little of the glass through it, as Chess
+   Arcade puts a card-color pill behind its words on the wallpaper), drawn by a shadow round the words, so nothing
+   moves; 4.5:1 or more over the window's darkest and brightest glass, by day and by night (the kit measures it). On a
+   card the plaque is the card's own color, so nothing shows there. */
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) :is(.page-head h1, .page-head .muted-note, .page > .muted-note, .breadcrumb, .search-crumbs, .group-row-crumbs, .chapter-progress, .draw-hint, .draw-hint-line, .arrow-profile, .roster-subtitle, .gr-empty, .page > p.hint) {
+  background-color: var(--sg-plaque); box-shadow: 0 0 0 5px var(--sg-plaque); border-radius: 3px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) :is(.page > p.hint, .page > .muted-note, .breadcrumb, .search-crumbs, .group-row-crumbs, .chapter-progress, .roster-subtitle, .gr-empty, .draw-hint) { width: fit-content; }
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) :is(.settings-tab, .add-card, .add-course, .dropzone:not(.drag):not(.over)) { background-color: var(--sg-plaque); }
+/* an empty list's note and the Board Editor's side (its labels and boxes stand on the page): a plaque the size of the
+   block, a little round it */
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) .empty-note {
+  background-color: var(--sg-plaque); box-shadow: 0 0 0 6px var(--sg-plaque); border-radius: 6px;
+}
+:root[data-skin="glass"]:not(.has-custom-bg):not(.no-skin-wall) .board-editor-panel {
+  background-color: var(--sg-plaque); box-shadow: 0 0 0 10px var(--sg-plaque); border-radius: 4px;
+}
+/* A drill's phase tag (Learn, Recall, Drill, Practice): its tint on the card's own vellum, so the light falling on the
+   card doesn't pass under its words; by day Learn's green a shade deeper (the app's green on its green tint is 4.3:1) */
+:root[data-skin="glass"] .phase-tag.phase-teach { background: linear-gradient(rgba(46, 204, 113, 0.18), rgba(46, 204, 113, 0.18)), var(--panel); }
+:root[data-skin="glass"] .phase-tag.phase-recall { background: linear-gradient(rgba(59, 156, 255, 0.18), rgba(59, 156, 255, 0.18)), var(--panel); }
+:root[data-skin="glass"] .phase-tag.phase-drill { background: linear-gradient(rgba(232, 179, 57, 0.18), rgba(232, 179, 57, 0.18)), var(--panel); }
+:root[data-skin="glass"] .phase-tag.phase-practice { background: linear-gradient(rgba(139, 147, 167, 0.18), rgba(139, 147, 167, 0.18)), var(--panel); }
+:root[data-skin="glass"][data-theme="light"] .phase-tag.phase-teach { color: #22623f; }
+/* Settings > Weather: the accent ring when the keyboard is on a choice, as the Piece style row beside it */
+:root[data-skin="glass"] .sg-weather-choices .theme-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* After dark the accent is gold leaf: its fills take the page's own dark ground as text (white on it is unreadable),
+   as Court Cards'. Hover moves to --accent-dim, where white is right. */
+:root[data-skin="glass"][data-theme="dark"] :is(button.primary:not(:hover), .learn-btn .badge, .vl-item.active, .avatar-pick-badge, .mt-move.current, .link-pill.new) { color: var(--bg); }
+:root[data-skin="glass"][data-theme="dark"] .vl-item.active .vl-dot { border-color: var(--bg); color: var(--bg); }
+
+/* ---- The board: a leaded window ----
+   The window is the board's own background (one pane a square: a1's corner is dark from either side, so a flipped board
+   needs no other drawing; entry boardArt clears the squares over it). The light (the script's, its own layer: ::before)
+   and by night the stars (::after) sit between the panes and the squares, so every square mark, piece and arrow paints
+   over them. The frame: lead, a ruby fillet, lead, 5 px or less (.board-column's gap is 4 px). */
+:root[data-skin="glass"] [data-boardid] {
+  position: relative; isolation: isolate;
+  background: var(--sg-panes) 0 0 / 100% 100% no-repeat, var(--sg-lead);
+  box-shadow: 0 0 0 1px var(--sg-lead), 0 0 0 3.5px var(--sg-ruby), 0 0 0 4.75px var(--sg-lead);
+}
+/* Before & After's rings (blue for the After, green for the Better) in the frame's outer place, 5.5 px out */
+:root[data-skin="glass"] .moment-board.after [data-boardid] { box-shadow: 0 0 0 1px var(--sg-lead), 0 0 0 3.5px var(--sg-ruby), 0 0 0 5.5px #3b9cffaa; }
+:root[data-skin="glass"] .moment-board.better [data-boardid] { box-shadow: 0 0 0 1px var(--sg-lead), 0 0 0 3.5px var(--sg-ruby), 0 0 0 5.5px #2ecc71aa; }
+:root[data-skin="glass"] [data-boardid]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-size: 100% 100%; background-repeat: no-repeat;
+}
+/* the stars twinkle through the cobalt by night: opacity alone (composited: nothing painted again); still on Learn and
+   Practice, with reduced motion, and none under cloud */
+:root[data-skin="glass"] [data-boardid]::after {
+  content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--sg-twinkle) 0 0 / 100% 100% no-repeat;
+  animation: var(--sg-twinkle-anim) 7.4s ease-in-out infinite; will-change: var(--sg-twinkle-wc);
+}
+:root[data-skin="glass"] [data-boardid="practice"]::after { animation: none; opacity: 0.6; will-change: auto; }
+@media (prefers-reduced-motion: reduce) { :root[data-skin="glass"] [data-boardid]::after { animation: none; opacity: 0.6; will-change: auto; } }
+:root[data-skin="glass"]:is([data-sg-wx="cloudy"], [data-sg-wx="rain"], [data-sg-wx="snow"]) [data-boardid]::after { display: none; }
+/* coordinates in EB Garamond: lead ink on the pale glass, pale on the cobalt (the color is inline, hence !important) */
+:root[data-skin="glass"] :is([data-square] > div > div[style*="position: absolute"], .board-coords span) { font-family: 'EB Garamond', Garamond, Georgia, serif; font-weight: 600; }
+:root[data-skin="glass"] [data-square-color="white"] > div > div[style*="position: absolute"] { color: var(--sg-label-pale) !important; }
+:root[data-skin="glass"] [data-square-color="black"] > div > div[style*="position: absolute"] { color: var(--sg-label-cobalt) !important; }
+
+/* ---- Square states, in the window's own light ----
+   last move: amber light through the pane, an amber edge, the square the piece reached the stronger, its light spilling
+   a little over the lead (still: no animation); picked: a ring of pale glass between lead hairlines (never gold: it must
+   not read as the last move on cobalt); legal moves: yellow glass for White's piece and burgundy for Black's in a lead
+   line (lead beads in a pale rim with no piece picked), captures four cut-glass corners; check: lead, ruby, a pale line
+   and a ruby glow from the came in. */
+:root[data-skin="glass"] [data-boardid] {
+  --last-move-wash: var(--sg-lm);
+  --last-move-edge: inset 0 0 0 2px var(--sg-glow-edge), inset 0 0 0 3px rgba(29, 26, 34, 0.32);
+  --last-move-edge-to: inset 0 0 0 2px var(--sg-glow-edge), inset 0 0 0 3px rgba(29, 26, 34, 0.32), 0 0 10px 2px var(--sg-glow-out);
+  --picked-wash: var(--sg-pick-ring) center / 100% 100% no-repeat;
+  --check-glow: radial-gradient(circle farthest-side, rgba(214, 30, 56, 0) 34%, rgba(214, 30, 56, 0.66) 100%);
+  --check-ring: inset 0 0 0 1.5px var(--sg-lead), inset 0 0 0 5px var(--sg-check), inset 0 0 0 6.5px var(--sg-halo);
+}
+:root[data-skin="glass"] [data-square] > div[style*="--last-move-wash-to"] {
+  background-image: radial-gradient(circle at 50% 45%, var(--sg-glow-hi), var(--sg-glow-mid) 62%, var(--sg-glow-lo));
+}
+:root[data-skin="glass"] [data-square] > div[style*="--last-move-wash,"]:not([style*="--last-move-wash-to"]) {
+  background-image: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--sg-glow-hi) 72%, transparent), color-mix(in srgb, var(--sg-glow-mid) 70%, transparent) 62%, color-mix(in srgb, var(--sg-glow-lo) 70%, transparent));
+}
+:root[data-skin="glass"] .legal-dots.marked { --legal-dot: var(--sg-dot); --legal-dot-edge: var(--sg-halo); --legal-cap: var(--sg-dot); --legal-cap-edge: var(--sg-halo); }
+:root[data-skin="glass"] .legal-dots.marked[data-pick="w"] { --legal-dot: var(--sg-dot-w); --legal-dot-edge: var(--sg-lead); --legal-cap: var(--sg-dot-w); --legal-cap-edge: var(--sg-lead); }
+:root[data-skin="glass"] .legal-dots.marked[data-pick="b"] { --legal-dot: var(--sg-dot-b); --legal-dot-edge: var(--sg-lead); --legal-cap: var(--sg-dot-b); --legal-cap-edge: var(--sg-lead); }
+/* Chess Arcade's beads are a quarter of the square (RL's dots a third) */
+:root[data-skin="glass"] .legal-dots.marked circle { transform: scale(0.78); transform-box: fill-box; transform-origin: center; stroke-width: 2.6px; }
+/* the arrows: a pale halo, so a dark arrow holds on the cobalt and a pale one on the pale glass */
+:root[data-skin="glass"] .board-draw-host > svg { filter: drop-shadow(0 0 0.75px rgba(248, 243, 230, 0.95)) drop-shadow(0 0 1.5px rgba(248, 243, 230, 0.5)); }
+/* Chess Arcade's must-fixes for a square marked by hand (a right-click highlight, the editor's, a note's): its ink is
+   inline (a wash and a 3px ring), so these key on the style text as the browser writes it back. On the cobalt a pale
+   keyline with lead inside the ring, so a blue or green mark still stands off the blue glass; on the pale glass the white
+   pen gets lead keylines either side of its ring (white on near-white can never stand out by color) and the yellow pen a
+   lead hairline inside its ring. A layer over the square's edge only, never over the piece. */
+:root[data-skin="glass"] [data-square] > div:is([style*="0px 0px 0px 3px inset"], [style*="inset 0px 0px 0px 3px rgb"]) { position: relative; }
+:root[data-skin="glass"] [data-square-color="black"] > div:is([style*="0px 0px 0px 3px inset"], [style*="inset 0px 0px 0px 3px rgb"])::before {
+  content: ''; position: absolute; inset: 3px; pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--sg-hl-key), inset 0 0 0 3px rgba(29, 26, 34, 0.55);
+}
+:root[data-skin="glass"] [data-square-color="white"] > div:is([style*="rgb(255, 255, 255) 0px 0px 0px 3px"], [style*="3px rgb(255, 255, 255)"])::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--sg-lead), inset 0 0 0 4px #ffffff, inset 0 0 0 5.5px var(--sg-lead);
+}
+:root[data-skin="glass"] [data-square-color="white"] > div:is([style*="rgb(232, 179, 57) 0px 0px 0px 3px"], [style*="3px rgb(232, 179, 57)"])::before {
+  content: ''; position: absolute; inset: 3px; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(29, 26, 34, 0.55);
+}
+
+/* ---- The pieces: the Default set in glass (any other set is drawn as it is; the theme's own is the Stained Glass Chess
+   Set). White milk glass with a soft diagonal sheen; Black smoked glass, its detail in gold stain and a fine amber edge,
+   so a black piece reads on the cobalt and the pale glass alike (the gradients: index.html's sg-defs, in the piece's own
+   45 box). The inks are the entry's var(--sg-pl) and var(--sg-pd): White's fill and Black's detail, Black's fill. */
+:root[data-skin="glass"] [data-pc^="w"][data-ps="default"] { --sg-pl: url(#sg-milk) #f6f2e7; }
+:root[data-skin="glass"] [data-pc^="b"][data-ps="default"] { --sg-pl: var(--sg-amber-hi); --sg-pd: url(#sg-smoke) #1f1822; }
+:root[data-skin="glass"][data-theme="dark"] [data-pc^="w"][data-ps="default"] { --sg-pl: url(#sg-milk-n) #f0ebdf; }
+:root[data-skin="glass"][data-theme="dark"] [data-pc^="b"][data-ps="default"] { --sg-pd: url(#sg-smoke-n) #1a1520; }
+:root[data-skin="glass"] :not(.bpv-sq):not(.promotion-option) > [data-pc^="b"][data-ps="default"] > svg {
+  filter: drop-shadow(0 0 0.6px var(--sg-amber-hi)) drop-shadow(0 0 0.35px var(--sg-amber));
+}
+
+/* Settings' theme card: a corner of the window itself (its panes, top left: a8 pale, b8 cobalt), the face shown */
+.board-preview[data-pv="glass"] { background: url("/themes/glass/sg-panes-d.svg") 0 0 / 400% 400% no-repeat, #24222a; border-color: #24222a; }
+:root[data-theme="dark"] .board-preview[data-pv="glass"] { background: url("/themes/glass/sg-panes-n.svg") 0 0 / 400% 400% no-repeat, #0f0e13; border-color: #0f0e13; }
+.board-preview[data-pv="glass"] .bpv-sq { background: transparent !important; }
+/* @glass:end */
+
+/* @neon */
+/* ---------- Grand Theft (skin 'neon'; Chess Arcade 7f5f5de, its "Grand Theft" theme, brought over in full) ----------
+   An 80s Florida bayfront, drawn for these apps: no game, show or brand, no names, logos, lettering or art of anyone's.
+   By day the golden hour, the sun low on the bay; after dark an indigo sky and the city lit. The page is one painted
+   scene (public/themes/neon: the skyline on the bay, a causeway, a hotel with its neon trim, palms at the edges) on
+   the fixed layer, painted once; cards and the board are edged in neon tubes (box-shadow and layered strokes only:
+   nothing animates, nothing is drawn again per move). The board is one picture too (nn-board.svg: teal and cream
+   squares with palms printed on them) under clear squares (lib/skins boardArt), in a dark frame edged with a teal
+   tube and ringed in pink. The pieces are the Neon Palms Chess Set (the theme's own: pieceArt.gen.js). Its marks
+   are Chess Arcade's: the last move a sunset gold (the square the piece reached a little stronger), the picked
+   piece a pink tube, the moves pink dots in a cream halo, a capture four pink corners, check a red-pink glow. */
+
+/* The tokens: RL's dark face is the base (night), the light face (day) below it. */
+:root[data-skin="neon"] {
+  --radius: 12px;
+  --nn-pink: #ff3d9a; --nn-pink-core: #ffa3d2; --nn-teal: #2ff3e8;
+  --nn-brass: #d1166f; --nn-brass-ink: #ffffff;
+  --nn-card-edge: #ff8cc8; --nn-card-ring: rgba(255, 61, 154, 0.5); --nn-card-glow: rgba(255, 61, 154, 0.4); --nn-card-in: rgba(255, 61, 154, 0.1);
+  --nn-btn-edge: #2fd9d0; --nn-btn-glow: rgba(47, 243, 232, 0.22); --nn-btn-bg: #1f1236;
+  --nn-frame: #150a24; --nn-frame-edge: #3ff0e4; --nn-frame-glow: rgba(63, 240, 228, 0.45); --nn-ring: #ff6fb5; --nn-ring-glow: rgba(255, 61, 154, 0.6);
+  --nn-title: #ffe4f2; --nn-title-glow: rgba(255, 61, 154, 0.75);
+  --nn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -14px rgba(0, 0, 0, 0.8);
+  --nn-wall: url("/themes/neon/nn-wall-n.svg");
+  --nn-veil: rgba(20, 10, 38, 0.5); --nn-plaque: rgb(28 16 49 / 0.88);
+  /* the marks */
+  --nn-lm: rgba(255, 196, 74, 0.42); --nn-lm-from: rgba(255, 196, 74, 0.29); --nn-lm-edge: #ffc84a; --nn-lm-edge-from: rgba(255, 200, 74, 0.7);
+  --nn-label-light: #0b5a5e; --nn-label-dark: #fff3f9; /* 4.6:1 on the teal (Chess Arcade's #ffe4f2 is 4.2: its labels stand on the frame) */
+  --nn-pick-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cfilter id='g' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='3.2'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='5.3' y='5.3' width='89.4' height='89.4' rx='6.5' fill='none' stroke='rgba(255,61,154,.85)' stroke-width='6' filter='url(%23g)'/%3E%3Crect x='5.3' y='5.3' width='89.4' height='89.4' rx='6.5' fill='none' stroke='%23ff3d9a' stroke-width='3.6'/%3E%3C/svg%3E");
+  --legal-dot: #ff2e8f; --legal-dot-edge: rgba(255, 244, 232, 0.92); --legal-cap: #ff2e8f; --legal-cap-edge: rgba(255, 244, 232, 0);
+  --nn-dot-glow: rgba(255, 61, 154, 0.85);
+  --check-glow: none;
+  --check-ring: inset 0 0 0 2px #ff2b5e, inset 0 0 26px rgba(255, 36, 90, 0.85);
+}
+:root[data-skin="neon"][data-theme="light"] {
+  --nn-pink: #ff3d9a; --nn-pink-core: #ff8cc6; --nn-teal: #16b9b4;
+  --nn-brass: #c8166c;
+  --nn-card-edge: rgba(214, 26, 120, 0.5); --nn-card-ring: rgba(255, 61, 154, 0.16); --nn-card-glow: rgba(255, 61, 154, 0.22); --nn-card-in: rgba(255, 61, 154, 0);
+  --nn-btn-edge: #14a7a3; --nn-btn-glow: rgba(22, 185, 180, 0.28); --nn-btn-bg: #fffaf6;
+  --nn-frame: #1d0f2e; --nn-frame-edge: #3ff0e4; --nn-frame-glow: rgba(63, 240, 228, 0.3); --nn-ring: #ff6fb5; --nn-ring-glow: rgba(255, 61, 154, 0.45);
+  --nn-title: #b0115d; --nn-title-glow: rgba(255, 61, 154, 0.28);
+  --nn-shadow: 0 1px 2px rgba(70, 20, 60, 0.16), 0 12px 26px -14px rgba(80, 20, 70, 0.45);
+  --nn-wall: url("/themes/neon/nn-wall-d.svg");
+  --nn-veil: rgba(233, 179, 173, 0.18);
+  --nn-sheet: rgba(255, 244, 237, 0.84);
+  --nn-lm: rgba(255, 196, 74, 0.4); --nn-lm-from: rgba(255, 196, 74, 0.28); --nn-lm-edge: #ffbf3c; --nn-lm-edge-from: rgba(255, 191, 60, 0.7);
+  --nn-pick-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cfilter id='g' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='3.2'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='5.3' y='5.3' width='89.4' height='89.4' rx='6.5' fill='none' stroke='rgba(255,46,143,.75)' stroke-width='6' filter='url(%23g)'/%3E%3Crect x='5.3' y='5.3' width='89.4' height='89.4' rx='6.5' fill='none' stroke='%23ff2e8f' stroke-width='3.6'/%3E%3C/svg%3E");
+  --legal-dot: #e8157f; --legal-dot-edge: rgba(255, 246, 232, 0.92); --legal-cap: #e8157f;
+  --nn-dot-glow: rgba(255, 46, 143, 0.75);
+  --check-ring: inset 0 0 0 2px #ff2b5e, inset 0 0 26px rgba(255, 36, 90, 0.82);
+}
+
+/* The page: the bay, on the fixed layer under everything (as every theme's wall: never background-attachment), the
+   drawing bottom-anchored so the skyline and the palms stay in frame on any screen, under a veil of the page's own
+   color: this app sets headings and lines straight on the wall, where Chess Arcade keeps a card under most of them.
+   Your own picture, or "Theme wallpaper" off, replaces it. */
+:root[data-skin="neon"]:not(.has-custom-bg):not(.no-skin-wall) { background: var(--bg); }
+:root[data-skin="neon"]:not(.has-custom-bg):not(.no-skin-wall) body { background: transparent; }
+:root[data-skin="neon"]:not(.has-custom-bg):not(.no-skin-wall) body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--nn-veil), var(--nn-veil)), var(--nn-wall) 50% 100% / cover no-repeat, var(--bg);
+}
+/* By day the scene is a deep golden-hour sky behind dark text: the page's column takes a sheet of warm haze (its
+   sides and its foot fade into the scene), so headings and lines on it read at 4.5:1 or more and the scene stays
+   vivid round it. Game Review's page (its heading and its hint before a game is open) takes it too. With "Theme
+   wallpaper" off the sheet stays: the page's own color is Chess Arcade's deep coral, too dark for the pink and the
+   muted words. Where the column meets the window's edges (an iPad, a phone) the sheet runs to them, with no strip of
+   the scene down the sides. */
+:root[data-skin="neon"][data-theme="light"]:not(.has-custom-bg) .page {
+  background:
+    linear-gradient(90deg, transparent, var(--nn-sheet) 16px, var(--nn-sheet) calc(100% - 16px), transparent) top / 100% calc(100% - 32px) no-repeat,
+    linear-gradient(var(--nn-sheet), transparent) bottom / calc(100% - 32px) 32px no-repeat;
+}
+@media (max-width: 1240px) {
+  :root[data-skin="neon"][data-theme="light"]:not(.has-custom-bg) .page {
+    background:
+      linear-gradient(var(--nn-sheet), var(--nn-sheet)) top / 100% calc(100% - 32px) no-repeat,
+      linear-gradient(var(--nn-sheet), transparent) bottom / 100% 32px no-repeat;
+  }
+}
+/* Game Review's page runs the window's width, its few lines over the frame: one even sheet, no fading foot */
+:root[data-skin="neon"][data-theme="light"]:not(.has-custom-bg) .game-review-view { background: linear-gradient(var(--nn-sheet), var(--nn-sheet)); }
+/* After dark the few words that stand straight on the lit city (a page's note, an empty list's note, the Board Editor's
+   side with its labels and boxes) take a sheet of the night panel, clear of the windows, the hotel's balconies and the
+   causeway's lamps. On a card the sheet is the card's own color. */
+:root[data-skin="neon"][data-theme="dark"]:not(.has-custom-bg):not(.no-skin-wall) :is(.page-head .muted-note, .page > .muted-note, .empty-note) {
+  background-color: var(--nn-plaque); box-shadow: 0 0 0 6px var(--nn-plaque); border-radius: 4px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+:root[data-skin="neon"][data-theme="dark"]:not(.has-custom-bg):not(.no-skin-wall) .page > .muted-note { width: fit-content; }
+:root[data-skin="neon"][data-theme="dark"]:not(.has-custom-bg):not(.no-skin-wall) .board-editor-panel {
+  background-color: var(--nn-plaque); box-shadow: 0 0 0 10px var(--nn-plaque); border-radius: 6px;
+}
+/* By day the page's color is Chess Arcade's deep coral: the app's wells (move lists, inputs, the tree) take a light
+   blush of it instead, so they read as an inset in the card, not a block of the sky. */
+:root[data-skin="neon"][data-theme="light"] :is(.viewer-moves, .practice-moves-played, .mv-input, .pick-tree, .field-row input, .field-row textarea, .inbox-message, .tree-path, .tb-end, .cmp-paste-preview, .board-menu-key, .suggestions-hidden kbd, .reorder-list, .group-sublist-count) { background: #f6dbd5; }
+
+/* Type: a neon-tube face for the titles (Tilt Neon where it's installed; Jost, the app's own, stands in), glowing
+   by night; the app's own for the rest. */
+:root[data-skin="neon"] .topbar .logo,
+:root[data-skin="neon"] .page-head h1,
+:root[data-skin="neon"] .settings-head h2,
+:root[data-skin="neon"] .modal h3,
+:root[data-skin="neon"] .modal .page-head h2 {
+  font-family: 'Tilt Neon', 'Jost', system-ui, sans-serif; font-weight: 500; letter-spacing: 0.01em;
+  color: var(--nn-title); text-shadow: 0 0 6px var(--nn-title-glow), 0 0 18px var(--nn-title-glow);
+}
+
+/* Cards: a pink neon tube at the edge (a pale core line, a soft glow round it); every card keeps its size. */
+:root[data-skin="neon"] .topbar { border-bottom-color: var(--nn-card-edge); box-shadow: 0 1px 0 var(--nn-card-ring), 0 0 14px var(--nn-card-glow); }
+:root[data-skin="neon"] .chapter-card,
+:root[data-skin="neon"] .opening-row,
+:root[data-skin="neon"] .variation-row,
+:root[data-skin="neon"] .course-options,
+:root[data-skin="neon"] .scope-card,
+:root[data-skin="neon"] .practice-status,
+:root[data-skin="neon"] .settings-section,
+:root[data-skin="neon"] .panel:not(.dock-placeholder) {
+  border-color: var(--nn-card-edge);
+  box-shadow: 0 0 0 1px var(--nn-card-ring), 0 0 14px var(--nn-card-glow), inset 0 0 12px var(--nn-card-in), var(--nn-shadow);
+}
+:root[data-skin="neon"] .modal,
+:root[data-skin="neon"] .sheet {
+  border-color: var(--nn-card-edge);
+  box-shadow: 0 0 0 1px var(--nn-card-ring), 0 0 18px var(--nn-card-glow), inset 0 0 12px var(--nn-card-in), var(--nn-shadow);
+}
+
+/* Buttons: a teal tube round the plain ones (a row of tabs keeps its own look); the main action of a page is the pink
+   one that glows. */
+:root[data-skin="neon"] .page-head button:not(.primary):not(.ghost):not(.star-btn):not(.active):not(:is(.tabs, .mode-tabs, .side-tabs, .settings-tabs, .review-tabs, .player-tabs, .moment-tabs) button),
+:root[data-skin="neon"] .row-foot button:not(.primary),
+:root[data-skin="neon"] .practice-actions button:not(.primary):not(.ghost) {
+  background: var(--nn-btn-bg); border-color: var(--nn-btn-edge);
+}
+:root[data-skin="neon"] button.primary { background: var(--nn-brass); border-color: var(--nn-brass); color: var(--nn-brass-ink); }
+:root[data-skin="neon"] button.primary:hover:not(:disabled) { background: var(--nn-brass); border-color: var(--nn-pink-core); color: var(--nn-brass-ink); }
+:root[data-skin="neon"] .page-head button.primary {
+  border-color: var(--nn-pink-core);
+  box-shadow: 0 0 0 1px rgba(255, 61, 154, 0.45), 0 0 16px rgba(255, 61, 154, 0.55);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+}
+:root[data-skin="neon"] .page-head button.primary:hover:not(:disabled) { box-shadow: 0 0 0 1px rgba(255, 61, 154, 0.6), 0 0 22px rgba(255, 61, 154, 0.7); }
+
+/* After dark the accent is a light pink (Chess Arcade's own text pink): its fills take the page's dark ground as
+   text (7.3:1), as Court Cards' gold does. The pink buttons above keep white on their deeper pink. */
+:root[data-skin="neon"][data-theme="dark"] :is(.learn-btn .badge, .vl-item.active, .avatar-pick-badge, .mt-move.current, .link-pill.new, .cv-back-n, .video-link-n) { color: var(--bg); }
+:root[data-skin="neon"][data-theme="dark"] .vl-item.active .vl-dot { border-color: var(--bg); color: var(--bg); }
+
+/* ---- The board: teal and cream with palms printed on it (one picture under the clear squares), in a dark frame
+   with a teal tube, ringed in pink. The frame stays within 5px (.board-column's gap is 4px); the glow is light, not
+   layout. Before & After keeps its blue and green rings, printed where the frame's tube is. */
+:root[data-skin="neon"] [data-boardid] {
+  background: url("/themes/neon/nn-board.svg") 0 0 / 100% 100% no-repeat, #167b80;
+  box-shadow: 0 0 0 1.5px var(--nn-ring), 0 0 0 4px var(--nn-frame), 0 0 0 5px var(--nn-frame-edge), 0 0 14px 1px var(--nn-frame-glow);
+}
+:root[data-skin="neon"] .moment-board.after [data-boardid] { box-shadow: 0 0 0 1.5px var(--nn-ring), 0 0 0 3.5px var(--nn-frame), 0 0 0 5.5px #3b9cffaa; }
+:root[data-skin="neon"] .moment-board.better [data-boardid] { box-shadow: 0 0 0 1.5px var(--nn-ring), 0 0 0 3.5px var(--nn-frame), 0 0 0 5.5px #2ecc71aa; }
+/* Coordinates in the neon face: deep teal on cream, pale pink on teal (the color is inline, hence !important). */
+:root[data-skin="neon"] [data-square] > div > div[style*="position: absolute"] { font-family: 'Tilt Neon', 'Jost', system-ui, sans-serif; }
+:root[data-skin="neon"] [data-square-color="white"] > div > div[style*="position: absolute"] { color: var(--nn-label-light) !important; }
+:root[data-skin="neon"] [data-square-color="black"] > div > div[style*="position: absolute"] { color: var(--nn-label-dark) !important; }
+
+/* ---- Square states (lib/legalMoves reads these): the last move a sunset-gold wash and edge, the square the piece
+   reached a little stronger; on a teal square a gold wash turns olive, so there the mark is the gold tube with only
+   a breath of fill. Picked: a pink neon ring, its glow drawn into the picture (a square's style has no shadow of
+   its own to give it). */
+:root[data-skin="neon"] [data-square-color="white"] {
+  --last-move-wash: var(--nn-lm-from); --last-move-edge: inset 0 0 0 2px var(--nn-lm-edge-from);
+  --last-move-wash-to: var(--nn-lm); --last-move-edge-to: inset 0 0 0 2px var(--nn-lm-edge);
+  --picked-wash: var(--nn-pick-img) center / 100% 100% no-repeat;
+}
+:root[data-skin="neon"] [data-square-color="black"] {
+  --last-move-wash: rgba(255, 214, 120, 0.07); --last-move-edge: inset 0 0 0 2px rgba(255, 200, 74, 0.75), inset 0 0 8px 2px rgba(255, 196, 74, 0.26);
+  --last-move-wash-to: rgba(255, 214, 120, 0.1); --last-move-edge-to: inset 0 0 0 3px var(--nn-lm-edge), inset 0 0 10px 3px rgba(255, 196, 74, 0.38);
+  --picked-wash: var(--nn-pick-img) center / 100% 100% no-repeat;
+}
+/* Moves: pink dots in a cream halo at Chess Arcade's size (a quarter of the square), glowing; a capture is four
+   pink corners (components/LegalDots, marks.corners). */
+:root[data-skin="neon"] .legal-dots.marked circle { transform: scale(0.78); transform-box: fill-box; transform-origin: center; }
+:root[data-skin="neon"] .legal-dots.marked { filter: drop-shadow(0 0 3px var(--nn-dot-glow)); }
+
+/* Settings' theme card: the corner of the printed board under its pieces. */
+.board-preview[data-pv="neon"] { background: url("/themes/neon/nn-board.svg") 0 0 / 400% 400% no-repeat, #167b80; }
+.board-preview[data-pv="neon"] .bpv-sq { background: transparent !important; }
+/* @neon:end */

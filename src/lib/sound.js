@@ -251,6 +251,19 @@ export const SKIN_SOUNDS = {
     sessionStart: '/sounds/themes/uptown/standclear.mp3',
     complete: '/sounds/themes/uptown/departure.mp3',
   },
+  // Stained Glass: the user's own sound effects for every event (Chess Arcade 9d03b4c; the checkmate the user's
+  // FX 3, 237d742), the same files as Chess Arcade 7f5f5de's: its match start opens a session here and its win marks
+  // a finished line. Check plays alone on a checking move, as there.
+  glass: {
+    move: '/sounds/themes/glass/move.mp3',
+    capture: '/sounds/themes/glass/capture.mp3',
+    castle: '/sounds/themes/glass/castle.mp3',
+    check: '/sounds/themes/glass/check.mp3',
+    checkmate: '/sounds/themes/glass/checkmate.mp3',
+    promote: '/sounds/themes/glass/promote.mp3',
+    sessionStart: '/sounds/themes/glass/matchStart.mp3',
+    complete: '/sounds/themes/glass/win.mp3',
+  },
   // Court Cards: move, capture, castle, check and checkmate are the user's own
   // playing-card recordings (2026-11-15), the same files as Chess Arcade's,
   // levelled to the sounds they replaced. Synthesized for the theme: a card
@@ -269,7 +282,7 @@ export const SKIN_SOUNDS = {
 };
 
 let soundSkin = null;
-const CHECK_ALONE_SKINS = new Set(['cards']);
+const CHECK_ALONE_SKINS = new Set(['cards', 'glass']);
 
 // Called wherever the theme is applied, so the board starts sounding like the
 // theme it's wearing.

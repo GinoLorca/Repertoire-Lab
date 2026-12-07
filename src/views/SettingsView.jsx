@@ -20,6 +20,7 @@ import {
   eventKey, keyToken,
 } from '../lib/shortcuts';
 import { REPERTOIRE_SOURCES } from '../lib/repertoire';
+import GlassWeatherRow from '../components/GlassWeatherRow';
 
 // Themes that have both a picture and a pattern underneath it. Bauhaus and
 // Game Boy's picture is the whole wallpaper, so there's nothing to switch to.
@@ -594,6 +595,7 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
             onChange={(v) => set({ skinArtOff: { ...(s.skinArtOff ?? {}), [currentSkin]: !v } })}
           />
         )}
+        {currentSkin === 'glass' && <GlassWeatherRow s={s} onSet={set} />}
         <PieceStyleRow s={s} onSet={set} skin={currentSkin} skinName={skinName} />
         <p className="hint">
           {currentSkin === 'custom'

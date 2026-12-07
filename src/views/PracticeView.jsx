@@ -20,7 +20,7 @@ import PromotionPicker from '../components/PromotionPicker';
 import { lastMoveOf, NOTE_HIGHLIGHT_STYLE, PICKED_STYLE } from '../lib/legalMoves';
 import { suitPick } from '../lib/suitMarks';
 import { ownPiece, takenSquare } from '../lib/grab';
-import { skinId } from '../lib/skins';
+import { skinId, skinMarks } from '../lib/skins';
 import { pieceStyleOf } from '../lib/pieceStyles';
 import { badgeAt } from '../lib/badges';
 import BoardArrows from '../components/BoardArrows';
@@ -1706,6 +1706,7 @@ export default function PracticeView({ scope, onScopeChange, onExit, onAnalyze }
               boardId="practice"
               suited={suitedSkin}
               pieceSet={suitSet}
+              marks={skinMarks(state.settings)}
             />
           )}
           {wrongMove && (

@@ -3,7 +3,7 @@ import { Chessboard } from 'react-chessboard';
 import { TouchBackend } from 'react-dnd-touch-backend';
 import { Chess } from 'chess.js';
 import { useSettings } from '../store';
-import { checkedKingSquare, CHECK_STYLE, LAST_MOVE_STYLE } from '../lib/legalMoves';
+import { checkedKingSquare, CHECK_STYLE, LAST_MOVE_STYLE, LAST_MOVE_TO_STYLE } from '../lib/legalMoves';
 import { piecesFor, DEFAULT_PIECE_LIGHT, DEFAULT_PIECE_DARK } from '../lib/pieces';
 import { boardBadgeStyle, boardBadgeTint, BADGE_BY_ID } from '../lib/badges';
 import { suitSquareStyles, suitPick as suitPickOf } from '../lib/suitMarks';
@@ -15,7 +15,7 @@ import { useHoldToDraw, swallowClickAt, HOLD_SLOP } from './useHoldToDraw';
 import {
   PENS, comboMatchesEvent, defaultPen, isComboKey, shortcutKey,
 } from '../lib/shortcuts';
-import { skinId } from '../lib/skins';
+import { SKINS, skinId } from '../lib/skins';
 import {
   profileOf, drawArrow, drawSquare, applyColors, colorOfNext, squareMarkStyle, reviewPenColor,
 } from '../lib/arrowProfiles';
@@ -280,6 +280,14 @@ function Board({
   const chosen = boardColors(state.settings);
   const squareLight = chosen.squareLight ?? DEFAULT_SQUARE_LIGHT;
   const squareDark = chosen.squareDark ?? DEFAULT_SQUARE_DARK;
+  // A theme drawn as one picture under its squares (an entry's boardArt: Stained Glass's leaded window, Grand
+  // Theft's printed board) gets clear squares, so the picture shows through; styles.css paints it. The colors
+  // above still go to the coordinates and the promotion picker.
+  const clearSquares = !!SKINS[skinId(state.settings)]?.boardArt;
+  // A theme that marks the square a move reached a little stronger (an entry's lastMoveTo: Stained Glass and Grand
+  // Theft, as Chess Arcade's .lm-to) gets LAST_MOVE_TO_STYLE there; every other theme keeps LAST_MOVE_STYLE on both
+  // squares, byte for byte as before.
+  const lastToOwn = !!SKINS[skinId(state.settings)]?.lastMoveTo;
   const look = boardPieces(state.settings);
   // Only hand react-chessboard a custom set when it differs from its own, so an
   // untouched board keeps the package's pieces exactly as they were. The map
@@ -310,7 +318,7 @@ function Board({
     if (markLast && lastMove?.from && lastMove?.to) {
       out = {
         [lastMove.from]: { ...LAST_MOVE_STYLE },
-        [lastMove.to]: { ...LAST_MOVE_STYLE },
+        [lastMove.to]: { ...(lastToOwn ? LAST_MOVE_TO_STYLE : LAST_MOVE_STYLE) },
         ...out,
       };
     }
@@ -361,7 +369,7 @@ function Board({
       for (const [sq, add] of Object.entries(marked)) out = { ...out, [sq]: { ...(out?.[sq] ?? {}), ...add } };
     }
     return out;
-  }, [markCheck, markLast, markBadge, lastMove?.from, lastMove?.to, badge, position, customSquareStyles, drawing.squares, profile,
+  }, [markCheck, markLast, markBadge, lastMove?.from, lastMove?.to, lastToOwn, badge, position, customSquareStyles, drawing.squares, profile,
     suitPick, pressPick, rest.boardOrientation, rest.showBoardNotation, sized]);
 
   const orientation = rest.boardOrientation === 'black' ? 'black' : 'white';
@@ -540,8 +548,8 @@ function Board({
   const board = (
     <Chessboard
       {...BOARD_THEME}
-      customLightSquareStyle={{ backgroundColor: squareLight }}
-      customDarkSquareStyle={{ backgroundColor: squareDark }}
+      customLightSquareStyle={{ backgroundColor: clearSquares ? 'transparent' : squareLight }}
+      customDarkSquareStyle={{ backgroundColor: clearSquares ? 'transparent' : squareDark }}
       customPieces={customPieces}
       customNotationStyle={NOTATION_STYLE}
       areArrowsAllowed={false}
