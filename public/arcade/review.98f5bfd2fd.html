@@ -12101,7 +12101,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         <span class="saved-sync-text" id="hrs-sync-text"></span>
         <button class="btn-link" id="hrs-sync-now" type="button" style="display:none;">Sync now</button>
       </div>
-      <div class="field-hint">Stockfish 16 reviews your finished games against people at depth 15, as Analyze game does, while the app is open. Never during a live game. With Lichess connected, a review made on one device shows on all of them. On phones and tablets: a few games a visit, with a rest after each, to save battery.</div>
+      <div class="field-hint">Stockfish 16 reviews your finished games against people at depth 15, as Analyze game does, while the app is open. Never during a live game here or on Lichess. With Lichess connected, a review made on one device shows on all of them. On phones and tablets: a few games a visit, with a rest after each, to save battery.</div>
     </div>
 
     <div class="modal-sep"></div>
@@ -34876,6 +34876,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!listEl) return;
     clearTimeout(ghRenderWait); ghRenderWait = 0;
     if(currentView==='history' && !ghUserGo && ghScrollBusy()){ ghRenderWait = setTimeout(ghRender, 400); return; }
+    const keepY = ghYAt(listEl);                     // read before anything above the list is drawn again (ghYKeep)
     // this redraw shows all the waiting background ones would (a sorting batch, chess.com news): they're dropped
     if(ghoTimer){ clearTimeout(ghoTimer); ghoTimer = 0; ghoLastAt = Date.now(); }
     if(ghCcT){ clearTimeout(ghCcT); ghCcT = 0; ghCcAt = Date.now(); }
@@ -35018,6 +35019,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     const shownG = rows.slice(0, GH_STATE.shown);
     ghKeepRows(listEl, shownG.map(g=> ghRow(g, u)));
+    ghYKeep(listEl, keepY);
     ghThumbsFill(listEl);
     // what the rows' repertoire lines were drawn from: a sorting batch that changes none of them redraws nothing (ghoSoon)
     GH_DRAWN = { games:shownG, rp:shownG.map(g=> rpReady() ? rpResult(g) : null) };
@@ -35060,6 +35062,27 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const m = r.outerHTML+'|'+(g ? g.lastFen || '' : '');
     at.insertBefore(p, nx);
     return m;
+  }
+  // A redraw that came by itself (new games arrived, a sync) while you're down the Games list, its first row above the screen:
+  // the row you're reading stays where it is on screen, whatever comes in above it, rows or a line over the list (2026-12-07,
+  // the page left open: ghRecheck). Chrome's scroll anchoring does it already (this then finds nothing moved); Safari's doesn't.
+  function ghYAt(listEl){
+    if(ghUserGo || currentView!=='history' || !(window.scrollY > 0)) return null;
+    const f = listEl.firstElementChild;
+    if(!f || f.getBoundingClientRect().top >= 0) return null;               // the list's top in sight: a new game shows there
+    for(let r = f; r; r = r.nextElementSibling){
+      if(!r.dataset || !r.dataset.gid) continue;
+      const t = r.getBoundingClientRect();
+      if(t.bottom > 0) return { gid:r.dataset.gid, top:t.top };
+    }
+    return null;
+  }
+  function ghYKeep(listEl, at){
+    if(!at) return;
+    let r = null;
+    for(let x = listEl.firstElementChild; x && !r; x = x.nextElementSibling) if(x.dataset && x.dataset.gid===at.gid) r = x;
+    const dy = r ? r.getBoundingClientRect().top - at.top : 0;
+    if(Math.abs(dy) > 1) window.scrollBy(0, dy);
   }
   var GH_ROWS_PS = null;            // the piece set the list's rows were drawn with (a board filled since may have reset ghThumbStyle)
   function ghKeepRows(listEl, want){
@@ -35229,11 +35252,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
   }
   // Game History on screen again and its newest games read over 10 minutes ago: the games since, one page (the list is
-  // otherwise loaded once a visit, so a game played elsewhere meanwhile would wait for a reload)
+  // otherwise loaded once a visit, so a game played elsewhere meanwhile would wait for a reload). any: on any screen (ghRecheck)
   var GH_NEW_MS = 600000;
-  async function ghNewer(){
+  async function ghNewer(any){
     const u = GH_STATE.username, gen = GH_STATE.gen;
-    if(currentView!=='history' || document.hidden || !GH_STATE.games.length || GH_STATE.loading || ghVerifying || !getLichessToken() || !u || u.toLowerCase()!==GH_STATE.loadedFor
+    if((!any && currentView!=='history') || document.hidden || !GH_STATE.games.length || GH_STATE.loading || ghVerifying || !getLichessToken() || !u || u.toLowerCase()!==GH_STATE.loadedFor
       || Date.now() - (GH_STATE.newAt || 0) < GH_NEW_MS || Date.now() < spBackoffUntil) return;
     GH_STATE.newAt = Date.now();                          // a try that fails waits for its 10 minutes too
     await ghWaitIdle();
@@ -35292,6 +35315,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hrsShown();                      // reviews from the other devices: read again when the last read is 10 minutes old
     dzShown();                       // Larry-Duet's deliveries, the same way
     if(ghCcUp()) ccShown();          // chess.com: the saved copy, then what's due (chesscom SPEC A.6)
+    ghReStart();                     // from now on, new games are looked for on any screen while the page is on screen (ghRecheck)
     // the account check starts before the first draw, so All's chess.com offer waits for it
     const verify = !!GH_STATE.games.length && !!GH_STATE.loadedFor && !!getLichessToken() && String(GH_STATE.username||'').toLowerCase()!==GH_STATE.loadedFor;
     if(verify) ghVerifyAccount();
@@ -35304,6 +35328,30 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     gnViewShown();
   }
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && currentView==='history'){ ghScheduleFill(400); ghNewer(); } });
+  /* ---- Left open on a screen (2026-12-07) ----
+     The user plays on chess.com with Chess Arcade open in a window of its own on another screen, so the automatic reviews (hra*)
+     take each game as it comes. They review what Game History has loaded, and its games were only asked for when Game History
+     came on screen: a page left open never learned of a game finished after that. Now, once Game History has been opened in this
+     page, a page on screen looks again by itself (every GH_RE_MS), on any screen but a live game, Play Online, Puzzle Rush and
+     Check Storm: chess.com by its own rules (A.6: the current month at most every CC_MONTH_TTL, 10 minutes, the archives list
+     every 6 hours; ccKick's run, Web Lock, backoffs and the error that waits for Try again, so two tabs or windows ask once) and
+     Lichess's games since (ghNewer: at most every GH_NEW_MS, 10 minutes, never while Lichess asked to slow down). A hidden page
+     never asks; back on screen it asks at once when due. New games reach Game History's rows and the reviews as on opening it.
+     Not in Repertoire Lab's frame: its Game History stays as it was (nothing there reviews by itself). */
+  var GH_RE_OK = true, GH_RE_MS = 30000, ghReT = 0;
+  function ghReStart(){ if(!ghReT && GH_RE_OK) ghReT = setTimeout(ghReTick, GH_RE_MS); }
+  function ghReTick(){ clearTimeout(ghReT); ghReT = setTimeout(ghReTick, GH_RE_MS); ghRecheck(); }
+  function ghRecheck(){
+    if(!GH_RE_OK || !ghReT || document.hidden || document.documentElement.classList.contains('rl-embed')) return;
+    if(/^play-(online|rush|checkstorm)$/.test(currentView)) return;                 // Play Online; a drill against the clock
+    if(hraPlaying()){                                                                // a game of yours is on: Lichess's word on it kept fresh,
+      if(!olBusy() && nowPlayingGame && hraLiveDue(HRA_LIVE_MS)) hraLive();          // as the reviews do (one that ended elsewhere frees this)
+      return;
+    }
+    if(ghCcUp() && CC.shown && CC.user && !CC.blocked && !CC.checking && CC.runGen!==CC_GEN && CC.phase!=='error' && ccDueAny(false)) ccKick();
+    ghNewer(true);
+  }
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) ghRecheck(); });
   // A noted game that isn't loaded opens from Lichess when it can (moves,
   // clocks, PGN), else from the summary kept with the note.
   // opts go through to hvOpen (opts.at: open at that move, for a note's diagram)
@@ -43004,7 +43052,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // ---- the searches (ojRun asks for one at a time) ----
   function agnMay(){ return !!RP && RP.built && AGN_LOADED && !!AGN.sig && ghoOn() && !hraPlaying(); }
-  function agnComing(){ return GH_STATE.loading || (ghCcUp() && ccState()==='loading'); }          // games still coming
+  function agnComing(){ return GH_STATE.loading || (ghCcUp() && ccState()==='loading' && !ccProgress().quiet); }          // games still coming (not the routine look at the newest month)
   function agnIdle(){ return [AGN_VER, AGN_LOADED, AGN.sig, AGN_FAIL.size, RP ? RP.hash : '', RP && RP.built ? 1 : 0, hraPlaying() ? 1 : 0, agnComing() ? 1 : 0].join(':'); }
   // the moves of the games on screen (the filters) first, each group's quick looks before its close checks, newest first
   function agnNext(){
@@ -59672,11 +59720,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return 'in '+Math.max(5, Math.ceil(ms / 5000 - 1e-9) * 5)+' seconds';
   }
   function ccSay(text, kind){ CC.note = text || ''; CC.noteKind = text ? (kind || 'info') : ''; }
-  function ccMessage(){
+  // asReady: the words as they'll be when the run under way ends well (Game History's quiet look, ghCcSig)
+  function ccMessage(asReady){
     if(CC.blocked) return { text:CC_MSG.blocked, kind:'error' };
     if(CC.note) return { text:CC.note, kind:CC.noteKind };
     if(!CC.user) return { text:'', kind:'' };
-    const s = ccState(), n = CC.people, e = CC.err || {};
+    const s = asReady ? 'ready' : ccState(), n = CC.people, e = CC.err || {};
     if(s==='waiting'){
       const w = ccIn(CC.retryAt);
       if(e.kind==='429') return { text:'Chess.com asked Chess Arcade to slow down. Trying again '+w+'.', kind:'info' };
@@ -60227,9 +60276,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     for(let i = 0; i < recs.length; i++){
       const rec = recs[i];
       if(!ccValidMonth(rec, u)) continue;
-      const g = await ccNormList(gen, rec.g);
-      if(!g || gen!==CC_GEN) return;
-      CC.months.set(rec.ym, { at:rec.at, final:!!rec.final, c:rec.g.filter(ccCompactOk), g, skip:0 });
+      const c = rec.g.filter(ccCompactOk), was = CC.months.get(rec.ym);
+      const R = await ccMonthGames(gen, rec.ym, c, false);
+      if(!R || gen!==CC_GEN) return;
+      // the other tab's look found what this one has (the page left open, two windows: every 10 minutes): only its time is taken
+      if(R.same && !was.gone){ CC.months.set(rec.ym, { at:rec.at, final:!!rec.final, c:was.c, g:was.g, skip:was.skip || 0 }); continue; }
+      CC.months.set(rec.ym, { at:rec.at, final:!!rec.final, c, g:R.g, skip:0 });
       changed = true;
     }
     if(changed){ ccRebuild(); ccFire('games'); }
@@ -60442,9 +60494,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         CC.prog.done++; continue;
       }
       if(r.fail){ CC.phase = 'error'; CC.err = { kind:'gaveup', ym, status:r.status }; return 'error'; }
-      if(!await ccTakeMonth(gen, ym, r.parsed)) return 'stop';
+      const took = await ccTakeMonth(gen, ym, r.parsed);
+      if(!took) return 'stop';
       CC.prog.done++; CC.loadedAny = true;
-      ccFire('games');
+      if(took!=='same') ccFire('games');          // the very same month (the routine look found nothing new): nothing to draw again
     }
     return 'done';
   }
@@ -60480,11 +60533,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // your display name: chess.com's own spelling in your newest game
     const renamed = newest ? ccTakeCanon(newest.e, newest.name) : false;
     // the same games as last time (the routine check of the current month): the ones already made, not new copies, so
-    // Game History keeps their rows and boards
+    // Game History keeps their rows and boards (and a month with one game more makes only that one: ccMonthGames)
     const prev = CC.months.get(ym);
-    const same = !!prev && !renamed && Array.isArray(prev.g) && prev.c.length===keep.length && JSON.stringify(prev.c)===JSON.stringify(keep);
-    const g = same ? prev.g : await ccNormList(gen, keep);
-    if(!g || gen!==CC_GEN) return false;
+    const M = await ccMonthGames(gen, ym, keep, renamed);
+    if(!M || gen!==CC_GEN) return false;
+    const g = M.g, same = M.same && !prev.gone && (prev.skip || 0)===skip;
     const final = now >= ccMonthEnd(ym) + CC_FINAL_MS;
     CC.months.set(ym, { at:now, final, c:keep, g, skip });
     ccRebuild();
@@ -60494,7 +60547,26 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(gen!==CC_GEN) return false;
     }
     try{ rpQueue(); }catch(e){}
-    return true;
+    return same ? 'same' : 'new';          // 'same': nothing to draw again (ccRunLocked tells no one)
+  }
+  // a month's games from its compact copies (chess.com's, or another tab's kept copy): a game whose copy is unchanged keeps
+  // the game already made, so its row, board and what was worked out for it stay; only a new or changed game is made
+  // (2026-12-07: with the page left open, the current month grows a game at a time and used to be made again whole).
+  // all: every game made again (your display name changed). -> { g, same } (same: the very same month as before), or null
+  // when the account changed meanwhile
+  async function ccMonthGames(gen, ym, keep, all){
+    const prev = all ? null : CC.months.get(ym);
+    if(!prev || !Array.isArray(prev.g) || !Array.isArray(prev.c)){ const g = await ccNormList(gen, keep); return g ? { g, same:false } : null; }
+    const ks = keep.map(c=> JSON.stringify(c));
+    if(prev.c.length===keep.length && prev.c.every((c, i)=> JSON.stringify(c)===ks[i])) return { g:prev.g, same:true };
+    const cid = (c)=> ccCompactOk(c) ? ccIdOf(ccExpand(c).url) : null;
+    const byId = new Map(prev.g.map(g=> [g.id, g])), old = new Map();
+    prev.c.forEach(c=>{ const g = byId.get(cid(c)); if(g) old.set(JSON.stringify(c), g); });
+    const made = await ccNormList(gen, keep.filter((c, i)=> !old.has(ks[i])));
+    if(!made || gen!==CC_GEN) return null;
+    const mine = new Map(made.map(g=> [g.id, g])), g = [];
+    keep.forEach((c, i)=>{ const x = old.get(ks[i]) || mine.get(cid(c)); if(x) g.push(x); });
+    return { g, same:false };
   }
   function ccSkipped(){ let n = 0; CC.months.forEach(m=>{ n += m.skip || 0; }); return n; }
   function ccResetAccount(){
@@ -60919,13 +60991,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       else if(st==='ready' && /^(All [\d,]+ chess\.com games are loaded|Your chess\.com game is loaded)\.$/.test(m.text)) text = m.text;
       else if(st==='ready' && m.text===CC_MSG.unkept){ text = m.text; err = true; }
     }
-    box.hidden = !text;
+    // each part written only when it changes: a quiet look (every 10 minutes, the page left open) touches nothing
+    const hide = (el, h)=>{ if(el.hidden!==h) el.hidden = h; };
+    hide(box, !text);
     box.classList.toggle('is-error', !!text && err);
     const t = document.getElementById('cc-progress-t');
     if(t.textContent!==text) t.textContent = text;
-    document.getElementById('cc-progress-retry').hidden = !retry;
-    document.getElementById('cc-progress-bar').hidden = !bar;
-    document.getElementById('cc-progress-fill').style.width = bar ? Math.round(bar*100)+'%' : '0';
+    hide(document.getElementById('cc-progress-retry'), !retry);
+    hide(document.getElementById('cc-progress-bar'), !bar);
+    const fill = document.getElementById('cc-progress-fill'), w = bar ? Math.round(bar*100)+'%' : '0px';
+    if(fill.style.width!==w) fill.style.width = w;
     ghCcSay(text, !(st==='loading' || st==='waiting'));
   }
   // the line's live copy for screen readers: the month-by-month line at most every 5 s; the run's
@@ -60953,7 +61028,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   ccOnChange(ev=>{
     if(currentView!=='history') return;
-    const st = ccState(), m = ccMessage();
+    // a quiet run (the routine look at the newest month: every 10 minutes while the page is left open, ghRecheck) shows
+    // nothing while it looks (ghCcProgress): its start and its end are no news, only games it brings are ('games')
+    const st0 = ccState(), q = (st0==='loading' || st0==='waiting') && ccProgress().quiet, st = q ? 'ready' : st0, m = ccMessage(q);
     const sig = st+'|'+ccUser()+'|'+ccName()+'|'+(ccOfferHidden() ? 1 : 0)+'|'+(ccProgress().final ? 1 : 0)+'|'+(st==='loading' || st==='waiting' ? '' : m.kind+m.text);
     if(ev && ev.kind==='state' && sig===ghCcSig){ ghCcProgress(); return; }
     ghCcSig = sig;
