@@ -4,7 +4,7 @@ import SoundsSection from './SoundsView';
 import AccountSection from './AccountSection';
 import DataSection from './DataSection';
 import { resolveTheme, themeForHour, backgroundFor, boardPieces } from '../lib/theme';
-import { SKINS, SKIN_ORDER, CUSTOM_SKIN, skinId } from '../lib/skins';
+import { SKINS, SKIN_CHOICES, CUSTOM_SKIN, skinId } from '../lib/skins';
 import { processBackground } from '../lib/background';
 import { piecesFor, DEFAULT_PIECE_LIGHT, DEFAULT_PIECE_DARK } from '../lib/pieces';
 import {
@@ -542,7 +542,7 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
           in the theme you pick here. Showing the <strong>{active}</strong> face below.
         </p>
         <div className="skin-grid">
-          {SKIN_ORDER.map((id) => (
+          {SKIN_CHOICES.map((id) => (
             <SkinCard
               key={id}
               skin={SKINS[id]}

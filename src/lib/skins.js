@@ -18,6 +18,8 @@
 // flattening that to one pair per skin would lose the half of each theme you
 // see most: the board.
 
+import { DEFAULT_SETTINGS } from './settingsDefaults.js';
+
 // Every skin bar Custom paints these; Custom leaves them alone so the app's
 // own palette shows through. Listed once so applySkin can clear exactly what
 // it sets — a leftover token from a previous skin is the one way this could
@@ -502,8 +504,14 @@ export const SKINS = {
   // ink, green, red and amber sit a shade deeper than Chess Arcade's: this app sets more of its text on the page
   // itself, and on hovered cards (4.5:1 or more on panel, card and card-hover, and on the day haze). Captures are marked by four corners, as in Chess Arcade; its
   // marks don't change with the side.
+  //
+  // HELD until the Grand Theft catch-up (user, 2026-12-07: "the Grand Theft theme is going to be ongoing, but we
+  // can ship automatically the stained glass"). `held: true` is the one switch: the theme ships here dormant and
+  // nobody can pick it or meet it (see HELD below). The catch-up brings this port up to Chess Arcade's latest,
+  // then deletes this line and 'neonPalms' from pieceStyles.js HELD_PIECE_STYLES.
   neon: {
     id: 'neon',
+    held: true,
     name: 'Grand Theft',
     blurb: 'An 80s Florida bayfront: the golden hour over the skyline by day, the city lit in pink and teal neon after dark. A teal and cream board with palms printed on the squares.',
     boardArt: true,
@@ -528,8 +536,19 @@ export const SKINS = {
   },
 };
 
-// The order they're offered in — Chess Arcade's own, with Custom last.
+// Every theme here, in Chess Arcade's own order (the piece-set scripts read Chess Arcade's sets for each of them).
 export const SKIN_ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon'];
+
+// HELD: a theme with `held: true` (Grand Theft, until its catch-up; user, 2026-12-07) is in the code but never
+// worn or offered. Settings > Themes offers SKIN_CHOICES, which leaves it out; its own piece set is held with it
+// (pieceStyles.js HELD_PIECE_STYLES); its drawings aren't pinned for offline (scripts/precache.mjs); and a saved
+// choice of it, from anywhere (this device, a synced setting), quietly wears the default theme instead (skinOf,
+// skinId below, which every page, board and the Game Review frame's look go through). Nothing saved is rewritten.
+export const SKIN_HELD_FALLBACK = DEFAULT_SETTINGS.skin;
+const worn = (id) => (SKINS[id]?.held === true ? SKIN_HELD_FALLBACK : id);
+
+// The order they're offered in — Chess Arcade's own, with Custom last.
+export const SKIN_CHOICES = SKIN_ORDER.filter((id) => SKINS[id]?.held !== true);
 
 export const CUSTOM_SKIN = {
   id: 'custom',
@@ -551,9 +570,13 @@ export const CUSTOM_SKIN = {
 // Anything that isn't a known skin is Custom, which is also what every
 // settings file written before this existed resolves to: no `skin` key means
 // the colours already in there are the ones to keep using.
-export const skinOf = (settings) => SKINS[settings?.skin] ?? null;
+// A held theme (above) is never one of them: it wears the default theme.
+export const skinOf = (settings) => SKINS[worn(settings?.skin)] ?? null;
 
-export const skinId = (settings) => (SKINS[settings?.skin] ? settings.skin : 'custom');
+export const skinId = (settings) => {
+  const id = worn(settings?.skin);
+  return SKINS[id] ? id : 'custom';
+};
 
 // How a theme marks a picked piece's moves (components/LegalDots): an entry's `marks`, { side, corners }, or
 // undefined for the usual dots and rings. side: the overlay says whose piece it is (data-pick="w" | "b"), for

@@ -20,7 +20,7 @@ import {
   PIECE_STYLE_ORDER as CA_ORDER, PIECE_STYLE_LABELS, PIECE_STYLE_HINTS, PIECE_STYLE_DEFAULTS, PIECE_SHARED,
   PIECE_TOKENS, RIM_CREAM,
 } from './pieceArt.gen.js';
-import { SKIN_ORDER, skinId } from './skins';
+import { SKIN_CHOICES, skinId } from './skins';
 
 export { PIECE_STYLE_LABELS, PIECE_STYLE_HINTS };
 
@@ -30,8 +30,12 @@ export const RL_PIECE_STYLES = [
   'default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal',
   'stainedGlass', 'neonPalms',
 ];
+// HELD with its theme until the Grand Theft catch-up (user, 2026-12-07; lib/skins.js `held`): a set ported here but
+// never offered or drawn. The Piece style row leaves it out, and a saved pick of it, from anywhere, quietly draws the
+// theme's own set (isPieceStyle). The catch-up deletes 'neonPalms' here and `held: true` on the theme.
+export const HELD_PIECE_STYLES = ['neonPalms'];
 // …in Chess Arcade's order, as its Settings row offers them.
-export const PIECE_STYLE_ORDER = CA_ORDER.filter((k) => RL_PIECE_STYLES.includes(k));
+export const PIECE_STYLE_ORDER = CA_ORDER.filter((k) => RL_PIECE_STYLES.includes(k) && !HELD_PIECE_STYLES.includes(k));
 // The three piece colors a theme can give every set (Chess Arcade's names).
 export const PIECE_TOKEN_NAMES = ['--pw-white-fill', '--pw-black-fill', '--pw-stroke'];
 // react-chessboard's own two inks for the Cburnett TREES (src/lib/pieces.jsx
@@ -49,8 +53,8 @@ export const DEFAULT_PIECE_DARK = '#000000';
 // data-pinks="ca" on <html>; styles.css, the @pieces block).
 export const DEFAULT_SET_INKS = 'rl';
 export const CA_DEFAULT_INKS = { white: '#f4ecd6', black: '#20180c' };
-// Every theme a pick can be kept for.
-export const PIECE_THEMES = [...SKIN_ORDER, 'custom'];
+// Every theme a pick can be kept for (a held one is never worn, so none for it).
+export const PIECE_THEMES = [...SKIN_CHOICES, 'custom'];
 
 // Object.prototype.hasOwnProperty, as theme.js has it, not Object.hasOwn: this
 // runs as the app starts (applySkin, every board), and the build is for Safari
@@ -60,8 +64,9 @@ const own = (obj, key) => obj != null && typeof obj === 'object' && typeof key =
 const isMap = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 
 // A set Repertoire Lab offers and Chess Arcade still has. Anything else —
-// a set from a newer build, a typo, 'constructor', a number — is not one.
-export const isPieceStyle = (k) => typeof k === 'string' && RL_PIECE_STYLES.includes(k) && own(PIECE_STYLE_LABELS, k);
+// a set from a newer build, a held one, a typo, 'constructor', a number — is not one.
+export const isPieceStyle = (k) => typeof k === 'string' && RL_PIECE_STYLES.includes(k) && !HELD_PIECE_STYLES.includes(k)
+  && own(PIECE_STYLE_LABELS, k);
 
 // A theme's own set: Chess Arcade's default for it, if Repertoire Lab offers
 // that set; otherwise the Default Chess Set.

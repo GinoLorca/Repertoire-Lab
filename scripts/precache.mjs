@@ -10,6 +10,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SKINS } from '../src/lib/skins.js';
 
 // fileURLToPath, not .pathname: a project path with a space in it arrives
 // percent-encoded otherwise.
@@ -23,6 +24,9 @@ const SKIP_FILES = new Set(['sw.js', 'netlify.toml']);
 // feature most devices never touch; the service worker's ordinary cache-first
 // handler still keeps it after the first fetch.
 const SKIP_PATTERNS = [/^\/assets\/firebase-[^/]+\.js$/];
+// A held theme (lib/skins.js `held`: Grand Theft until its catch-up, user 2026-12-07) is never worn, so its drawings
+// (public/themes/<id>/) aren't pinned on every device; they go back in with the theme.
+for (const s of Object.values(SKINS)) if (s.held === true) SKIP_PATTERNS.push(new RegExp(`^/themes/${s.id}/`));
 
 function walk(dir) {
   const out = [];

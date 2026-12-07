@@ -1,4 +1,4 @@
-import { SKINS, SKIN_TOKENS, skinId } from './skins';
+import { SKINS, SKIN_TOKENS, skinId, skinOf } from './skins';
 import {
   DEFAULT_PIECE_LIGHT, DEFAULT_PIECE_DARK, DEFAULT_SET_INKS, CA_DEFAULT_INKS, PIECE_TOKEN_NAMES, pieceStyleOf, drawnByTrees,
   pieceTokens,
@@ -65,7 +65,8 @@ export function applyTheme(theme) {
 export function applySkin(settings, theme) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const skin = SKINS[settings?.skin];
+  // (skinOf: a held theme wears the default theme; lib/skins.js)
+  const skin = skinOf(settings);
   // The wallpaper is part of the theme but not everyone wants a picture
   // behind their repertoire — off leaves the palette and drops the floor.
   root.classList.toggle('no-skin-wall', settings?.skinWallpaper === false);
@@ -102,7 +103,7 @@ export function applySkin(settings, theme) {
 // built-in pair. Everything that draws a board goes through here so the two
 // can never disagree.
 export function boardColors(settings, theme = resolveTheme(settings)) {
-  const skin = SKINS[settings?.skin];
+  const skin = skinOf(settings);
   if (skin) {
     const palette = skin[theme] ?? skin.dark;
     return {
@@ -179,7 +180,7 @@ export function boardPieces(settings, theme = resolveTheme(settings), defaultInk
 // Settings written before this was per theme kept a single `background`. That
 // picture belongs to Custom: it's the theme those settings were wearing.
 export function backgroundFor(settings) {
-  const id = SKINS[settings?.skin] ? settings.skin : 'custom';
+  const id = skinId(settings);
   const map = settings?.backgrounds;
   if (map && Object.prototype.hasOwnProperty.call(map, id)) return map[id] ?? null;
   return id === 'custom' ? (settings?.background ?? null) : null;

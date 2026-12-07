@@ -70,7 +70,8 @@ test('SKIN_ORDER lists the themes present, in Chess Arcade\'s order; skinMarks i
   const ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon'];
   assert.deepEqual(SKIN_ORDER, ORDER.filter((id) => Object.hasOwn(SKINS, id)));
   for (const id of Object.keys(SKINS)) assert.ok(SKIN_ORDER.includes(id), `${id} is offered`);
-  for (const id of SKIN_ORDER) assert.equal(skinMarks({ skin: id }), SKINS[id].marks, id);
+  // (a held theme, Grand Theft until its catch-up, is worn as the default theme: tests/heldThemes.test.mjs)
+  for (const id of SKIN_ORDER.filter((x) => !SKINS[x].held)) assert.equal(skinMarks({ skin: id }), SKINS[id].marks, id);
   assert.equal(skinMarks({ skin: 'nope' }), undefined);
   for (const id of ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards']) {
     assert.equal(SKINS[id].marks, undefined, `${id}: the usual dots and rings`);

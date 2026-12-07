@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { PIECE_ART, PIECE_TOKENS } from '../src/lib/pieceArt.gen.js';
 import {
   RL_PIECE_STYLES, PIECE_TOKEN_NAMES, PIECE_THEMES, THEME_DRAWING_FILTERS, fitViewBox, drawnByTrees, literalColor,
-  filterColor, rimCream, pieceStyleOf, pieceTokens, DEFAULT_SET_INKS,
+  filterColor, rimCream, pieceStyleOf, pieceTokens, DEFAULT_SET_INKS, HELD_PIECE_STYLES,
 } from '../src/lib/pieceStyles.js';
 import { SKINS } from '../src/lib/skins.js';
 import { boardPieces, boardColors, applySkin } from '../src/lib/theme.js';
@@ -36,7 +36,8 @@ const { makePieces, piecesFor, pieceImage, DEFAULT_PIECE_LIGHT, DEFAULT_PIECE_DA
 // 12 pieces in Tournament Felt's inks at 60px, and pieceImage's data URLs.
 const GOLDEN = JSON.parse(readFileSync(new URL('./fixtures/pieceRender.golden.json', import.meta.url), 'utf8'));
 const CODES = ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK'];
-const ART = RL_PIECE_STYLES.filter((s) => !drawnByTrees(s));
+// (a held set, Neon Palms until the Grand Theft catch-up, is never drawn: tests/heldThemes.test.mjs)
+const ART = RL_PIECE_STYLES.filter((s) => !drawnByTrees(s) && !HELD_PIECE_STYLES.includes(s));
 const draw = (pieces, code, squareWidth = 60) => renderToStaticMarkup(React.createElement(pieces[code], { squareWidth }));
 // HEAD's markup with what this change adds and nothing else: the set's name on
 // the span, and the drawing marked as decoration.

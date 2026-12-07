@@ -1,12 +1,13 @@
 // Grand Theft (skin 'neon', from Chess Arcade 7f5f5de): its palette, its marks, its own piece set, its drawings, and
 // a stylesheet block that touches no other theme. The look itself is checked in a browser by the neon kit
-// (test-kits/repertoire-lab/neon/t_neon.mjs).
+// (test-kits/repertoire-lab/neon/t_neon.mjs). Held until its catch-up (user, 2026-12-07): in the code, never offered
+// or worn (tests/heldThemes.test.mjs); this file keeps the dormant port whole for that day.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { SKINS, SKIN_TOKENS, SKIN_ORDER, skinMarks } from '../src/lib/skins.js';
-import { themePieceStyle, isPieceStyle } from '../src/lib/pieceStyles.js';
-import { PIECE_ART } from '../src/lib/pieceArt.gen.js';
+import { SKINS, SKIN_TOKENS, SKIN_ORDER } from '../src/lib/skins.js';
+import { RL_PIECE_STYLES, HELD_PIECE_STYLES } from '../src/lib/pieceStyles.js';
+import { PIECE_ART, PIECE_STYLE_DEFAULTS, PIECE_STYLE_LABELS } from '../src/lib/pieceArt.gen.js';
 
 const N = SKINS.neon;
 const lum = (hex) => {
@@ -17,15 +18,15 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) +
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const block = css.slice(css.indexOf('/* @neon */'), css.indexOf('/* @neon:end */'));
 
-test('Grand Theft: offered by its name, with the board drawn under clear squares and marks by kind', () => {
+test('Grand Theft: in the code by its name, with the board drawn under clear squares and marks by kind', () => {
   assert.ok(N, 'SKINS.neon');
   assert.equal(N.id, 'neon');
   assert.equal(N.name, 'Grand Theft');
   assert.equal(N.blurb, 'An 80s Florida bayfront: the golden hour over the skyline by day, the city lit in pink and teal neon after dark. A teal and cream board with palms printed on the squares.');
   assert.equal(N.boardArt, true);
   assert.deepEqual(N.marks, { corners: true });
-  assert.deepEqual(skinMarks({ skin: 'neon' }), { corners: true });
   assert.ok(SKIN_ORDER.includes('neon'));
+  assert.equal(N.held, true, 'held until the catch-up');
 });
 
 test('Grand Theft: every token in both faces, plain hex (the board colors get an alpha appended)', () => {
@@ -54,9 +55,10 @@ test('Grand Theft: body text reads at 4.5:1 or more on its panels and cards, by 
   }
 });
 
-test('Grand Theft: its own piece set (Neon Palms) by default, drawn in the Default set\'s 45 box', () => {
-  assert.ok(isPieceStyle('neonPalms'));
-  assert.equal(themePieceStyle('neon'), 'neonPalms');
+test('Grand Theft: its own piece set (Neon Palms, held with it), drawn in the Default set\'s 45 box', () => {
+  assert.ok(RL_PIECE_STYLES.includes('neonPalms') && HELD_PIECE_STYLES.includes('neonPalms'));
+  assert.equal(PIECE_STYLE_DEFAULTS.neon, 'neonPalms');
+  assert.equal(PIECE_STYLE_LABELS.neonPalms, 'Neon Palms Chess Set');
   const art = PIECE_ART.neonPalms;
   assert.equal(Object.keys(art).length, 12);
   for (const [code, t] of Object.entries(art)) assert.equal(t.p.viewBox, '0 0 45 45', code);

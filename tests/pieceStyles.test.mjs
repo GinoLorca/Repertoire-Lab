@@ -8,10 +8,11 @@ import {
   RL_PIECE_STYLES, PIECE_STYLE_ORDER, PIECE_STYLE_LABELS, PIECE_STYLE_HINTS, PIECE_TOKEN_NAMES, PIECE_THEMES,
   isPieceStyle, themePieceStyle, pieceStyleOf, withPieceStyle, drawingOf, drawnByTrees, pieceTokens, rimCream,
   literalColor, parseColor, PIECE_FIT, PIECE_FIT_MODE, FIT_BASE, fitViewBox, THEME_DRAWING_FILTERS, parseFilter, filterColor,
+  HELD_PIECE_STYLES,
 } from '../src/lib/pieceStyles.js';
 import { PIECE_ART } from '../src/lib/pieceArt.gen.js';
 import { cssRules, declarations } from '../scripts/lib/arcadePieces.mjs';
-import { SKIN_ORDER } from '../src/lib/skins.js';
+import { SKIN_CHOICES } from '../src/lib/skins.js';
 
 const OWN = {
   felt: 'default', hustler: 'wavyCoach', bauhaus: 'bauhausOriginal', gameboy: 'minimalOne', outerspace: 'default',
@@ -19,7 +20,7 @@ const OWN = {
 };
 
 test('each theme’s own set, as Chess Arcade’s (Game Boy: Minimal Chess ONE)', () => {
-  assert.deepEqual(PIECE_THEMES, [...SKIN_ORDER, 'custom']);
+  assert.deepEqual(PIECE_THEMES, [...SKIN_CHOICES, 'custom']);
   for (const [skin, set] of Object.entries(OWN)) {
     assert.equal(themePieceStyle(skin), set, skin);
     assert.equal(pieceStyleOf({ skin }), set, `${skin}, nothing picked`);
@@ -34,14 +35,15 @@ test('each theme’s own set, as Chess Arcade’s (Game Boy: Minimal Chess ONE)'
 });
 
 test('the sets offered: Chess Arcade’s nine, its names and descriptions, in its order', () => {
-  assert.deepEqual(PIECE_STYLE_ORDER, ['default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal', 'stainedGlass', 'neonPalms']);
+  // (Neon Palms is ported but held with Grand Theft until its catch-up: tests/heldThemes.test.mjs)
+  assert.deepEqual(PIECE_STYLE_ORDER, ['default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal', 'stainedGlass']);
   assert.deepEqual(PIECE_STYLE_ORDER.map((k) => PIECE_STYLE_LABELS[k]), [
     'Default Chess Set', 'Wavy Coach Chess Set', 'Rim Light Chess Set', 'Royal Minimal Chess Set', 'Court Cards Chess Set',
-    'Card Crown Chess Set', 'Minimal Chess ONE', 'Minimal Chess TWO', 'Bauhaus Original', 'Stained Glass Chess Set', 'Neon Palms Chess Set',
+    'Card Crown Chess Set', 'Minimal Chess ONE', 'Minimal Chess TWO', 'Bauhaus Original', 'Stained Glass Chess Set',
   ]);
   for (const k of PIECE_STYLE_ORDER) assert.ok(typeof PIECE_STYLE_HINTS[k] === 'string' && PIECE_STYLE_HINTS[k].length > 10, k);
-  assert.deepEqual([...RL_PIECE_STYLES].sort(), [...PIECE_STYLE_ORDER].sort());
-  for (const k of RL_PIECE_STYLES) assert.ok(isPieceStyle(k), k);
+  assert.deepEqual([...RL_PIECE_STYLES].filter((k) => !HELD_PIECE_STYLES.includes(k)).sort(), [...PIECE_STYLE_ORDER].sort());
+  for (const k of RL_PIECE_STYLES) assert.equal(isPieceStyle(k), !HELD_PIECE_STYLES.includes(k), k);
   for (const k of ['nope', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', null, undefined, 3, {}, ['default']]) {
     assert.equal(isPieceStyle(k), false, String(k));
   }
