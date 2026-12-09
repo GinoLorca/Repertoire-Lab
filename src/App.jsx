@@ -791,6 +791,26 @@ function AppInner() {
     });
   };
 
+  // A saved position, asked for by the bell — a drill a coach sent, to
+  // practise: the Board Editor, on that position (your own: a lesson taken
+  // is yours).
+  const openPositionRef = useRef(null);
+  openPositionRef.current = (id) => {
+    if (!id) return;
+    go(() => {
+      setEditorScope(null);
+      setSub('editor');
+      setPositionNav(id);
+      setSetupNav(null);
+      setView('analysis');
+    });
+  };
+  useEffect(() => {
+    const on = (e) => openPositionRef.current?.(e.detail?.positionId);
+    window.addEventListener('repertoire-open-position', on);
+    return () => window.removeEventListener('repertoire-open-position', on);
+  }, []);
+
   // Asked for by the bell (lib/openPlayer.js): go to the screen, and the
   // roster there opens the card.
   const navToRef = useRef(null);

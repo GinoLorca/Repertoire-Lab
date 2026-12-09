@@ -27,6 +27,7 @@ import {
   addPosition, renamePosition, setFolder, movePosition, renameFolder, renameFolderInOrder,
   recyclePositions, folderOrderFor, withFolderOrder,
 } from './lib/savedPositions';
+import { cleanDrill } from './lib/drills';
 import { startReview, touchReview, endReview } from './lib/reviewsInProgress';
 import { loadSession, splitDrafts } from './lib/session';
 
@@ -1618,6 +1619,8 @@ function reduce(state, action) {
           ...(action.folder ? { folder: action.folder } : {}),
           // Saved while a student's lessons are open in the editor: theirs.
           ...(action.ownerId ? { ownerId: action.ownerId } : {}),
+          // A drill: the line recorded from `fen` (lib/drills.js).
+          ...(cleanDrill(action.drill) ? { drill: cleanDrill(action.drill) } : {}),
           createdAt: new Date().toISOString(),
         }),
       };
@@ -1659,19 +1662,25 @@ function reduce(state, action) {
       };
     // The same position with the board as it is now — the marks drawn since
     // it was loaded, or the pieces moved. updatedAt is what lets sync tell a
-    // fresh edit from a stale copy on another device.
+    // fresh edit from a stale copy on another device. `drill`, when given, is
+    // its recorded line now (null: it's no longer a drill); left out, the
+    // line stays as it was.
     case 'updatePosition':
       return {
         ...state,
-        savedPositions: (state.savedPositions ?? []).map((p) => (p.id === action.id
-          ? {
-            ...p,
+        savedPositions: (state.savedPositions ?? []).map((p) => {
+          if (p.id !== action.id) return p;
+          const { drill: _was, ...rest } = p;
+          const drill = action.drill === undefined ? p.drill : cleanDrill(action.drill);
+          return {
+            ...rest,
             ...(action.fen ? { fen: action.fen } : {}),
             arrows: action.arrows ?? [],
             squares: action.squares ?? {},
+            ...(drill ? { drill } : {}),
             updatedAt: Date.now(),
-          }
-          : p)),
+          };
+        }),
       };
     case 'deletePosition':
       return { ...state, savedPositions: (state.savedPositions ?? []).filter((p) => p.id !== action.id) };

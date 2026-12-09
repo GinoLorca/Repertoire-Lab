@@ -3801,6 +3801,54 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 .editor-clear { color: var(--red); }
 .editor-pens { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 5px 0; }
 .editor-pens .pen { width: 24px; height: 24px; }
+/* Trainer — the move trainer (components/DrillTrainer). */
+.editor-mode:disabled { opacity: 0.45; }
+.editor-eye.active { border-color: var(--green); background: rgba(46, 204, 113, 0.22); color: var(--text); }
+.drill-panel {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px;
+}
+.drill-howto { margin: 0; line-height: 1.45; }
+.drill-moves {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 3px;
+  max-height: 168px; overflow-y: auto; padding: 6px; border-radius: 8px; background: var(--track);
+}
+.drill-num { font-size: 12.5px; color: var(--muted); padding-left: 4px; font-variant-numeric: tabular-nums; }
+.drill-move {
+  padding: 3px 7px; border-radius: 6px; border: 1px solid transparent; background: none;
+  color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.3;
+}
+.drill-move:hover { background: var(--card-hover); }
+.drill-move.on { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+.drill-start { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+/* A move with something said or drawn on it. */
+.drill-move.noted { box-shadow: inset 0 -2px 0 var(--amber); }
+.drill-nav .small { min-width: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.drill-field { display: flex; flex-direction: column; gap: 5px; }
+.drill-field .editor-label { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.drill-field textarea, .drill-field input { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; }
+.drill-field textarea { resize: vertical; min-height: 52px; }
+.drill-draw .pen { width: 24px; height: 24px; }
+.drill-eye { display: inline-flex; align-items: center; gap: 6px; }
+/* Played back: what the student reads. */
+.drill-play-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--green); }
+.drill-play-name { font-weight: 700; color: var(--text); font-size: 15px; }
+.drill-play-head .muted-note { margin-left: auto; }
+.drill-progress { display: flex; flex-wrap: wrap; gap: 5px; }
+.drill-pip { width: 18px; height: 8px; border-radius: 4px; background: var(--track); box-shadow: inset 0 0 0 1px var(--border); }
+.drill-pip.on { background: var(--green); }
+.drill-status { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.drill-status.good { color: var(--green); }
+.drill-status.bad { color: var(--red); }
+.drill-status.done { color: var(--green); font-size: 18px; }
+.drill-comment {
+  margin: 0; padding: 9px 11px; border-radius: 8px; background: var(--track);
+  border-left: 3px solid var(--accent); line-height: 1.45; white-space: pre-wrap;
+}
+.drill-hint {
+  margin: 0; padding: 8px 11px; border-radius: 8px; background: rgba(232, 179, 57, 0.14);
+  border-left: 3px solid var(--amber); line-height: 1.4;
+}
 .board-editor-panel {
   flex: 1; min-width: 300px; max-width: 480px;
   display: flex; flex-direction: column; gap: 12px;

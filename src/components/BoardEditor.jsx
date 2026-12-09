@@ -6,6 +6,13 @@ import { TouchBackend } from 'react-dnd-touch-backend';
 import { useStore, uid } from '../store';
 import Board from './Board';
 import BoardArrows from './BoardArrows';
+import PromotionPicker from './PromotionPicker';
+import LegalDots from './LegalDots';
+import { useDrillPlay, DrillRecordPanel, DrillPlayPanel } from './DrillTrainer';
+import {
+  lineOf, recordMove, withNote, marksAt, notesUpTo, cleanDrill, isDrill, sameDrill, needsPromotion, nextDrill,
+  allDone, sideOf, turnOf,
+} from '../lib/drills';
 import {
   START_MAP, fenToBoardMap, fenMeta, boardMapToFen, PRESETS, PRESET_SLUGS, SLUG_OF_PRESET,
 } from '../lib/boardEditor';
@@ -24,7 +31,7 @@ import MoreMenu from './MoreMenu';
 import ReorderSheet from './ReorderSheet';
 import RecycleSheet from './RecycleSheet';
 import {
-  MonitorIcon, ShuffleIcon, TargetIcon, PencilIcon, LinkIcon, FolderIcon, RecycleIcon, SendIcon,
+  MonitorIcon, ShuffleIcon, TargetIcon, PencilIcon, LinkIcon, FolderIcon, RecycleIcon, SendIcon, CapIcon, EyeIcon,
 } from './Icons';
 import { loadSession, saveSessionPart, takeBootResume } from '../lib/session';
 
@@ -156,18 +163,42 @@ export default function BoardEditor({
   // diagram); in Draw mode the same gestures draw instead — the two couldn't
   // share the board, so the switch beside it picks one. Pieces don't drag in
   // Draw mode: there the board is a canvas, as in Analysis.
-  const [boardMode, setBoardMode] = useState(kept?.boardMode ?? 'squares'); // 'squares' | 'draw'
+  const [boardMode, setBoardMode] = useState(kept?.boardMode ?? 'squares'); // 'squares' | 'draw' | 'trainer'
   const [marks, setMarks] = useState(kept?.marks ?? EMPTY_MARKS);
+  // Trainer mode — the move trainer (lib/drills.js, components/DrillTrainer).
+  // The line it records is the editor's own (baseSnapshot, recordedMoves);
+  // what it adds: a note for each position of it (a comment, a hint, its
+  // drawing), the side the student plays, the move the board is showing
+  // (null: the line's end), and the eye — the line played back as the
+  // student will play it.
+  const [notes, setNotes] = useState(kept?.notes ?? {});
+  const [drillSide, setDrillSide] = useState(kept?.drillSide ?? null);
+  const [cursor, setCursor] = useState(kept?.cursor ?? null);
+  const [trainerPen, setTrainerPen] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [pickedSquare, setPickedSquare] = useState(null);
+  const [pendingPromotion, setPendingPromotion] = useState(null);
+  const undoStack = useRef([]);
   useEffect(() => {
     saveSessionPart('editor', {
       map, sideToMove, castling, halfmove, fullmove, baseSnapshot, recordedMoves, orientation, selectedPosId,
-      activeSetup, boardMode, marks,
+      activeSetup, boardMode, marks, notes, drillSide, cursor,
     });
   }, [map, sideToMove, castling, halfmove, fullmove, baseSnapshot, recordedMoves, orientation, selectedPosId,
-    activeSetup, boardMode, marks]);
+    activeSetup, boardMode, marks, notes, drillSide, cursor]);
   const [drawColor, setDrawColor] = useState(() => defaultPen(state.settings).value);
   const [drawFrom, setDrawFrom] = useState(null); // the square a draw-drag started on
   const drawing = boardMode === 'draw';
+  const trainer = boardMode === 'trainer';
+  // The line, its end, and the position Trainer shows.
+  const line = useMemo(() => lineOf(baseSnapshot, recordedMoves), [baseSnapshot, recordedMoves]);
+  const lineEnd = Math.max(0, line.fens.length - 1);
+  const shownPly = Math.min(cursor ?? lineEnd, lineEnd);
+  const side = sideOf(drillSide ?? orientation);
+  // A press on the board draws: Draw mode, or Trainer's pen while recording.
+  const penOn = drawing || (trainer && trainerPen && !playing);
+  // What's drawn on the board shown: in Trainer, that position's own.
+  const shownMarks = trainer ? marksAt(notes, shownPly) : marks;
   const hasMarks = hasAnyMarks(marks);
 
   // The editor has its own board and its own orientation — separate from the
@@ -175,6 +206,8 @@ export default function BoardEditor({
   // handler was flipping a board nobody could see while this one was open.
   // Same rebindable key (Settings → Keyboard), just wired to this board too.
   const keyMap = useMemo(() => shortcutMap(state.settings), [state.settings.shortcuts]);
+  // What Trainer's keys need, as it is now (set below): only while recording a line.
+  const keysRef = useRef(null);
   useEffect(() => {
     const onKey = (e) => {
       const tag = e.target.tagName;
@@ -183,11 +216,20 @@ export default function BoardEditor({
       // (Once per press: a held key repeats, and would flip it back.)
       if (!e.repeat && keyMap[e.key.toLowerCase()] === 'flipBoard') {
         setOrientation((o) => (o === 'white' ? 'black' : 'white'));
+        return;
       }
+      // Trainer, recording: the arrow keys go along the line.
+      const k = keysRef.current;
+      if (!k) return;
+      const to = { ArrowLeft: k.ply - 1, ArrowRight: k.ply + 1, Home: 0, End: k.end }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      k.go(to);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [keyMap]);
+
 
   // Right-click (or long-press) a square and it says its own name, big, in the
   // middle of the screen — the thing you want while setting a position up from
@@ -253,6 +295,16 @@ export default function BoardEditor({
     setRecordedMoves([]);
     setMarks(nextMarks);
     setDrawFrom(null);
+    forgetLine();
+  };
+  // A new start: nothing recorded on it, so nothing said about it either.
+  const forgetLine = () => {
+    setNotes({});
+    setCursor(null);
+    setPlaying(false);
+    setPickedSquare(null);
+    setPendingPromotion(null);
+    undoStack.current = [];
   };
   // A preset, a pasted FEN, Clear or Starting position: the board is no
   // longer the saved position it may have been showing, so the address and
@@ -275,6 +327,7 @@ export default function BoardEditor({
     setMap(next);
     setBaseSnapshot(boardMapToFen(next, sideToMove, castling, halfmove, fullmove));
     setRecordedMoves([]);
+    forgetLine();
   };
 
   const onSquareClick = (square) => {
@@ -312,6 +365,7 @@ export default function BoardEditor({
       setHalfmove(meta.halfmove);
       setFullmove(meta.fullmove);
       setRecordedMoves((rm) => [...rm, san]);
+      setCursor(null);
     } else {
       if (!map[from]) return false;
       const next = { ...map };
@@ -341,6 +395,7 @@ export default function BoardEditor({
     setMarks(EMPTY_MARKS);
     setSelectedPosId('');
     setActiveSetup(null);
+    forgetLine();
   };
   const resetBoard = () => {
     const allCastle = { K: true, Q: true, k: true, q: true };
@@ -354,6 +409,7 @@ export default function BoardEditor({
     setMarks(EMPTY_MARKS);
     setSelectedPosId('');
     setActiveSetup(null);
+    forgetLine();
   };
 
   const applyFenInput = () => {
@@ -389,28 +445,112 @@ export default function BoardEditor({
     }
     setDrawFrom(null);
   };
-  const addArrow = (from, to) => setMarks((m) => ({
+  // The marks of the board shown: the editor's own, or in Trainer the
+  // drawing on the position of the line it's showing.
+  const changeMarks = (fn) => {
+    if (!trainer) { setMarks(fn); return; }
+    setNotes((n) => {
+      const m = fn(marksAt(n, shownPly));
+      return withNote(n, shownPly, { a: m.arrows, s: m.squares });
+    });
+  };
+  const addArrow = (from, to) => changeMarks((m) => ({
     ...m,
     arrows: m.arrows.some((a) => a[0] === from && a[1] === to && a[2] === drawColor)
       ? m.arrows.filter((a) => !(a[0] === from && a[1] === to))
       : [...m.arrows.filter((a) => !(a[0] === from && a[1] === to)), [from, to, drawColor]],
   }));
-  const toggleSquare = (square) => setMarks((m) => {
+  const toggleSquare = (square) => changeMarks((m) => {
     const squares = { ...m.squares };
     if (squares[square] === drawColor) delete squares[square];
     else squares[square] = drawColor;
     return { ...m, squares };
   });
-  const clearMarks = () => { setMarks(EMPTY_MARKS); setDrawFrom(null); };
+  const clearMarks = () => { changeMarks(() => EMPTY_MARKS); setDrawFrom(null); };
 
   const squareStyles = useMemo(() => {
     const styles = {};
-    for (const [sq, color] of Object.entries(marks.squares)) {
+    for (const [sq, color] of Object.entries(shownMarks.squares)) {
       styles[sq] = { background: `${color}66`, boxShadow: `inset 0 0 0 3px ${color}` };
     }
     if (drawFrom) styles[drawFrom] = { background: `${drawColor}88` };
     return styles;
-  }, [marks.squares, drawFrom, drawColor]);
+  }, [shownMarks.squares, drawFrom, drawColor]);
+
+  // ---------- Trainer: recording ----------
+  // The board's end is the line's: after a change to the moves, the pieces
+  // (and the side to move, castling, the counters) are where the line ends,
+  // as a legal drag in Squares mode leaves them.
+  const applyEnd = (f) => {
+    if (!f) return;
+    setMap(fenToBoardMap(f));
+    const meta = fenMeta(f);
+    setSideToMove(meta.sideToMove);
+    setCastling(meta.castling);
+    setHalfmove(meta.halfmove);
+    setFullmove(meta.fullmove);
+  };
+  const setLine = (moves, nextNotes, nextCursor) => {
+    setRecordedMoves(moves);
+    setNotes(nextNotes);
+    setCursor(nextCursor);
+    const { fens } = lineOf(baseSnapshot, moves);
+    applyEnd(fens[fens.length - 1]);
+  };
+  // Undo: the moves (and their notes) before each change to them.
+  const pushUndo = () => {
+    undoStack.current = [...undoStack.current.slice(-49), { moves: recordedMoves, notes, cursor }];
+  };
+  const undoLine = () => {
+    const u = undoStack.current.pop();
+    if (!u) return;
+    undoStack.current = [...undoStack.current];
+    setLine(u.moves, u.notes, u.cursor);
+  };
+  // A move played on the position shown: the line's next move goes on, a new
+  // one at the end is added, another replaces the rest (lib/drills recordMove).
+  const recordAt = (from, to, promotion) => {
+    const at = shownPly;
+    let mv = null;
+    try { mv = new Chess(line.fens[at]).move({ from, to, promotion: promotion ?? 'q' }); } catch { mv = null; }
+    if (!mv) return false;
+    const r = recordMove({ moves: recordedMoves.slice(0, lineEnd), notes }, at, mv.san);
+    if (r.how === 'same') { setCursor(at + 1); return true; }
+    pushUndo();
+    setLine(r.moves, r.notes, r.how === 'append' ? null : at + 1);
+    return true;
+  };
+  const cutLine = () => {
+    pushUndo();
+    setLine(recordedMoves.slice(0, shownPly), notesUpTo(notes, shownPly), null);
+  };
+  const goPly = (p) => {
+    setCursor(Math.max(0, Math.min(p, lineEnd)));
+    setPickedSquare(null);
+    setPendingPromotion(null);
+    setDrawFrom(null);
+  };
+  const onNote = (ply, patch) => setNotes((n) => withNote(n, ply, patch));
+  const pickSide = (c) => { setDrillSide(c); setOrientation(c); };
+
+  // Into Trainer and out: the drawing on the line's last position is the
+  // editor's own drawing outside it, so it goes across each way.
+  const changeMode = (next) => {
+    if (next === boardMode) return;
+    if (next === 'trainer') {
+      setNotes((n) => withNote(n, lineEnd, { a: marks.arrows, s: marks.squares }));
+      setCursor(null);
+      if (drillSide == null || recordedMoves.length === 0) setDrillSide(orientation);
+    } else if (trainer) {
+      setMarks(marksAt(notes, lineEnd));
+      setPlaying(false);
+    }
+    setBoardMode(next);
+    setDrawFrom(null);
+    setTrainerPen(false);
+    setPickedSquare(null);
+    setPendingPromotion(null);
+  };
 
   // ---------- Saved positions ----------
   // Whose are open: 'me' (your own) or a Coaches Corner student's card id —
@@ -432,10 +572,110 @@ export default function BoardEditor({
   // anyone's. So they can't turn up in your own dropdown.
   const savedPositions = useMemo(() => positionsFor(allPositions, owner), [allPositions, owner]);
   const selectedPos = savedPositions.find((sp) => sp.id === selectedPosId) ?? null;
-  // The board has moved on from the saved copy — pieces or marks — so there's
-  // something for Update to write back.
-  const savedDirty = !!selectedPos
-    && (selectedPos.fen !== fen || !sameMarks(marksOf(selectedPos), marks));
+  // What Save and Update write is a drill — the line from its start, with its
+  // notes — when there's a line and it's being recorded (Trainer), or the
+  // position open is one already. Otherwise the board as it stands.
+  const asDrill = recordedMoves.length > 0 && line.fens.length > 1 && (trainer || isDrill(selectedPos));
+  const drillNow = () => {
+    // (Outside Trainer the drawing on the line's end is the editor's own.)
+    const n = trainer ? notes : withNote(notes, lineEnd, { a: marks.arrows, s: marks.squares });
+    const start = marksAt(n, 0);
+    return {
+      fen: baseSnapshot,
+      arrows: start.arrows,
+      squares: start.squares,
+      drill: { side, moves: recordedMoves.slice(0, lineEnd), notes: n },
+    };
+  };
+  // The board has moved on from the saved copy — pieces or marks, or a
+  // drill's line — so there's something for Update to write back.
+  const savedDirty = (() => {
+    if (!selectedPos) return false;
+    if (asDrill) {
+      const d = drillNow();
+      return selectedPos.fen !== d.fen || !sameMarks(marksOf(selectedPos), d) || !sameDrill(selectedPos.drill, d.drill);
+    }
+    if (isDrill(selectedPos)) return true; // its line was taken off the board
+    return selectedPos.fen !== fen || !sameMarks(marksOf(selectedPos), marks);
+  })();
+
+  // ---------- Trainer: the eye ----------
+  // The line played back as the student will play it. A saved drill that's on
+  // the board as it was saved keeps its result on this device (a tick in the
+  // list); a line not saved, or changed since, is only tried out.
+  const soundOn = state.settings.soundEnabled ?? true;
+  const savedDrillShown = !!selectedPos && isDrill(selectedPos) && !savedDirty;
+  const play = useDrillPlay({
+    active: trainer && playing,
+    startFen: baseSnapshot,
+    moves: recordedMoves,
+    notes,
+    side,
+    drillId: savedDrillShown ? selectedPos.id : null,
+    soundOn,
+  });
+  const nextUp = savedDrillShown ? nextDrill(savedPositions, selectedPos) : null;
+  const playNext = () => {
+    if (!nextUp) return;
+    openPosition(nextUp);
+    setPlaying(true);
+  };
+  const togglePlay = () => {
+    setPlaying((on) => !on);
+    setTrainerPen(false);
+    setDrawFrom(null);
+    setPickedSquare(null);
+    setPendingPromotion(null);
+  };
+  // The ticks in the list: each drill's last finish here (read again as one ends).
+  const done = useMemo(() => allDone(), [play.done, selectedPosId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The board Trainer shows, and who may move on it: anyone while
+  // recording (both sides are recorded), the student on their turn while
+  // it's played back.
+  const trainerFen = trainer ? (playing ? play.fen : line.fens[shownPly]) ?? null : null;
+  const trainerGame = useMemo(() => {
+    if (!trainerFen) return null;
+    try { return new Chess(trainerFen); } catch { return null; }
+  }, [trainerFen]);
+  const trainerCanMove = trainer && !!trainerGame && !penOn && (playing ? play.yourTurn : true);
+  const commitTrainer = (from, to, promotion) => {
+    setPendingPromotion(null);
+    return playing ? play.tryMove(from, to, promotion) : recordAt(from, to, promotion);
+  };
+  const onTrainerDrop = (from, to) => {
+    setPickedSquare(null);
+    if (!trainerCanMove || from === to) return false;
+    if (needsPromotion(trainerFen, from, to)) {
+      setPendingPromotion({ from, to, color: turnOf(trainerFen) === 'white' ? 'w' : 'b' });
+      return false; // the picker says which piece
+    }
+    return commitTrainer(from, to);
+  };
+  const onTrainerClick = (square) => {
+    if (!trainerCanMove) return;
+    const g = trainerGame;
+    if (pickedSquare) {
+      if (pickedSquare === square) { setPickedSquare(null); return; }
+      const from = pickedSquare;
+      const moved = onTrainerDrop(from, square);
+      const there = g.get(square);
+      setPickedSquare(moved ? null : (there && there.color === g.turn() ? square : null));
+      return;
+    }
+    const piece = g.get(square);
+    if (piece && piece.color === g.turn()) setPickedSquare(square);
+  };
+  const liftsTurn = useMemo(() => ({ piece }) => !!trainerGame && piece?.[0] === trainerGame.turn(), [trainerGame]);
+  // A drill in the list: "· drill", and a tick once it's been played through here.
+  const optionName = (p) => (isDrill(p) ? `${done[p.id] ? '✓ ' : ''}${p.name} · drill` : p.name);
+  keysRef.current = trainer && !playing && line.fens.length > 1 ? { ply: shownPly, end: lineEnd, go: goPly } : null;
+  const trainerStyles = useMemo(() => {
+    if (!trainer) return {};
+    const out = playing ? { ...play.squares } : { ...squareStyles };
+    if (pickedSquare) out[pickedSquare] = { ...out[pickedSquare], background: 'rgba(255, 255, 0, 0.4)' };
+    return out;
+  }, [trainer, playing, play.squares, squareStyles, pickedSquare]);
 
   const folderOrder = folderOrderFor(state.settings, owner);
   const folders = folderNames(savedPositions, folderOrder);
@@ -467,8 +707,32 @@ export default function BoardEditor({
     }
     setSelectedPosId(p.id);
     setActiveSetup(null);
-    loadFen(p.fen, marksOf(p));
+    // The address follows (onPositionChange) and names it: that's this one,
+    // already open — not a link to open again (which would stop a drill
+    // being played, below, and set it up afresh).
+    appliedPosId.current = p.id;
+    if (isDrill(p)) openDrill(p);
+    else loadFen(p.fen, marksOf(p));
     return true;
+  };
+  // A drill: its start, its line and notes, in Trainer — played straight
+  // away when it came from a coach (a lesson), ready to record otherwise.
+  const openDrill = (p) => {
+    const d = cleanDrill(p.drill);
+    loadFen(p.fen, EMPTY_MARKS);
+    const ln = lineOf(p.fen, d?.moves ?? []);
+    const moves = (d?.moves ?? []).slice(0, Math.max(0, ln.fens.length - 1));
+    const n = withNote(notesUpTo(d?.notes ?? {}, moves.length), 0, { a: p.arrows ?? [], s: p.squares ?? {} });
+    setRecordedMoves(moves);
+    setNotes(n);
+    setDrillSide(d?.side ?? 'white');
+    setOrientation(d?.side ?? 'white');
+    setCursor(0);
+    if (moves.length) applyEnd(ln.fens[moves.length]);
+    setMarks(marksAt(n, moves.length));
+    setBoardMode('trainer');
+    setTrainerPen(false);
+    setPlaying(Boolean(p.received) && moves.length > 0);
   };
 
   // Opening the Save box offers the folder you're working in: the open
@@ -489,9 +753,7 @@ export default function BoardEditor({
       type: 'savePosition',
       id,
       name: posName.trim(),
-      fen,
-      arrows: marks.arrows,
-      squares: marks.squares,
+      ...(asDrill ? drillNow() : { fen, arrows: marks.arrows, squares: marks.squares }),
       folder,
       ownerId: owner, // into whoever's positions are open
     });
@@ -615,8 +877,18 @@ export default function BoardEditor({
 
   const updateSaved = () => {
     if (!selectedPos) return;
+    if (asDrill) {
+      dispatch({ type: 'updatePosition', id: selectedPos.id, ...drillNow() });
+      return;
+    }
     dispatch({
-      type: 'updatePosition', id: selectedPos.id, fen, arrows: marks.arrows, squares: marks.squares,
+      type: 'updatePosition',
+      id: selectedPos.id,
+      fen,
+      arrows: marks.arrows,
+      squares: marks.squares,
+      // A drill whose line was taken off the board is a position again.
+      ...(isDrill(selectedPos) ? { drill: null } : {}),
     });
   };
 
@@ -741,10 +1013,10 @@ export default function BoardEditor({
         <div className="editor-modes" role="group" aria-label="Board mode">
           <button
             type="button"
-            className={`editor-mode${!drawing ? ' active' : ''}`}
-            aria-pressed={!drawing}
+            className={`editor-mode${boardMode === 'squares' ? ' active' : ''}`}
+            aria-pressed={boardMode === 'squares'}
             title="Squares: right-click or hold a square to see its name"
-            onClick={() => { setBoardMode('squares'); setDrawFrom(null); }}
+            onClick={() => changeMode('squares')}
           >
             <TargetIcon size={18} />
             <span>Squares</span>
@@ -754,11 +1026,34 @@ export default function BoardEditor({
             className={`editor-mode${drawing ? ' active' : ''}`}
             aria-pressed={drawing}
             title="Draw: drag from one square to another for an arrow, or tap a square to highlight it"
-            onClick={() => setBoardMode('draw')}
+            onClick={() => changeMode('draw')}
           >
             <PencilIcon size={18} />
             <span>Draw</span>
           </button>
+          <button
+            type="button"
+            className={`editor-mode${trainer ? ' active' : ''}`}
+            aria-pressed={trainer}
+            title="Trainer: record a line, with comments and hints, for students to play back from memory"
+            onClick={() => changeMode('trainer')}
+          >
+            <CapIcon size={18} />
+            <span>Trainer</span>
+          </button>
+          {trainer && (
+            <button
+              type="button"
+              className={`editor-mode editor-eye${playing ? ' active' : ''}`}
+              aria-pressed={playing}
+              disabled={line.fens.length < 2}
+              title={line.fens.length < 2 ? 'Record a move first' : playing ? 'Back to recording' : 'Preview: play the line as the student will'}
+              onClick={togglePlay}
+            >
+              <EyeIcon size={18} />
+              <span>Preview</span>
+            </button>
+          )}
           {drawing && (
             <div className="editor-pens" role="group" aria-label="Pen colour">
               {PENS.map((p) => (
@@ -774,7 +1069,7 @@ export default function BoardEditor({
               ))}
             </div>
           )}
-          {hasMarks && (
+          {hasMarks && !trainer && (
             <button
               type="button"
               className="editor-mode editor-clear"
@@ -787,18 +1082,19 @@ export default function BoardEditor({
           )}
         </div>
       <div
-        className={`board-editor-board${drawing ? ' drawing' : ''}`}
+        className={`board-editor-board${penOn ? ' drawing' : ''}${trainer ? ' trainer' : ''}`}
         // In Draw mode the finger is a pen: the page mustn't scroll under it.
-        style={{ width: boardWidth, touchAction: drawing ? 'none' : undefined }}
+        style={{ width: boardWidth, touchAction: penOn ? 'none' : undefined }}
         // Squares mode — touch has no right button, so a press that stays
         // still for half a second names the square instead. Any movement
         // cancels it — that's a piece being dragged, not a question about the
         // square. Draw mode — the press is the start of an arrow.
-        onPointerDown={drawing ? onDrawPointerDown : onPressStart}
-        onPointerMove={drawing ? undefined : onPressMove}
-        onPointerUp={drawing ? onDrawPointerUp : endPress}
-        onPointerCancel={drawing ? () => setDrawFrom(null) : endPress}
-        onPointerLeave={drawing ? () => setDrawFrom(null) : endPress}
+        // Trainer — the board is for moves (its pen is Draw's).
+        onPointerDown={penOn ? onDrawPointerDown : trainer ? undefined : onPressStart}
+        onPointerMove={penOn || trainer ? undefined : onPressMove}
+        onPointerUp={penOn ? onDrawPointerUp : trainer ? undefined : endPress}
+        onPointerCancel={penOn ? () => setDrawFrom(null) : trainer ? undefined : endPress}
+        onPointerLeave={penOn ? () => setDrawFrom(null) : trainer ? undefined : endPress}
         // The right-click half. react-chessboard has an onSquareRightClick of
         // its own, but it only fires when its mousedown has re-rendered before
         // the mouseup arrives — press and release inside one frame and the
@@ -811,9 +1107,47 @@ export default function BoardEditor({
           const square = squareFromPoint(e.clientX, e.clientY);
           if (!square) return;
           e.preventDefault();
-          if (!drawing) flashSquare(square);
+          if (!penOn && !trainer) flashSquare(square);
         }}
       >
+        {trainer ? (
+          <>
+            <Board
+              id="drill"
+              position={trainerFen ?? fen}
+              boardOrientation={orientation}
+              onPieceDrop={onTrainerDrop}
+              onSquareClick={onTrainerClick}
+              onPieceDragBegin={(piece, square) => setPickedSquare(square)}
+              onPieceDragEnd={() => setPickedSquare(null)}
+              onPromotionCheck={() => false}
+              arePiecesDraggable={trainerCanMove}
+              isDraggablePiece={liftsTurn}
+              // A finger on a piece lifts it — never a hold to draw (Trainer's pen draws).
+              liftFirst
+              customSquareStyles={trainerStyles}
+              lastMove={playing ? play.lastMove : line.played[shownPly - 1] ?? null}
+              animationDuration={180}
+              ownArrows={false}
+              boardWidth={boardWidth}
+            />
+            <BoardArrows arrows={playing ? play.arrows : shownMarks.arrows} boardWidth={boardWidth} orientation={orientation} />
+            {state.settings.showLegalMoves !== false && trainerGame && trainerCanMove && (
+              <LegalDots game={trainerGame} square={pickedSquare} boardWidth={boardWidth} orientation={orientation} boardId="drill" />
+            )}
+            {pendingPromotion && (
+              <PromotionPicker
+                square={pendingPromotion.to}
+                color={pendingPromotion.color}
+                boardWidth={boardWidth}
+                orientation={orientation}
+                onPick={(piece) => commitTrainer(pendingPromotion.from, pendingPromotion.to, piece)}
+                onCancel={() => setPendingPromotion(null)}
+              />
+            )}
+          </>
+        ) : (
+        <>
         <Board
           id="board-editor"
           position={map}
@@ -846,10 +1180,46 @@ export default function BoardEditor({
           boardWidth={boardWidth}
         />
         <BoardArrows arrows={marks.arrows} boardWidth={boardWidth} orientation={orientation} />
+        </>
+        )}
       </div>
       </div>
 
       <div className="board-editor-panel">
+        {trainer && (playing ? (
+          <DrillPlayPanel
+            play={play}
+            name={savedDrillShown ? selectedPos.name : ''}
+            side={side}
+            startFen={baseSnapshot}
+            nextName={nextUp?.name ?? ''}
+            onNext={nextUp ? playNext : null}
+            onExit={togglePlay}
+            exitLabel={selectedPos?.received ? 'See the moves' : 'Back to recording'}
+          />
+        ) : (
+          <DrillRecordPanel
+            startFen={baseSnapshot}
+            line={line}
+            ply={shownPly}
+            onPly={goPly}
+            notes={notes}
+            onNote={onNote}
+            side={side}
+            onSide={pickSide}
+            canUndo={undoStack.current.length > 0}
+            onUndo={undoLine}
+            onCut={cutLine}
+            pen={trainerPen}
+            onPen={(on) => { setTrainerPen(on); setDrawFrom(null); setPickedSquare(null); }}
+            penColor={drawColor}
+            onPenColor={setDrawColor}
+            onClearMarks={clearMarks}
+            onPlay={togglePlay}
+            playable={line.fens.length > 1}
+          />
+        ))}
+        {!trainer && (<>
         <div className="editor-palette">
           {['w', 'b'].map((color) => (
             <div key={color} className="editor-palette-row">
@@ -944,10 +1314,13 @@ export default function BoardEditor({
           <button className="small" onClick={applyFenInput}>Set FEN</button>
         </div>
         {fenError && <span className="muted-note editor-fen-error">{fenError}</span>}
+        </>)}
 
+        {/* (Not while a drill is played: that's the student's screen.) */}
+        {!(trainer && playing) && (
         <div className="editor-row">
-          <button className="small" onClick={openSave}>Save position…</button>
-          {recordedMoves.length > 0 && (
+          <button className="small" onClick={openSave}>{asDrill ? 'Save drill…' : 'Save position…'}</button>
+          {recordedMoves.length > 0 && !trainer && (
             <span className="muted-note" title="Dragged as legal moves since the last setup action — these go to Analysis as a real, steppable line">
               {recordedMoves.length} move{recordedMoves.length === 1 ? '' : 's'} recorded
             </span>
@@ -964,12 +1337,13 @@ export default function BoardEditor({
             <MonitorIcon size={14} /> Send to analysis
           </button>
         </div>
-        {saveOpen && (
+        )}
+        {saveOpen && !(trainer && playing) && (
           <div className="editor-save">
             <div className="editor-row">
               <input
                 type="text"
-                placeholder="e.g. Rook endgame — 4 vs 3 same side"
+                placeholder={asDrill ? 'e.g. Italian — Fried Liver' : 'e.g. Rook endgame — 4 vs 3 same side'}
                 value={posName}
                 onChange={(e) => setPosName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') savePosition(); }}
@@ -1056,10 +1430,10 @@ export default function BoardEditor({
             <select value={selectedPosId} onChange={(e) => loadSaved(e.target.value)}>
               <option value="" disabled>Choose a saved position…</option>
               {folders.length === 0
-                ? savedPositions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)
+                ? savedPositions.map((p) => <option key={p.id} value={p.id}>{optionName(p)}</option>)
                 : groups.map((g) => (
                   <optgroup key={g.folder || '(unfiled)'} label={g.folder || `No ${folderWord}`}>
-                    {g.items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    {g.items.map((p) => <option key={p.id} value={p.id}>{optionName(p)}</option>)}
                   </optgroup>
                 ))}
             </select>

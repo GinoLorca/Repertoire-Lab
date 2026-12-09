@@ -10,6 +10,7 @@ import { cloud } from './app';
 import { findByScreenName } from './profile';
 import { mergeBackup } from '../backup';
 import { folderOf } from '../savedPositions';
+import { cleanDrill } from '../drills';
 import { kidArtwork } from '../kidArtwork';
 
 // Deliveries are text. Artwork, avatars and photos are stripped rather than
@@ -208,6 +209,9 @@ export function lessonPosition(p) {
   const out = {
     id: p.id, name: text(p.name, 120) || 'Position', fen, arrows, squares,
   };
+  // A drill: the line recorded from it, checked as it's kept (lib/drills.js).
+  const drill = cleanDrill(p.drill);
+  if (drill) out.drill = drill;
   if (typeof p.createdAt === 'string' && p.createdAt.length <= 40) out.createdAt = p.createdAt;
   if (Number.isFinite(p.updatedAt)) out.updatedAt = p.updatedAt;
   return out;
@@ -215,18 +219,26 @@ export function lessonPosition(p) {
 
 export const lessonName = (name) => text(name, 80) || 'Lesson';
 
-// The lessons this app can take are version 1. One from a newer app (carrying
-// solutions as well, say) is shown but waits for this app to update: taken as
-// a version 1 it would keep the positions, lose whatever's new, and then count
-// as taken — so after updating, the rest would never be offered. Game
-// deliveries are held to their version the same way.
+// The lessons this app can take are versions 1 and 2. A version 2 lesson
+// holds drills (positions with a recorded line, lib/drills.js); one with none
+// goes as version 1, as it always did, so a student whose app is older still
+// gets it. One from a newer app (carrying solutions as well, say) is shown but
+// waits for this app to update: taken as an older version it would keep the
+// positions, lose whatever's new, and then count as taken — so after
+// updating, the rest would never be offered. An app from before drills waits
+// the same way for a lesson of drills. Game deliveries are held to their
+// version the same way.
+export const LESSON_VERSIONS = [1, 2];
 export const isAnyLesson = (d) => d?.kind === 'lesson';
-export const isLesson = (d) => isAnyLesson(d) && d.v === 1;
+export const isLesson = (d) => isAnyLesson(d) && LESSON_VERSIONS.includes(d.v);
 
 // What the bell says. Written for an app from before lessons, which shows it
 // as it is — the only thing that app can tell its student.
-export function describeLesson(lesson, count) {
-  return `A lesson, “${lessonName(lesson)}” · ${count} position${count === 1 ? '' : 's'} — not in your Board Editor? Reload Repertoire Lab to update.`;
+export function describeLesson(lesson, count, drills = 0) {
+  const what = drills
+    ? `${drills} drill${drills === 1 ? '' : 's'}${count > drills ? ` and ${count - drills} position${count - drills === 1 ? '' : 's'}` : ''}`
+    : `${count} position${count === 1 ? '' : 's'}`;
+  return `A lesson, “${lessonName(lesson)}” · ${what} — not in your Board Editor? Reload Repertoire Lab to update.`;
 }
 
 // The positions in a lesson as it arrived, each checked. They travel as one
@@ -249,18 +261,19 @@ export function lessonDocs({
   const name = lessonName(lesson);
   const clean = (positions ?? []).map(lessonPosition).filter(Boolean);
   const docs = [];
-  for (let i = 0; i < clean.length; i += LESSON_MAX) {
-    const part = clean.slice(i, i + LESSON_MAX);
+  for (const part of lessonParts(clean)) {
+    const drills = part.filter((p) => p.drill).length;
     docs.push({
       kind: 'lesson',
-      v: 1,
+      // (Drills in it: an app from before drills waits to update.)
+      v: drills ? 2 : 1,
       toUid: to.uid,
       toName: to.name ?? '',
       fromUid: from.uid,
       fromName: from.screenName ?? from.name ?? '',
       fromRole: from.role ?? 'coach',
       message: (message ?? '').slice(0, 500),
-      summary: describeLesson(name, part.length),
+      summary: describeLesson(name, part.length, drills),
       lesson: name,
       positions: JSON.stringify(part),
       openings: [],
@@ -271,6 +284,28 @@ export function lessonDocs({
     });
   }
   return docs;
+}
+
+// A lesson's positions, a delivery's worth at a time: LESSON_MAX positions at
+// most, and no more than LESSON_BYTES of them — drills with long comments are
+// far bigger than a FEN and a few arrows, and a document holds 1 MB.
+export const LESSON_BYTES = 600000;
+export function lessonParts(clean) {
+  const parts = [];
+  let part = [];
+  let size = 0;
+  for (const p of clean) {
+    const n = JSON.stringify(p).length + 1;
+    if (part.length && (part.length >= LESSON_MAX || size + n > LESSON_BYTES)) {
+      parts.push(part);
+      part = [];
+      size = 0;
+    }
+    part.push(p);
+    size += n;
+  }
+  if (part.length) parts.push(part);
+  return parts;
 }
 
 export async function sendLesson({

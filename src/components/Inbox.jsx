@@ -45,11 +45,15 @@ const plural = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 // already has that id (lessonPlan in share.js).
 const lessonLine = (d, savedPositions, taken) => {
   const name = `“${lessonName(d.lesson)}”`;
-  const n = lessonPositions(d).length;
-  if (taken) return `${name} · ${plural(n, 'position')} for your Board Editor`;
+  const all = lessonPositions(d);
+  if (taken) return `${name} · ${lessonWhat(all)} for your Board Editor`;
   const { add, update, skipped } = lessonPlan(savedPositions, d);
   const parts = [];
-  if (add.length) parts.push(`${plural(add.length, update.length ? 'new position' : 'position')} for your Board Editor`);
+  if (add.length) {
+    parts.push(update.length
+      ? `${plural(add.length, add.every((p) => p.drill) ? 'new drill' : 'new position')} for your Board Editor`
+      : `${lessonWhat(add)} for your Board Editor`);
+  }
   if (update.length) {
     parts.push(`changes to ${add.length ? update.length : plural(update.length, 'position')} you already have`);
   }
@@ -58,6 +62,21 @@ const lessonLine = (d, savedPositions, taken) => {
     parts.push(`${skipped.length} left out, as ${one ? 'it' : 'they'} would replace ${one ? 'a position' : 'positions'} of yours`);
   }
   return [name, ...parts].join(' · ');
+};
+
+// "2 drills", "2 drills and 1 position", "3 positions": what a lesson holds.
+// A drill is a position with a line recorded on it, to play from memory.
+const lessonWhat = (list) => {
+  const drills = list.filter((p) => p.drill).length;
+  const rest = list.length - drills;
+  if (!drills) return plural(rest, 'position');
+  return rest ? `${plural(drills, 'drill')} and ${plural(rest, 'position')}` : plural(drills, 'drill');
+};
+
+// The first drill of a lesson that's here to play, if it has one.
+const firstDrillOf = (d, savedPositions) => {
+  const have = new Set((savedPositions ?? []).map((p) => p.id));
+  return lessonPositions(d).find((p) => p.drill && have.has(p.id)) ?? null;
 };
 
 // The bell, and what's behind it. Anything a coach has sent, or a new coach
@@ -284,6 +303,16 @@ export default function Inbox() {
                           Practice it
                         </button>
                       </>
+                    ) : done && isLesson(d) && firstDrillOf(d, state?.savedPositions) ? (
+                      <>
+                        <button
+                          className="primary small"
+                          onClick={() => { setOpen(false); openPosition(firstDrillOf(d, state?.savedPositions).id); }}
+                        >
+                          Practise “{lessonName(d.lesson)}”
+                        </button>
+                        <span className="muted-note">In your Board Editor</span>
+                      </>
                     ) : done ? (
                       <span className="practiced-pill">
                         {d.kind === 'game' && 'Adding to your Games…'}
@@ -355,4 +384,9 @@ function landingOf(state, d) {
 // the other screens are, so the bell needs nothing of App's.
 function openLine(detail) {
   window.dispatchEvent(new CustomEvent('repertoire-open-line', { detail }));
+}
+
+// …and a saved position in the Board Editor: a drill opens there to be played.
+function openPosition(positionId) {
+  window.dispatchEvent(new CustomEvent('repertoire-open-position', { detail: { positionId } }));
 }

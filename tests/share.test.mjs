@@ -243,11 +243,92 @@ test('colours are hex only: a url() square or arrow colour is dropped', () => {
 });
 
 test('a lesson from a newer app waits for this one to update: not taken as lines, not half-taken', () => {
-  const v2 = { ...lessonFor([copyFor('cp1')]), v: 2 };
-  assert.equal(isLesson(v2), false);
-  assert.equal(isAnyLesson(v2), true);
+  // (Version 2 is a lesson of drills, which this app takes: below.)
+  const v3 = { ...lessonFor([copyFor('cp1')]), v: 3 };
+  assert.equal(isLesson(v3), false);
+  assert.equal(isAnyLesson(v3), true);
   const before = studentState([{ id: 'own1', name: 'Mine', fen: FEN }]);
-  assert.equal(applyDelivery(before, v2), before);
+  assert.equal(applyDelivery(before, v3), before);
+});
+
+// ---------------------------------------------------------------------------
+// Drills (lib/drills.js): a position with a recorded line, in a lesson.
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const drillFor = (id, extra = {}) => recycledCopy({
+  id: 'ital',
+  name: 'Italian — Main line',
+  fen: START,
+  arrows: [],
+  squares: {},
+  drill: {
+    side: 'white',
+    moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'],
+    notes: { 0: { c: 'Get your pieces out.', h: 'A pawn, two squares' }, 4: { c: 'Now the bishop.', a: [['f1', 'c4', '#2ecc71']] } },
+  },
+  ...extra,
+}, { ownerId: 'card-wavy', folder: 'Italian', id, now: 1000 });
+
+test('a drill travels in a lesson with its line, and a lesson of drills is version 2', () => {
+  const [doc] = lessonDocs({ to: wavy, from: coach, lesson: 'Italian', positions: [drillFor('dr1'), copyFor('cp1')] });
+  assert.equal(doc.v, 2, 'an app from before drills waits for its update');
+  assert.ok(isLesson(doc), 'this app takes it');
+  assert.match(doc.summary, /1 drill and 1 position/);
+  const [d, p] = lessonPositions(doc);
+  assert.deepEqual(d.drill.moves, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']);
+  assert.equal(d.drill.notes[0].c, 'Get your pieces out.');
+  assert.deepEqual(d.drill.notes[4].a, [['f1', 'c4', '#2ecc71']]);
+  assert.equal('drill' in p, false, 'a plain position has none');
+  // A lesson with no drill in it goes as it always did: an older app takes it.
+  const [plain] = lessonDocs({ to: wavy, from: coach, lesson: 'Lesson 4', positions: [copyFor('cp1')] });
+  assert.equal(plain.v, 1);
+  assert.match(plain.summary, /1 position —/);
+});
+
+test('a drill is checked as it arrives: only moves, notes and drawings that can be', () => {
+  const bad = drillFor('dr1', {
+    drill: {
+      side: 'purple', moves: ['e4', '<script>', 'e5'], notes: { 1: { c: 'ok', a: [['e2', 'e4', 'url(x)']] }, 9: { c: 'gone' } },
+    },
+  });
+  const p = lessonPosition(bad);
+  assert.deepEqual(p.drill, { side: 'white', moves: ['e4'], notes: { 1: { c: 'ok' } } });
+  // no moves at all: it arrives as a plain position
+  assert.equal('drill' in lessonPosition(drillFor('dr2', { drill: { moves: [] } })), false);
+});
+
+test('taken, a lesson of drills is the student’s, line and all; sent again changed, the line is the coach’s new one', () => {
+  const lesson = lessonFor([drillFor('dr1')]);
+  const after = applyLesson(studentState(), lesson, 5000);
+  const mine = after.savedPositions.find((x) => x.id === 'dr1');
+  assert.equal(mine.folder, 'Lesson 4');
+  assert.deepEqual(mine.drill.moves, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']);
+  assert.ok(mine.received, 'it remembers it came from the coach (it opens to be played)');
+  assert.ok(lessonTaken(lesson, after.savedPositions));
+  // the coach turns it into the Fried Liver, and sends it again
+  const fried = { ...drillFor('dr1'), updatedAt: 9000, drill: { side: 'white', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5'], notes: {} } };
+  const again = applyLesson(after, lessonFor([fried]), 9500);
+  assert.deepEqual(again.savedPositions.find((x) => x.id === 'dr1').drill.moves.at(-1), 'Ng5');
+  // …and then a plain position: the line goes with it
+  const plain = { ...drillFor('dr1'), updatedAt: 12000, drill: undefined };
+  const third = applyLesson(again, lessonFor([plain]), 12500);
+  assert.equal('drill' in third.savedPositions.find((x) => x.id === 'dr1'), false);
+});
+
+test('a lesson of long drills goes as several deliveries, none of them too big for a document', () => {
+  const long = Array.from({ length: 40 }, (_, i) => drillFor(`dr${String(i).padStart(2, '0')}`, {
+    drill: {
+      side: 'white',
+      moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'],
+      notes: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((k) => [k, { c: 'x'.repeat(1200), h: k % 2 ? undefined : 'y'.repeat(400) }])),
+    },
+  }));
+  // many of them: big enough to need splitting
+  const many = Array.from({ length: 10 }, () => long).flat().map((d, i) => ({ ...d, id: `dr${String(i).padStart(3, '0')}` }));
+  const docs = lessonDocs({ to: wavy, from: coach, lesson: 'Italian', positions: many });
+  assert.ok(docs.length > 1);
+  for (const d of docs) assert.ok(d.positions.length < 700000, `${d.positions.length} characters`);
+  assert.equal(new Set(docs.flatMap((d) => lessonPositions(d).map((p) => p.id))).size, many.length, 'none lost, none twice');
 });
 
 test('a lesson goes to the account a linked card was linked with, not whoever has its name now', async () => {
