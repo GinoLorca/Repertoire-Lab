@@ -11,6 +11,7 @@ import {
   listsBytes, LISTS_BYTES_WARN, LISTS_BYTES_MAX,
 } from '../lib/savedPositions';
 import { canSendLesson } from '../lib/cloud/share';
+import { joinFolder, subOf, topOf } from '../lib/folderTree';
 
 const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -26,8 +27,12 @@ const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 // editor can say so, and send those very copies on to the student's app
 // when that was asked for. Copying itself happens here, and nothing about
 // the originals changes.
+// `root`: the folder being recycled, when it's a whole folder — its
+// sub-folders go along as sub-folders of the lesson it's recycled into
+// (a lesson that's a sub-folder already takes them all as they are: two
+// levels, no more).
 export default function RecycleSheet({
-  sources, what, students, me, onClose, onDone,
+  sources, what, students, me, onClose, onDone, root = null,
 }) {
   const { state, dispatch } = useStore();
   const all = state.savedPositions ?? [];
@@ -98,12 +103,16 @@ export default function RecycleSheet({
   const commit = (folder, list) => {
     if (!list.length) { onClose(); return; }
     const now = Date.now();
-    const items = list.map((src) => ({ srcId: src.id, id: uid() }));
+    const into = (src) => {
+      const sub = root && !subOf(root) && !subOf(folder) && topOf(folderOf(src)) === root ? subOf(folderOf(src)) : '';
+      return sub ? joinFolder(folder, sub) : folder;
+    };
+    const items = list.map((src) => ({ srcId: src.id, id: uid(), folder: into(src) }));
     dispatch({
       type: 'recyclePositions', items, ownerId: owner, folder, now,
     });
-    const copies = items.map(({ id }, i) => recycledCopy(list[i], {
-      ownerId: owner, folder, id, now,
+    const copies = items.map(({ id, folder: f }, i) => recycledCopy(list[i], {
+      ownerId: owner, folder: f, id, now,
     }));
     onDone({
       ownerId: owner, whose, folder, copies, student, send: canSend && send,

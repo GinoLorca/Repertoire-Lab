@@ -201,9 +201,12 @@ export function recyclePosition(list, srcId, {
 }
 
 // A whole lesson recycled: each position in turn, so they arrive in the order
-// they're taught in. `items` is [{ srcId, id }].
+// they're taught in. `items` is [{ srcId, id, folder? }]: an item's own folder
+// (a sub-folder of the lesson, kept as it was) over the lesson's.
 export function recyclePositions(list, items, opts = {}) {
-  return (items ?? []).reduce((acc, { srcId, id }) => recyclePosition(acc, srcId, { ...opts, id }), list ?? []);
+  return (items ?? []).reduce((acc, { srcId, id, folder }) => recyclePosition(acc, srcId, {
+    ...opts, id, ...(folder ? { folder } : {}),
+  }), list ?? []);
 }
 
 // Whether a lesson already holds this position: the position itself, a copy

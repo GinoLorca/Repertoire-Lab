@@ -1,3 +1,4 @@
+import { askPlay } from './lib/drillPlay';
 import React, {
   useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -795,8 +796,10 @@ function AppInner() {
   // practise: the Board Editor, on that position (your own: a lesson taken
   // is yours).
   const openPositionRef = useRef(null);
-  openPositionRef.current = (id) => {
+  // `play`: played at once, through that folder (the Practice page's Drills).
+  openPositionRef.current = (id, play) => {
     if (!id) return;
+    if (play !== undefined) askPlay(id, play);
     go(() => {
       setEditorScope(null);
       setSub('editor');
@@ -806,7 +809,7 @@ function AppInner() {
     });
   };
   useEffect(() => {
-    const on = (e) => openPositionRef.current?.(e.detail?.positionId);
+    const on = (e) => openPositionRef.current?.(e.detail?.positionId, e.detail?.play);
     window.addEventListener('repertoire-open-position', on);
     return () => window.removeEventListener('repertoire-open-position', on);
   }, []);

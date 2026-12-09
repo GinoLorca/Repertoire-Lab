@@ -330,7 +330,7 @@ export function DrillRecordPanel({
 // ---------- Playing it back: what the student reads ----------
 
 export function DrillPlayPanel({
-  play, name, side, startFen, nextName, onNext, onExit, exitLabel = 'Back to recording',
+  play, name, place = '', side, startFen, nextName, onNext, onExit, exitLabel = 'Back to recording',
 }) {
   let status;
   if (!play.playable) status = 'Nothing to play yet.';
@@ -348,6 +348,8 @@ export function DrillPlayPanel({
         <span className="drill-play-name">{name || 'This line'}</span>
         <span className="muted-note">You play {sideOf(side) === 'white' ? 'White' : 'Black'}</span>
       </div>
+      {/* Where it is: its folder, and how far through it ("Italian · 2 of 6"). */}
+      {place && <div className="drill-play-place muted-note">{place}</div>}
       <div className="drill-progress" aria-label={`Move ${Math.min(play.yours + (play.done ? 0 : 1), play.total)} of ${play.total}`}>
         {Array.from({ length: play.total }, (_, i) => (
           <span key={i} className={`drill-pip${i < play.yours ? ' on' : ''}`} />

@@ -243,12 +243,12 @@ test('colours are hex only: a url() square or arrow colour is dropped', () => {
 });
 
 test('a lesson from a newer app waits for this one to update: not taken as lines, not half-taken', () => {
-  // (Version 2 is a lesson of drills, which this app takes: below.)
-  const v3 = { ...lessonFor([copyFor('cp1')]), v: 3 };
-  assert.equal(isLesson(v3), false);
-  assert.equal(isAnyLesson(v3), true);
+  // (Versions 2 and 3 are lessons of drills and of sub-folders, which this app takes: below.)
+  const v4 = { ...lessonFor([copyFor('cp1')]), v: 4 };
+  assert.equal(isLesson(v4), false);
+  assert.equal(isAnyLesson(v4), true);
   const before = studentState([{ id: 'own1', name: 'Mine', fen: FEN }]);
-  assert.equal(applyDelivery(before, v3), before);
+  assert.equal(applyDelivery(before, v4), before);
 });
 
 // ---------------------------------------------------------------------------
@@ -374,4 +374,41 @@ test('an app from before lessons takes one in without harm: no lines, nothing ch
   assert.deepEqual(old.openings, []);
   // …and once that student updates, the lesson is still waiting for them.
   assert.equal(lessonTaken({ ...d, acceptedAt: { seconds: 1 } }, old.savedPositions), false);
+});
+
+test('a folder with sub-folders goes as one lesson, version 3; the student gets the same sub-folders', () => {
+  const main = { ...drillFor('dr1'), folder: 'Italian' };
+  const fried = { ...drillFor('dr2'), folder: 'Italian › Fried Liver' };
+  const greek = { ...drillFor('dr3'), folder: 'Italian›Greek Gift' };
+  const [doc] = lessonDocs({ to: wavy, from: coach, lesson: 'Italian', positions: [main, fried, greek] });
+  assert.equal(doc.v, 3, 'an app from before sub-folders waits for its update');
+  assert.ok(isLesson(doc));
+  const sent = lessonPositions(doc);
+  assert.deepEqual(sent.map((p) => p.sub ?? ''), ['', 'Fried Liver', 'Greek Gift']);
+  const after = applyLesson(studentState(), { id: 'd9', ...doc }, 5000);
+  const folders = Object.fromEntries(after.savedPositions.map((p) => [p.id, p.folder]));
+  assert.deepEqual(folders, { dr1: 'Italian', dr2: 'Italian › Fried Liver', dr3: 'Italian › Greek Gift' });
+  assert.equal('sub' in after.savedPositions[1], false, 'where it goes isn’t kept on the position itself');
+  assert.equal(after.savedPositions[1].received.sub, 'Fried Liver');
+  // the coach renames the lesson and sends it again: it follows, sub-folders and all…
+  const again = lessonDocs({
+    to: wavy, from: coach, lesson: 'Giuoco Piano', positions: [{ ...main, folder: 'Giuoco Piano', updatedAt: 9000 }, { ...fried, folder: 'Giuoco Piano › Fried Liver', updatedAt: 9000 }],
+  })[0];
+  // …except one the student moved themselves
+  const moved = { ...after, savedPositions: after.savedPositions.map((p) => (p.id === 'dr1' ? { ...p, folder: 'My favourites' } : p)) };
+  const next = applyLesson(moved, { id: 'd10', ...again }, 9500);
+  const f2 = Object.fromEntries(next.savedPositions.map((p) => [p.id, p.folder]));
+  assert.equal(f2.dr2, 'Giuoco Piano › Fried Liver');
+  assert.equal(f2.dr1, 'My favourites');
+});
+
+test('a sub-folder sent on its own is a lesson of that name: no deeper', () => {
+  const fried = { ...drillFor('dr2'), folder: 'Italian › Fried Liver' };
+  const [doc] = lessonDocs({ to: wavy, from: coach, lesson: 'Italian › Fried Liver', positions: [fried] });
+  assert.equal(doc.v, 2, 'nothing below it: a lesson of drills');
+  const after = applyLesson(studentState(), { id: 'd11', ...doc }, 5000);
+  assert.equal(after.savedPositions[0].folder, 'Italian › Fried Liver');
+  // a sub-folder name with a separator in it can't make a third level
+  const odd = lessonPosition({ ...fried, sub: 'A › B' });
+  assert.equal(odd.sub, 'A - B');
 });

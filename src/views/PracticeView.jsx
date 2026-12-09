@@ -37,6 +37,9 @@ import PlaylistPicker from '../components/PlaylistPicker';
 import GiveToStudent, { GiveToStudentButton } from '../components/GiveToStudent';
 import { loadSession, saveSessionPart, takeBootResume } from '../lib/session';
 import { isCollectionRun, collectionQueue, collectionName } from '../lib/collectionRun';
+import { folderTree, nodeItems } from '../lib/folderTree';
+import { positionsFor, folderOrderFor } from '../lib/savedPositions';
+import { isDrill, allDone } from '../lib/drills';
 
 // A session as it's kept on this device (lib/session.js): each queued item by
 // its ids, so it can be rebuilt from the repertoire as it stands.
@@ -344,6 +347,52 @@ function ChapterPicker({ opening, courseId, onPractice, onBack }) {
   );
 }
 
+// The Board Editor's drills (lib/drills.js), a card a folder: pressed, the
+// folder is played through in the Board Editor, from its first drill — the
+// student's own, and a coach's lessons once taken.
+function DrillFolders({ state }) {
+  const tree = useMemo(
+    () => folderTree(positionsFor(state.savedPositions, null), folderOrderFor(state.settings, null)),
+    [state.savedPositions, state.settings],
+  );
+  const done = useMemo(() => allDone(), [state.savedPositions]);
+  const cards = tree
+    .map((node) => ({ node, drills: nodeItems(node).filter(isDrill) }))
+    .filter((x) => x.drills.length);
+  if (!cards.length) return null;
+  const play = (node, drills) => window.dispatchEvent(new CustomEvent('repertoire-open-position', {
+    detail: { positionId: drills[0].id, play: node.folder || null },
+  }));
+  return (
+    <>
+      <div className="scope-heading">Drills</div>
+      {cards.map(({ node, drills }) => {
+        const ticked = drills.filter((p) => done[p.id]).length;
+        const subs = node.subs.filter((x) => x.items.some(isDrill)).length;
+        return (
+          <div
+            key={node.folder || '(none)'}
+            className="scope-card"
+            title="Play them in order, from the first"
+            onClick={() => play(node, drills)}
+          >
+            <div className="scope-info">
+              <h3><CapIcon size={15} /> {node.folder || 'Drills not in a folder'}</h3>
+              <div className="sub">
+                {drills.length} drill{drills.length === 1 ? '' : 's'}
+                {subs > 0 && ` in ${subs + (node.items.some(isDrill) ? 1 : 0)} parts`}
+                {ticked > 0 && ` · ${ticked} done`}
+              </div>
+            </div>
+            <span className="big-num">{drills.length}</span>
+            <span className="scope-chevron" aria-hidden="true">›</span>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 function ScopePicker({ state, onPick, onBrowse, onOpenPlaylists }) {
   const allQueue = collectItems(state, null);
   const playlistCount = (state.playlists ?? []).length;
@@ -365,6 +414,7 @@ function ScopePicker({ state, onPick, onBrowse, onOpenPlaylists }) {
         <span className={`big-num${playlistCount === 0 ? ' zero' : ''}`}>{playlistCount}</span>
         <span className="scope-chevron" aria-hidden="true">›</span>
       </div>
+      <DrillFolders state={state} />
       {(() => {
         const starred = collectItems(state, { starred: true, mode: 'practice' }).length;
         if (!starred) return null;

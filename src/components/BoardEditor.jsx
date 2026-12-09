@@ -8,9 +8,15 @@ import Board from './Board';
 import BoardArrows from './BoardArrows';
 import PromotionPicker from './PromotionPicker';
 import LegalDots from './LegalDots';
-import { useDrillPlay, DrillRecordPanel, DrillPlayPanel } from './DrillTrainer';
+import { useDrillPlay, DrillRecordPanel, DrillPlayPanel, moveLabel } from './DrillTrainer';
+import PositionLibrary from './PositionLibrary';
 import {
-  lineOf, recordMove, withNote, marksAt, notesUpTo, cleanDrill, isDrill, sameDrill, needsPromotion, nextDrill,
+  folderTree, findNode, nodeItems, drillsInScope, joinFolder, topOf, subOf, cleanFolderName,
+  arrangeInOrder, suggestHome,
+} from '../lib/folderTree';
+import { takePlay } from '../lib/drillPlay';
+import {
+  lineOf, recordMove, withNote, marksAt, notesUpTo, cleanDrill, isDrill, sameDrill, needsPromotion,
   allDone, sideOf, turnOf,
 } from '../lib/drills';
 import {
@@ -22,7 +28,7 @@ import { shortcutMap, PENS, defaultPen } from '../lib/shortcuts';
 import { pathFor } from '../lib/routes';
 import { copyText } from '../lib/clipboard';
 import {
-  folderOf, folderNames, groupPositions, canMove, ownerOf, positionsFor, folderOrderFor, withFolderOrder,
+  folderOf, canMove, ownerOf, positionsFor, folderOrderFor, withFolderOrder,
 } from '../lib/savedPositions';
 import { useBackGuard } from '../lib/backGuard';
 import { useMe } from '../lib/cloud/useMe';
@@ -31,7 +37,7 @@ import MoreMenu from './MoreMenu';
 import ReorderSheet from './ReorderSheet';
 import RecycleSheet from './RecycleSheet';
 import {
-  MonitorIcon, ShuffleIcon, TargetIcon, PencilIcon, LinkIcon, FolderIcon, RecycleIcon, SendIcon, CapIcon, EyeIcon,
+  MonitorIcon, ShuffleIcon, TargetIcon, PencilIcon, LinkIcon, FolderIcon, RecycleIcon, SendIcon, CapIcon, EyeIcon, PlayIcon,
 } from './Icons';
 import { loadSession, saveSessionPart, takeBootResume } from '../lib/session';
 
@@ -145,6 +151,8 @@ export default function BoardEditor({
   // Which folder Save files into ('' for none), and the "+ New folder" box.
   const [saveFolder, setSaveFolder] = useState('');
   const [newFolder, setNewFolder] = useState(null); // null, or the name being typed
+  const [newSub, setNewSub] = useState(null); // null, or a new sub-folder's name being typed
+  const [saveHint, setSaveHint] = useState(null); // what Save was set to from, said under it
   const lastFolder = useRef(''); // the folder last saved into, offered first next time
   const [folderPickOpen, setFolderPickOpen] = useState(false);
   useBackGuard(folderPickOpen, () => setFolderPickOpen(false));
@@ -176,6 +184,9 @@ export default function BoardEditor({
   const [cursor, setCursor] = useState(kept?.cursor ?? null);
   const [trainerPen, setTrainerPen] = useState(false);
   const [playing, setPlaying] = useState(false);
+  // The folder a drill is played through (Next drill): a folder's Play all,
+  // or null — the drill's own folder (or sub-folder).
+  const [playScope, setPlayScope] = useState(null);
   const [pickedSquare, setPickedSquare] = useState(null);
   const [pendingPromotion, setPendingPromotion] = useState(null);
   const undoStack = useRef([]);
@@ -564,6 +575,7 @@ export default function BoardEditor({
   // back to your own.
   const scopeStudent = scope === 'me' ? null : students.find((s) => s.id === scope) ?? null;
   const owner = scopeStudent?.id ?? null;
+  const folderOrder = folderOrderFor(state.settings, owner);
   useEffect(() => { onScopeChange?.(owner); }, [owner]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const allPositions = state.savedPositions ?? [];
@@ -614,11 +626,33 @@ export default function BoardEditor({
     drillId: savedDrillShown ? selectedPos.id : null,
     soundOn,
   });
-  const nextUp = savedDrillShown ? nextDrill(savedPositions, selectedPos) : null;
+  // The drills played through: the folder Play all was pressed on, or the
+  // drill's own; where this one is among them.
+  const playList = useMemo(() => (savedDrillShown
+    ? drillsInScope(allPositions, owner, playScope ?? folderOf(selectedPos), folderOrder)
+    : []), [savedDrillShown, allPositions, owner, playScope, selectedPos, folderOrder]);
+  const playAt = savedDrillShown ? playList.findIndex((p) => p.id === selectedPos.id) : -1;
+  const nextUp = playAt >= 0 && playAt + 1 < playList.length ? playList[playAt + 1] : null;
+  const playPlace = playAt >= 0 && playList.length > 1
+    ? `${playScope ?? folderOf(selectedPos)} · ${playAt + 1} of ${playList.length}`
+    : (savedDrillShown && folderOf(selectedPos)) || '';
   const playNext = () => {
     if (!nextUp) return;
+    const scope = playScope;
     openPosition(nextUp);
     setPlaying(true);
+    setPlayScope(scope);
+  };
+  // A drill from the library: open it and play it at once.
+  const playDrill = (p, scope = null) => {
+    if (!openPosition(p)) return;
+    setPlaying(true);
+    setPlayScope(scope);
+  };
+  // Play all: a folder's drills (its sub-folders' too), from the first.
+  const playFolder = (folder) => {
+    const first = drillsInScope(allPositions, owner, folder, folderOrder)[0];
+    if (first) playDrill(first, folder);
   };
   const togglePlay = () => {
     setPlaying((on) => !on);
@@ -667,8 +701,6 @@ export default function BoardEditor({
     if (piece && piece.color === g.turn()) setPickedSquare(square);
   };
   const liftsTurn = useMemo(() => ({ piece }) => !!trainerGame && piece?.[0] === trainerGame.turn(), [trainerGame]);
-  // A drill in the list: "· drill", and a tick once it's been played through here.
-  const optionName = (p) => (isDrill(p) ? `${done[p.id] ? '✓ ' : ''}${p.name} · drill` : p.name);
   keysRef.current = trainer && !playing && line.fens.length > 1 ? { ply: shownPly, end: lineEnd, go: goPly } : null;
   const trainerStyles = useMemo(() => {
     if (!trainer) return {};
@@ -677,10 +709,15 @@ export default function BoardEditor({
     return out;
   }, [trainer, playing, play.squares, squareStyles, pickedSquare]);
 
-  const folderOrder = folderOrderFor(state.settings, owner);
-  const folders = folderNames(savedPositions, folderOrder);
-  const groups = groupPositions(savedPositions, folderOrder);
-  const [arrangingFolders, setArrangingFolders] = useState(false);
+  // Folders and their sub-folders (lib/folderTree.js): the library's tree.
+  const tree = useMemo(() => folderTree(savedPositions, folderOrder), [savedPositions, folderOrder]);
+  const tops = tree.filter((t) => t.folder);
+  // A sheet that arranges (folders, a folder's sub-folders or its drills):
+  // { title, noun, items, onDone }; and one that picks where something goes:
+  // { title, rows: [{ key, label, depth, current, onPick }] }.
+  const [arranging, setArranging] = useState(null);
+  const [picking, setPicking] = useState(null);
+  useBackGuard(Boolean(picking), () => setPicking(null));
   // A student's folders are their lessons, and say so.
   const folderWord = owner ? 'lesson' : 'folder';
 
@@ -711,6 +748,7 @@ export default function BoardEditor({
     // already open — not a link to open again (which would stop a drill
     // being played, below, and set it up afresh).
     appliedPosId.current = p.id;
+    setPlayScope(null);
     if (isDrill(p)) openDrill(p);
     else loadFen(p.fen, marksOf(p));
     return true;
@@ -737,18 +775,38 @@ export default function BoardEditor({
 
   // Opening the Save box offers the folder you're working in: the open
   // position's, or else the one last saved into.
+  // A drill is offered the folder of the drill it shares the most opening
+  // moves with, and a name from where it leaves it (lib/folderTree.js).
   const openSave = () => {
     if (!saveOpen) {
       setSaveFolder(selectedPos ? folderOf(selectedPos) : lastFolder.current);
       setNewFolder(null);
+      setNewSub(null);
+      setSaveHint(null);
+      if (asDrill) {
+        const moves = recordedMoves.slice(0, lineEnd);
+        const s = suggestHome(savedPositions, owner, baseSnapshot, moves, (ply, san) => moveLabel(baseSnapshot, ply, san));
+        if (s) {
+          setSaveFolder(s.folder);
+          if (!posName.trim() && s.name) setPosName(s.name);
+          setSaveHint(`Beside “${s.like.name}”: the same moves up to ${moveLabel(baseSnapshot, s.shared - 1, moves[s.shared - 1])}.`);
+        }
+      }
     }
     setSaveOpen((o) => !o);
+  };
+  // Where Save files it: a new folder typed, a new sub-folder of the folder
+  // picked, or the folder (or sub-folder) picked.
+  const saveTarget = () => {
+    if (newFolder !== null && cleanFolderName(newFolder)) return cleanFolderName(newFolder);
+    if (newSub !== null && cleanFolderName(newSub) && topOf(saveFolder)) return joinFolder(topOf(saveFolder), cleanFolderName(newSub));
+    return saveFolder;
   };
 
   const savePosition = () => {
     if (!posName.trim()) return;
     const id = uid();
-    const folder = (newFolder ?? '').trim() || saveFolder;
+    const folder = saveTarget();
     dispatch({
       type: 'savePosition',
       id,
@@ -760,6 +818,8 @@ export default function BoardEditor({
     lastFolder.current = folder;
     setPosName('');
     setNewFolder(null);
+    setNewSub(null);
+    setSaveHint(null);
     setSaveOpen(false);
     setSelectedPosId(id); // land straight on the one just saved in the dropdown
   };
@@ -776,24 +836,11 @@ export default function BoardEditor({
     dispatch({ type: 'setPositionFolder', id: selectedPos.id, folder });
     if (folder) lastFolder.current = folder;
   };
-  const fileIntoNew = () => {
-    const name = window.prompt(`New ${folderWord} name`);
-    if (name && name.trim()) fileInto(name.trim());
+  const fileIntoNew = (top = '') => {
+    const name = cleanFolderName(window.prompt(top ? `New sub-folder in “${top}”` : `New ${folderWord} name`));
+    if (name) fileInto(top ? joinFolder(top, name) : name);
   };
-  const renameFolderOfSaved = () => {
-    const from = folderOf(selectedPos);
-    if (!from) return;
-    const to = window.prompt(`Rename the ${folderWord} “${from}”`, from);
-    if (to && to.trim() && to.trim() !== from) {
-      dispatch({
-        type: 'renamePositionFolder', from, to, ownerId: owner,
-      });
-      if (lastFolder.current === from) lastFolder.current = to.trim();
-    }
-  };
-
   // ---------- Recycle ----------
-  const lessonOfSaved = () => savedPositions.filter((p) => folderOf(p) === folderOf(selectedPos));
   // The note can always be closed. The copies are made the moment you choose
   // a lesson, and a send still on its way carries on without the note.
   const closeRecycled = () => {
@@ -855,20 +902,6 @@ export default function BoardEditor({
   // A student's whole lesson, as it is now, to their own app — after editing
   // a position in it, say. Ones they already have are updated, not doubled.
   const canSendLessons = Boolean(scopeStudent && me?.uid && canSendLesson(scopeStudent));
-  const sendLessonOfSaved = () => {
-    const folder = folderOf(selectedPos);
-    const positions = lessonOfSaved();
-    if (!folder || !positions.length) return;
-    const n = positions.length;
-    if (!window.confirm(`Send all ${n} position${n === 1 ? '' : 's'} in “${folder}” to ${scopeStudent.name}'s Repertoire Lab? Ones they already have are updated, not added twice.`)) return;
-    const who = scopeStudent.name;
-    sendToApp(scopeStudent, folder, positions, null, {
-      sending: `Sending “${folder}” to ${who}'s Repertoire Lab…`,
-      queued: `“${folder}” goes to ${who}'s Repertoire Lab as soon as this device is online.`,
-      sent: `Sent “${folder}” to ${who}'s Repertoire Lab.`,
-      failed: (why) => `“${folder}” didn't reach ${who}'s app: ${why}`,
-    });
-  };
   const openRecycled = () => {
     const p = allPositions.find((sp) => sp.id === recycled?.firstId);
     if (p) openPosition(p);
@@ -892,11 +925,6 @@ export default function BoardEditor({
     });
   };
 
-  const loadSaved = (id) => {
-    const p = savedPositions.find((sp) => sp.id === id);
-    if (p) openPosition(p);
-  };
-
   const deleteSaved = () => {
     if (!selectedPos) return;
     if (!window.confirm(`Delete “${selectedPos.name}”? Links to it will stop working.`)) return;
@@ -916,6 +944,9 @@ export default function BoardEditor({
     if (!p) return; // not in the store yet — sync may still be bringing it
     if (!openPosition(p)) return;
     appliedPosId.current = positionId;
+    // Asked to be played (the Practice page's Drills): played, through its folder.
+    const ask = takePlay(positionId);
+    if (ask && isDrill(p)) { setPlaying(true); setPlayScope(ask.scope); }
   }, [positionId, allPositions, students]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onPositionChange?.(selectedPosId || null); }, [selectedPosId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -936,6 +967,116 @@ export default function BoardEditor({
     if (!ok) { window.prompt('Copy this link:', url); return; }
     setLinkCopied(true);
     setTimeout(() => setLinkCopied(false), 1800);
+  };
+
+  // ---------- Folders: what's done to a folder itself (the library's ⋯) ----------
+  const levelName = (folder) => subOf(folder) || topOf(folder);
+  const renameFolderNamed = (folder) => {
+    const name = cleanFolderName(window.prompt(`Rename the ${subOf(folder) ? 'sub-folder' : folderWord} “${levelName(folder)}”`, levelName(folder)));
+    if (!name || name === levelName(folder)) return;
+    const to = subOf(folder) ? joinFolder(topOf(folder), name) : name;
+    dispatch({
+      type: 'renamePositionFolder', from: folder, to, ownerId: owner,
+    });
+    if (lastFolder.current === folder) lastFolder.current = to;
+  };
+  // Where a folder can go: a sub-folder into another folder, or out on its
+  // own; a folder with no sub-folders into another (two levels, no more).
+  const moveFolderTo = (node) => {
+    const isSub = Boolean(subOf(node.folder));
+    const rows = [];
+    if (isSub) {
+      rows.push({
+        key: '(own)', label: `A ${folderWord} of its own`, depth: 0, onPick: () => dispatch({ type: 'renamePositionFolder', from: node.folder, to: node.name, ownerId: owner }),
+      });
+    }
+    for (const t of tops) {
+      if (t.folder === node.folder || (isSub && t.folder === topOf(node.folder))) continue;
+      rows.push({
+        key: t.folder,
+        label: `Into “${t.name}”`,
+        depth: 0,
+        onPick: () => dispatch({ type: 'renamePositionFolder', from: node.folder, to: joinFolder(t.folder, node.name), ownerId: owner }),
+      });
+    }
+    setPicking({ title: `Move “${node.name}”…`, rows });
+  };
+  const arrangeIn = (node) => {
+    const own = node.items;
+    const subs = node.subs ?? [];
+    const sheets = [];
+    if (subs.length >= 2) {
+      sheets.push({
+        label: 'Arrange sub-folders…',
+        open: () => setArranging({
+          title: `“${node.name}” — sub-folders`,
+          noun: 'sub-folder',
+          items: subs.map((x) => ({ id: x.folder, name: x.name, sub: `${x.items.length} in it` })),
+          onDone: (ids) => dispatch({ type: 'setSettings', settings: withFolderOrder(state.settings, owner, arrangeInOrder(folderOrder, ids)) }),
+        }),
+      });
+    }
+    if (own.length >= 2) {
+      sheets.push({
+        label: own.every(isDrill) ? 'Arrange drills…' : 'Arrange positions…',
+        open: () => setArranging({
+          title: `“${node.name}”`,
+          noun: own.every(isDrill) ? 'drill' : 'position',
+          items: own.map((x) => ({ id: x.id, name: x.name, sub: isDrill(x) ? 'drill' : 'position' })),
+          onDone: (ids) => dispatch({ type: 'arrangePositions', ids }),
+        }),
+      });
+    }
+    return sheets;
+  };
+  const sendFolder = (node) => {
+    const positions = nodeItems(node);
+    if (!positions.length || !scopeStudent) return;
+    const n = positions.length;
+    if (!window.confirm(`Send all ${n} in “${node.folder}” to ${scopeStudent.name}'s Repertoire Lab? Ones they already have are updated, not added twice.`)) return;
+    const who = scopeStudent.name;
+    sendToApp(scopeStudent, node.folder, positions, null, {
+      sending: `Sending “${node.folder}” to ${who}'s Repertoire Lab…`,
+      queued: `“${node.folder}” goes to ${who}'s Repertoire Lab as soon as this device is online.`,
+      sent: `Sent “${node.folder}” to ${who}'s Repertoire Lab.`,
+      failed: (why) => `“${node.folder}” didn't reach ${who}'s app: ${why}`,
+    });
+  };
+  const folderMenu = (node) => {
+    const drills = nodeItems(node).filter(isDrill).length;
+    const isSub = Boolean(subOf(node.folder));
+    const hasSubs = (node.subs ?? []).length > 0;
+    return [
+      drills > 0 && { label: `Play all ${drills} drill${drills === 1 ? '' : 's'}`, icon: <PlayIcon size={16} />, onClick: () => playFolder(node.folder) },
+      { label: 'Rename…', icon: <PencilIcon size={16} />, onClick: () => renameFolderNamed(node.folder) },
+      (isSub || !hasSubs) && tops.length > (isSub ? 0 : 1) && { label: 'Move…', icon: <FolderIcon size={16} />, onClick: () => moveFolderTo(node) },
+      ...arrangeIn(node).map((x) => ({ label: x.label, icon: <span aria-hidden="true">≡</span>, onClick: x.open })),
+      !isSub && tops.length >= 2 && {
+        label: `Arrange ${folderWord}s…`,
+        icon: <span aria-hidden="true">≡</span>,
+        onClick: () => setArranging({
+          title: owner ? `${scopeStudent.name}'s lessons` : 'Folders',
+          noun: folderWord,
+          items: tops.map((t) => ({ id: t.folder, name: t.name, sub: `${nodeItems(t).length} in it` })),
+          // Only this owner's order: a student's lessons are arranged apart
+          // from your own folders, and from every other student's.
+          onDone: (ids) => dispatch({ type: 'setSettings', settings: withFolderOrder(state.settings, owner, arrangeInOrder(folderOrder, ids)) }),
+        }),
+      },
+      { sep: true },
+      {
+        label: `Recycle “${node.name}”…`,
+        icon: <RecycleIcon size={16} />,
+        hint: 'A copy in another lesson — yours or a student’s',
+        onClick: () => setRecycling({ sources: nodeItems(node), what: `“${node.folder}”`, root: node.folder }),
+      },
+      canSendLessons && {
+        label: `Send “${node.name}” to ${scopeStudent.name}'s app`,
+        icon: <SendIcon size={16} />,
+        hint: 'Ones already there are updated',
+        onClick: () => sendFolder(node),
+      },
+    ];
   };
 
   const savedMenu = selectedPos ? [
@@ -963,32 +1104,6 @@ export default function BoardEditor({
       icon: <span aria-hidden="true">↓</span>,
       disabled: !canMove(savedPositions, selectedPos.id, 1),
       onClick: () => dispatch({ type: 'movePosition', id: selectedPos.id, dir: 1 }),
-    },
-    folderOf(selectedPos) && { sep: true },
-    folderOf(selectedPos) && {
-      label: `Rename ${folderWord} “${folderOf(selectedPos)}”`,
-      icon: <PencilIcon size={16} />,
-      onClick: renameFolderOfSaved,
-    },
-    folderOf(selectedPos) && {
-      label: `Recycle lesson “${folderOf(selectedPos)}”…`,
-      icon: <RecycleIcon size={16} />,
-      hint: (() => {
-        const n = lessonOfSaved().length;
-        return n === 1 ? 'The one position in it' : `All ${n} positions in it, in order`;
-      })(),
-      onClick: () => setRecycling({ sources: lessonOfSaved(), what: `the lesson “${folderOf(selectedPos)}”` }),
-    },
-    folderOf(selectedPos) && canSendLessons && {
-      label: `Send “${folderOf(selectedPos)}” to ${scopeStudent.name}'s app`,
-      icon: <SendIcon size={16} />,
-      hint: 'Ones already there are updated',
-      onClick: sendLessonOfSaved,
-    },
-    folders.length >= 2 && {
-      label: `Arrange ${folderWord}s…`,
-      icon: <span aria-hidden="true">≡</span>,
-      onClick: () => setArrangingFolders(true),
     },
     { sep: true },
     { label: 'Copy link', icon: <LinkIcon size={16} />, onClick: copyLink },
@@ -1190,6 +1305,7 @@ export default function BoardEditor({
           <DrillPlayPanel
             play={play}
             name={savedDrillShown ? selectedPos.name : ''}
+            place={playPlace}
             side={side}
             startFen={baseSnapshot}
             nextName={nextUp?.name ?? ''}
@@ -1350,18 +1466,19 @@ export default function BoardEditor({
               />
               <button className="small primary" disabled={!posName.trim()} onClick={savePosition}>Save</button>
             </div>
+            {saveHint && <p className="muted-note editor-save-hint">{saveHint}</p>}
             <div className="editor-folder-chips" role="radiogroup" aria-label={owner ? 'Lesson' : 'Folder'}>
               <span className="editor-label">{owner ? `${scopeStudent.name}'s lesson` : 'Folder'}</span>
-              {folders.map((f) => (
+              {tops.map((t) => (
                 <button
-                  key={f}
+                  key={t.folder}
                   type="button"
                   role="radio"
-                  aria-checked={newFolder === null && saveFolder === f}
-                  className={`folder-chip${newFolder === null && saveFolder === f ? ' on' : ''}`}
-                  onClick={() => { setSaveFolder(f); setNewFolder(null); }}
+                  aria-checked={newFolder === null && topOf(saveFolder) === t.folder}
+                  className={`folder-chip${newFolder === null && topOf(saveFolder) === t.folder ? ' on' : ''}`}
+                  onClick={() => { setSaveFolder(t.folder); setNewFolder(null); setNewSub(null); }}
                 >
-                  {f}
+                  {t.name}
                 </button>
               ))}
               <button
@@ -1369,12 +1486,12 @@ export default function BoardEditor({
                 role="radio"
                 aria-checked={newFolder === null && !saveFolder}
                 className={`folder-chip${newFolder === null && !saveFolder ? ' on' : ''}`}
-                onClick={() => { setSaveFolder(''); setNewFolder(null); }}
+                onClick={() => { setSaveFolder(''); setNewFolder(null); setNewSub(null); }}
               >
                 No {folderWord}
               </button>
               {newFolder === null ? (
-                <button type="button" className="folder-chip new" onClick={() => setNewFolder('')}>
+                <button type="button" className="folder-chip new" onClick={() => { setNewFolder(''); setNewSub(null); }}>
                   + New {folderWord}
                 </button>
               ) : (
@@ -1392,6 +1509,49 @@ export default function BoardEditor({
                 />
               )}
             </div>
+            {/* The folder picked: in it, or in one of its sub-folders. */}
+            {newFolder === null && topOf(saveFolder) && (
+              <div className="editor-folder-chips editor-sub-chips" role="radiogroup" aria-label={`In “${topOf(saveFolder)}”`}>
+                <span className="editor-label">In {topOf(saveFolder)}</span>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={newSub === null && !subOf(saveFolder)}
+                  className={`folder-chip${newSub === null && !subOf(saveFolder) ? ' on' : ''}`}
+                  onClick={() => { setSaveFolder(topOf(saveFolder)); setNewSub(null); }}
+                >
+                  {topOf(saveFolder)} itself
+                </button>
+                {(findNode(tree, topOf(saveFolder))?.subs ?? []).map((x) => (
+                  <button
+                    key={x.folder}
+                    type="button"
+                    role="radio"
+                    aria-checked={newSub === null && saveFolder === x.folder}
+                    className={`folder-chip${newSub === null && saveFolder === x.folder ? ' on' : ''}`}
+                    onClick={() => { setSaveFolder(x.folder); setNewSub(null); }}
+                  >
+                    {x.name}
+                  </button>
+                ))}
+                {newSub === null ? (
+                  <button type="button" className="folder-chip new" onClick={() => setNewSub('')}>+ New sub-folder</button>
+                ) : (
+                  <input
+                    type="text"
+                    className="folder-chip-input"
+                    placeholder="Sub-folder name, e.g. Fried Liver"
+                    autoFocus
+                    value={newSub}
+                    onChange={(e) => setNewSub(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') savePosition();
+                      if (e.key === 'Escape') setNewSub(null);
+                    }}
+                  />
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -1424,19 +1584,7 @@ export default function BoardEditor({
         {savedPositions.length > 0 && (
           <div className="editor-row editor-saved-row">
             <span className="editor-label">{owner ? `${scopeStudent.name}'s lessons` : 'Saved positions'}</span>
-            {/* Folders are headings inside the dropdown — still one tap to
-                any position, on a phone's own picker as much as a Mac's. With
-                no folders yet it's the plain list it always was. */}
-            <select value={selectedPosId} onChange={(e) => loadSaved(e.target.value)}>
-              <option value="" disabled>Choose a saved position…</option>
-              {folders.length === 0
-                ? savedPositions.map((p) => <option key={p.id} value={p.id}>{optionName(p)}</option>)
-                : groups.map((g) => (
-                  <optgroup key={g.folder || '(unfiled)'} label={g.folder || `No ${folderWord}`}>
-                    {g.items.map((p) => <option key={p.id} value={p.id}>{optionName(p)}</option>)}
-                  </optgroup>
-                ))}
-            </select>
+            {selectedPos && <span className="lib-current" title={selectedPos.name}>{selectedPos.name}</span>}
             {savedDirty && (
               <button
                 className="small primary"
@@ -1453,6 +1601,19 @@ export default function BoardEditor({
             {linkCopied && <span className="muted-note editor-copied" aria-live="polite">Link copied</span>}
           </div>
         )}
+        {savedPositions.length > 0 && (
+          <PositionLibrary
+            tree={tree}
+            ownerKey={owner ?? 'me'}
+            selectedId={selectedPosId}
+            done={done}
+            folderWord={folderWord}
+            onOpen={(p) => openPosition(p)}
+            onPlay={(p) => playDrill(p)}
+            onPlayFolder={playFolder}
+            folderMenu={folderMenu}
+          />
+        )}
       </div>
     </div>
     {/* Fixed to the viewport, not the board, so it lands in the middle of the
@@ -1463,25 +1624,37 @@ export default function BoardEditor({
         <span>{squareName.square}</span>
       </div>
     )}
-    {/* The folders' order in the dropdown, dragged into place — the same
-        sheet a chapter's lines are rearranged in. */}
-    {arrangingFolders && (
+    {/* Folders, a folder's sub-folders, or its drills, dragged into place —
+        the same sheet a chapter's lines are rearranged in. */}
+    {arranging && (
       <ReorderSheet
-        title={owner ? `${scopeStudent.name}'s lessons` : 'Saved position folders'}
-        noun={folderWord}
+        title={arranging.title}
+        noun={arranging.noun}
         sortByMoves={false}
-        items={folders.map((f) => {
-          const n = savedPositions.filter((p) => folderOf(p) === f).length;
-          return { id: f, name: f, sub: `${n} position${n === 1 ? '' : 's'}` };
-        })}
-        onClose={() => setArrangingFolders(false)}
-        onDone={(ids) => {
-          // Only this owner's order: a student's lessons are arranged apart
-          // from your own folders, and from every other student's.
-          dispatch({ type: 'setSettings', settings: withFolderOrder(state.settings, owner, ids) });
-          setArrangingFolders(false);
-        }}
+        items={arranging.items}
+        onClose={() => setArranging(null)}
+        onDone={(ids) => { arranging.onDone(ids); setArranging(null); }}
       />
+    )}
+    {/* Where a folder goes (its ⋯ → Move…). */}
+    {picking && createPortal(
+      <div className="sheet-scrim" onClick={() => setPicking(null)}>
+        <div className="sheet" role="menu" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet-grip" aria-hidden="true" />
+          <div className="sheet-title">{picking.title}</div>
+          <div className="sheet-rows">
+            {picking.rows.length === 0 && <p className="muted-note">There's no other {folderWord} to put it in yet.</p>}
+            {picking.rows.map((r) => (
+              <button key={r.key} type="button" role="menuitem" className="sheet-row" onClick={() => { setPicking(null); r.onPick(); }}>
+                <span className="sheet-icon"><FolderIcon size={16} /></span>
+                <span className="sheet-label">{r.label}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="sheet-cancel" onClick={() => setPicking(null)}>Cancel</button>
+        </div>
+      </div>,
+      document.body,
     )}
     {/* Move to folder: the same bottom sheet as the ⋯ menu it comes from. */}
     {folderPickOpen && selectedPos && createPortal(
@@ -1490,12 +1663,24 @@ export default function BoardEditor({
           <div className="sheet-grip" aria-hidden="true" />
           <div className="sheet-title">Move “{selectedPos.name}” to…</div>
           <div className="sheet-rows">
-            {folders.map((f) => (
-              <button key={f} type="button" role="menuitem" className="sheet-row" onClick={() => fileInto(f)}>
-                <span className="sheet-icon"><FolderIcon size={16} /></span>
-                <span className="sheet-label">{f}</span>
-                {folderOf(selectedPos) === f && <span className="sheet-check" aria-label="current">✓</span>}
-              </button>
+            {tops.map((t) => (
+              <React.Fragment key={t.folder}>
+                <div className="sheet-row-pair">
+                  <button type="button" role="menuitem" className="sheet-row" onClick={() => fileInto(t.folder)}>
+                    <span className="sheet-icon"><FolderIcon size={16} /></span>
+                    <span className="sheet-label">{t.name}</span>
+                    {folderOf(selectedPos) === t.folder && <span className="sheet-check" aria-label="current">✓</span>}
+                  </button>
+                  <button type="button" className="sheet-add" title={`New sub-folder in “${t.name}”`} aria-label={`New sub-folder in “${t.name}”`} onClick={() => fileIntoNew(t.folder)}>+</button>
+                </div>
+                {t.subs.map((x) => (
+                  <button key={x.folder} type="button" role="menuitem" className="sheet-row sheet-row-sub" onClick={() => fileInto(x.folder)}>
+                    <span className="sheet-icon"><FolderIcon size={14} /></span>
+                    <span className="sheet-label">{x.name}</span>
+                    {folderOf(selectedPos) === x.folder && <span className="sheet-check" aria-label="current">✓</span>}
+                  </button>
+                ))}
+              </React.Fragment>
             ))}
             <button type="button" role="menuitem" className="sheet-row" onClick={() => fileInto('')}>
               <span className="sheet-icon" />
@@ -1503,7 +1688,7 @@ export default function BoardEditor({
               {!folderOf(selectedPos) && <span className="sheet-check" aria-label="current">✓</span>}
             </button>
             <div className="sheet-sep" role="separator" />
-            <button type="button" role="menuitem" className="sheet-row" onClick={fileIntoNew}>
+            <button type="button" role="menuitem" className="sheet-row" onClick={() => fileIntoNew()}>
               <span className="sheet-icon">+</span>
               <span className="sheet-label">New {folderWord}…</span>
             </button>
@@ -1519,6 +1704,7 @@ export default function BoardEditor({
       <RecycleSheet
         sources={recycling.sources}
         what={recycling.what}
+        root={recycling.root ?? null}
         students={students}
         me={me}
         onClose={() => setRecycling(null)}

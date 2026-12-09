@@ -24,10 +24,11 @@ import { cleanGameReview, sameGameReview } from './lib/analysisDoc';
 import { parseMarks, withText, withMarks } from './lib/marks';
 import { canonicalStartFen, fen4 } from './lib/startPos';
 import {
-  addPosition, renamePosition, setFolder, movePosition, renameFolder, renameFolderInOrder,
+  addPosition, renamePosition, setFolder, movePosition,
   recyclePositions, folderOrderFor, withFolderOrder,
 } from './lib/savedPositions';
 import { cleanDrill } from './lib/drills';
+import { moveFolder, moveFolderInOrder, arrangeItems } from './lib/folderTree';
 import { startReview, touchReview, endReview } from './lib/reviewsInProgress';
 import { loadSession, splitDrafts } from './lib/session';
 
@@ -1633,20 +1634,31 @@ function reduce(state, action) {
     // …and it keeps its place among the folders as they've been arranged.
     // `ownerId` is whose folder it is — the coach's own (null) or a
     // student's lesson — and nobody else's folder of the same name changes.
+    // A folder's sub-folders go with it (lib/folderTree.js), and `to` may
+    // put a folder inside another ("Openings › Italian") or a sub-folder out
+    // on its own. A move that would make a third level changes nothing.
     case 'renamePositionFolder': {
       const owner = action.ownerId ?? null;
       const before = folderOrderFor(state.settings, owner);
+      const moved = moveFolder(state.savedPositions, action.from, action.to, owner, Date.now());
+      if (moved === state.savedPositions) return state;
       return {
         ...state,
-        savedPositions: renameFolder(state.savedPositions, action.from, action.to, Date.now(), owner),
+        savedPositions: moved,
         // Never arranged: A–Z, with nothing to keep a place in.
         settings: before.length
           ? {
             ...state.settings,
-            ...withFolderOrder(state.settings, owner, renameFolderInOrder(before, action.from, action.to)),
+            ...withFolderOrder(state.settings, owner, moveFolderInOrder(before, action.from, action.to)),
           }
           : state.settings,
       };
+    }
+    // A folder's own positions in the order given (`ids`), each into a
+    // place one of them had.
+    case 'arrangePositions': {
+      const next = arrangeItems(state.savedPositions, action.ids);
+      return next === state.savedPositions ? state : { ...state, savedPositions: next };
     }
     // Recycle: copies of saved positions, filed at the bottom of one lesson —
     // the coach's own (ownerId null) or a student's. `items` is

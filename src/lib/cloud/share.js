@@ -11,6 +11,9 @@ import { findByScreenName } from './profile';
 import { mergeBackup } from '../backup';
 import { folderOf } from '../savedPositions';
 import { cleanDrill } from '../drills';
+import {
+  joinFolder, subOf, topOf, normalFolder, cleanFolderName,
+} from '../folderTree';
 import { kidArtwork } from '../kidArtwork';
 
 // Deliveries are text. Artwork, avatars and photos are stripped rather than
@@ -195,7 +198,15 @@ const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 // theirs, in the lesson it arrived as. Anything that isn't a position comes
 // back null. The id is kept, so sending the same copy again updates the
 // student's copy of it instead of adding a second.
-export function lessonPosition(p) {
+// `lesson`, when it's being sent: the folder sent, so a position in one of its
+// sub-folders says which (`sub`) and the student gets the same sub-folder.
+// Arriving, `sub` is read as it came.
+const subUnder = (folder, lesson) => {
+  const l = normalFolder(lesson);
+  const f = normalFolder(folder);
+  return l && !subOf(l) && topOf(f) === l ? subOf(f) : '';
+};
+export function lessonPosition(p, lesson = null) {
   if (!p || typeof p !== 'object') return null;
   const fen = text(p.fen, 100);
   if (!ID_RE.test(String(p.id ?? '')) || !FEN_RE.test(fen)) return null;
@@ -212,6 +223,8 @@ export function lessonPosition(p) {
   // A drill: the line recorded from it, checked as it's kept (lib/drills.js).
   const drill = cleanDrill(p.drill);
   if (drill) out.drill = drill;
+  const sub = cleanFolderName(lesson != null ? subUnder(p.folder, lesson) : text(p.sub, 80));
+  if (sub) out.sub = sub;
   if (typeof p.createdAt === 'string' && p.createdAt.length <= 40) out.createdAt = p.createdAt;
   if (Number.isFinite(p.updatedAt)) out.updatedAt = p.updatedAt;
   return out;
@@ -219,16 +232,17 @@ export function lessonPosition(p) {
 
 export const lessonName = (name) => text(name, 80) || 'Lesson';
 
-// The lessons this app can take are versions 1 and 2. A version 2 lesson
-// holds drills (positions with a recorded line, lib/drills.js); one with none
-// goes as version 1, as it always did, so a student whose app is older still
-// gets it. One from a newer app (carrying solutions as well, say) is shown but
+// The lessons this app can take are versions 1 to 3. A version 2 lesson
+// holds drills (positions with a recorded line, lib/drills.js); a version 3
+// one, sub-folders as well (lib/folderTree.js: a position says which, `sub`);
+// one with neither goes as version 1, as it always did, so a student whose
+// app is older still gets it. One from a newer app (carrying solutions as well, say) is shown but
 // waits for this app to update: taken as an older version it would keep the
 // positions, lose whatever's new, and then count as taken — so after
 // updating, the rest would never be offered. An app from before drills waits
 // the same way for a lesson of drills. Game deliveries are held to their
 // version the same way.
-export const LESSON_VERSIONS = [1, 2];
+export const LESSON_VERSIONS = [1, 2, 3];
 export const isAnyLesson = (d) => d?.kind === 'lesson';
 export const isLesson = (d) => isAnyLesson(d) && LESSON_VERSIONS.includes(d.v);
 
@@ -249,7 +263,7 @@ export function lessonPositions(delivery) {
   if (typeof raw === 'string') {
     try { raw = JSON.parse(raw); } catch { raw = []; }
   }
-  return (Array.isArray(raw) ? raw : []).slice(0, LESSON_MAX).map(lessonPosition).filter(Boolean);
+  return (Array.isArray(raw) ? raw : []).slice(0, LESSON_MAX).map((p) => lessonPosition(p)).filter(Boolean);
 }
 
 // The delivery documents for one lesson: one per LESSON_MAX positions, each
@@ -259,14 +273,15 @@ export function lessonDocs({
   to, from, lesson, positions, message, sentAt = null,
 }) {
   const name = lessonName(lesson);
-  const clean = (positions ?? []).map(lessonPosition).filter(Boolean);
+  const clean = (positions ?? []).map((p) => lessonPosition(p, name)).filter(Boolean);
   const docs = [];
   for (const part of lessonParts(clean)) {
     const drills = part.filter((p) => p.drill).length;
+    const subs = part.some((p) => p.sub);
     docs.push({
       kind: 'lesson',
-      // (Drills in it: an app from before drills waits to update.)
-      v: drills ? 2 : 1,
+      // (Drills in it, or sub-folders: an app from before them waits to update.)
+      v: subs ? 3 : drills ? 2 : 1,
       toUid: to.uid,
       toName: to.name ?? '',
       fromUid: from.uid,
@@ -411,16 +426,20 @@ export function applyLesson(state, delivery, now = Date.now()) {
   const lesson = lessonName(delivery?.lesson);
   const from = String(delivery?.fromUid ?? '');
   const { add, update } = lessonPlan(state.savedPositions, delivery);
-  const received = (p) => ({ from, lesson, stamp: stampOf(p) });
+  // A position in a sub-folder of the lesson goes into the same sub-folder
+  // here (a lesson that's a sub-folder already holds them all as they are).
+  const home = (sub) => (sub && !subOf(lesson) ? joinFolder(lesson, sub) : lesson);
+  const received = ({ sub }, stamp) => ({ from, lesson, ...(sub && !subOf(lesson) ? { sub } : {}), stamp });
   const incoming = [
-    ...add.map((p) => ({
-      ...p, folder: lesson, updatedAt: now, received: received(p),
+    ...add.map(({ sub, ...p }) => ({
+      ...p, folder: home(sub), updatedAt: now, received: received({ sub }, stampOf(p)),
     })),
-    ...update.map(({ p, mine }) => {
+    ...update.map(({ p: { sub, ...p }, mine }) => {
       const filed = folderOf(mine);
-      const folder = filed === mine.received.lesson ? lesson : filed;
+      const delivered = joinFolder(mine.received.lesson, mine.received.sub ?? '');
+      const folder = filed === delivered ? home(sub) : filed;
       return {
-        ...p, ...(folder ? { folder } : {}), updatedAt: now, received: received(p),
+        ...p, ...(folder ? { folder } : {}), updatedAt: now, received: received({ sub }, stampOf(p)),
       };
     }),
   ];
