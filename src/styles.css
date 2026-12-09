@@ -3877,6 +3877,9 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
   background: none; border: none; color: var(--text); text-align: left; padding: 7px 8px; font-size: 14px;
 }
+/* The row shows the hover (and the highlight): not the name button on its own,
+   which would cover the open row's colour — and stays after a tap on a touch screen. */
+.lib-open:hover { background: none; }
 .lib-row.depth-1 .lib-open { padding-left: 26px; }
 .lib-row.depth-2 .lib-open { padding-left: 46px; }
 .lib-folder .lib-open { font-weight: 700; }
@@ -3900,6 +3903,8 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 .lib-eye:hover { color: var(--green); border-color: var(--border); }
 .lib-playall { color: var(--green); }
 .lib-shuffle { color: var(--accent); }
+.lib-delete:hover { color: var(--red); }
+.drill-delete:hover { color: var(--red); }
 .lib-reset { margin-left: auto; }
 /* Shuffling: the library out of sight, so a name can't give the line away. */
 .lib-hidden {

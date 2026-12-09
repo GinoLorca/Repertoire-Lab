@@ -37,7 +37,7 @@ import MoreMenu from './MoreMenu';
 import ReorderSheet from './ReorderSheet';
 import RecycleSheet from './RecycleSheet';
 import {
-  MonitorIcon, ShuffleIcon, TargetIcon, PencilIcon, LinkIcon, FolderIcon, RecycleIcon, SendIcon, CapIcon, EyeIcon, PlayIcon,
+  MonitorIcon, ShuffleIcon, TrashIcon, TargetIcon, PencilIcon, LinkIcon, FolderIcon, RecycleIcon, SendIcon, CapIcon, EyeIcon, PlayIcon,
 } from './Icons';
 import { loadSession, saveSessionPart, takeBootResume } from '../lib/session';
 import useMoveSound from './useMoveSound';
@@ -980,7 +980,8 @@ export default function BoardEditor({
 
   const deleteSaved = () => {
     if (!selectedPos) return;
-    if (!window.confirm(`Delete “${selectedPos.name}”? Links to it will stop working.`)) return;
+    const what = isDrill(selectedPos) ? 'study' : 'position';
+    if (!window.confirm(`Delete the ${what} “${selectedPos.name}”? This can't be undone, and links to it will stop working.`)) return;
     dispatch({ type: 'deletePosition', id: selectedPos.id });
     setSelectedPosId('');
   };
@@ -1172,7 +1173,7 @@ export default function BoardEditor({
     { label: 'Copy link', icon: <LinkIcon size={16} />, onClick: copyLink },
     { sep: true },
     {
-      label: 'Delete position', icon: <span aria-hidden="true">✕</span>, danger: true, onClick: deleteSaved,
+      label: isDrill(selectedPos) ? 'Delete study' : 'Delete position', icon: <TrashIcon size={16} />, danger: true, onClick: deleteSaved,
     },
   ] : [];
 
@@ -1388,6 +1389,7 @@ export default function BoardEditor({
           <DrillRecordPanel
             studyName={savedDrillShown || (selectedPos && isDrill(selectedPos)) ? selectedPos.name : ''}
             onRename={selectedPos ? renameSaved : null}
+            onDelete={selectedPos ? deleteSaved : null}
             onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
             startFen={baseSnapshot}
             line={line}
@@ -1697,6 +1699,7 @@ export default function BoardEditor({
             onShuffleFolder={shuffleFolder}
             onResetTicks={() => resetTicks(savedPositions.map((p) => p.id), 'every study here')}
             onRename={renameSaved}
+            onDelete={deleteSaved}
             folderMenu={folderMenu}
           />
         )}

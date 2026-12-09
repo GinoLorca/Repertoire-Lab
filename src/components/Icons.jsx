@@ -53,6 +53,15 @@ export const ClockIcon = (p) => (
   </Icon>
 );
 
+export const TrashIcon = (p) => (
+  <Icon {...p}>
+    <path d="M4.5 7h15" />
+    <path d="M9.5 7V4.8h5V7" />
+    <path d="M6.5 7l.9 12.2h9.2L17.5 7" />
+    <path d="M10.3 10.5v5.5M13.7 10.5v5.5" />
+  </Icon>
+);
+
 export const CloseIcon = (p) => (
   <Icon {...p}>
     <path d="M6 6 18 18M18 6 6 18" />

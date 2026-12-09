@@ -13,7 +13,7 @@ import { folderOf } from '../lib/savedPositions';
 import { nodeItems, topOf } from '../lib/folderTree';
 import MoreMenu from './MoreMenu';
 import {
-  EyeIcon, FolderIcon, PlayIcon, PencilIcon, ShuffleIcon,
+  EyeIcon, FolderIcon, PlayIcon, PencilIcon, ShuffleIcon, TrashIcon,
 } from './Icons';
 
 const OPEN_KEY = 'rl.editor.openFolders';
@@ -44,7 +44,7 @@ function summary(items, done) {
 }
 
 export default function PositionLibrary({
-  tree, ownerKey, selectedId, done, folderWord, onOpen, onPlay, onPlayFolder, folderMenu, onRename = null,
+  tree, ownerKey, selectedId, done, folderWord, onOpen, onPlay, onPlayFolder, folderMenu, onRename = null, onDelete = null,
   onShuffleFolder = null, onResetTicks = null,
 }) {
   const all = useMemo(() => tree.flatMap(nodeItems), [tree]);
@@ -95,6 +95,11 @@ export default function PositionLibrary({
         {p.id === selectedId && onRename && (
           <button type="button" className="lib-eye lib-rename" title={`Rename “${p.name}”`} aria-label={`Rename “${p.name}”`} onClick={onRename}>
             <PencilIcon size={15} />
+          </button>
+        )}
+        {p.id === selectedId && onDelete && (
+          <button type="button" className="lib-eye lib-delete" title={`Delete “${p.name}”`} aria-label={`Delete “${p.name}”`} onClick={onDelete}>
+            <TrashIcon size={15} />
           </button>
         )}
         {drill && (

@@ -18,7 +18,7 @@ import {
 import { playEventSound } from '../lib/sound';
 import { PENS } from '../lib/shortcuts';
 import {
-  EyeIcon, PencilIcon, PrevIcon, NextIcon, SkipStartIcon, SkipEndIcon,
+  EyeIcon, PencilIcon, TrashIcon, PrevIcon, NextIcon, SkipStartIcon, SkipEndIcon,
 } from './Icons';
 
 const FRESH = { ply: 0, mistakes: 0, hint: 0, said: null, wrong: null };
@@ -205,7 +205,7 @@ export function DrillMoves({
 // ---------- Recording ----------
 
 export function DrillRecordPanel({
-  studyName = '', onRename = null, onFlip = null,
+  studyName = '', onRename = null, onDelete = null, onFlip = null,
   startFen, line, ply, onPly, notes, onNote, side, onSide, canUndo, onUndo, onCut,
   pen, onPen, penColor, onPenColor, onClearMarks, onPlay, playable,
 }) {
@@ -237,6 +237,11 @@ export function DrillRecordPanel({
           {onRename && (
             <button type="button" className="small ghost" title="Rename this study" onClick={onRename}>
               <PencilIcon size={13} /> Rename
+            </button>
+          )}
+          {onDelete && (
+            <button type="button" className="small ghost drill-delete" title="Delete this study" onClick={onDelete}>
+              <TrashIcon size={13} /> Delete
             </button>
           )}
         </div>
