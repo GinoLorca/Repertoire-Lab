@@ -344,6 +344,7 @@ export function DrillRecordPanel({
 
 export function DrillPlayPanel({
   play, name, place = '', side, startFen, nextName, onNext, onExit, exitLabel = 'Back to recording', onFlip = null,
+  hideNames = false, finale = null,
 }) {
   let status;
   if (!play.playable) status = 'Nothing to play yet.';
@@ -390,8 +391,8 @@ export function DrillPlayPanel({
           <>
             <button type="button" className="small primary" onClick={play.restart}>Again</button>
             {onNext && (
-              <button type="button" className="small primary" title={nextName ? `Next in this folder: ${nextName}` : undefined} onClick={onNext}>
-                Next study{nextName ? `: ${nextName}` : ''}
+              <button type="button" className="small primary" title={nextName && !hideNames ? `Next in this folder: ${nextName}` : undefined} onClick={onNext}>
+                Next study{nextName && !hideNames ? `: ${nextName}` : ''}
               </button>
             )}
           </>
@@ -401,6 +402,17 @@ export function DrillPlayPanel({
         <span style={{ flex: 1 }} />
         {onExit && <button type="button" className="small ghost" onClick={onExit}>{exitLabel}</button>}
       </div>
+      {/* A shuffled folder, all played: how it went, and another go. */}
+      {finale && (
+        <div className="drill-finale">
+          <strong>{finale.text}</strong>
+          <div className="editor-row">
+            {finale.actions.map((a) => (
+              <button key={a.label} type="button" className={`small${a.primary ? ' primary' : ''}`} onClick={a.onClick}>{a.label}</button>
+            ))}
+          </div>
+        </div>
+      )}
       {startFen && play.done && play.total === 0 && (
         <p className="muted-note">The student has no move to play in this study — check “Student plays”.</p>
       )}

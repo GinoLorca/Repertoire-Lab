@@ -17,7 +17,7 @@ import {
 import { takePlay } from '../lib/drillPlay';
 import {
   lineOf, recordMove, withNote, marksAt, notesUpTo, cleanDrill, isDrill, sameDrill, needsPromotion,
-  allDone, sideOf, turnOf,
+  allDone, sideOf, turnOf, clearDone, shuffled,
 } from '../lib/drills';
 import {
   START_MAP, fenToBoardMap, fenMeta, boardMapToFen, PRESETS, PRESET_SLUGS, SLUG_OF_PRESET,
@@ -188,6 +188,12 @@ export default function BoardEditor({
   // The folder a drill is played through (Next drill): a folder's Play all,
   // or null — the drill's own folder (or sub-folder).
   const [playScope, setPlayScope] = useState(null);
+  // Shuffle: a folder's studies played in a random order, their names kept
+  // out of sight (a child who reads the title knows the line): { folder,
+  // ids (the order), scores ({ id: mistakes }, as each is finished) }.
+  const [shuffleRun, setShuffleRun] = useState(null);
+  // The ticks read again after a reset.
+  const [tickRev, setTickRev] = useState(0);
   const [pickedSquare, setPickedSquare] = useState(null);
   const [pendingPromotion, setPendingPromotion] = useState(null);
   const undoStack = useRef([]);
@@ -556,6 +562,7 @@ export default function BoardEditor({
     } else if (trainer) {
       setMarks(marksAt(notes, lineEnd));
       setPlaying(false);
+      setShuffleRun(null);
     }
     setBoardMode(next);
     setDrawFrom(null);
@@ -633,7 +640,12 @@ export default function BoardEditor({
     ? drillsInScope(allPositions, owner, playScope ?? folderOf(selectedPos), folderOrder)
     : []), [savedDrillShown, allPositions, owner, playScope, selectedPos, folderOrder]);
   const playAt = savedDrillShown ? playList.findIndex((p) => p.id === selectedPos.id) : -1;
-  const nextUp = playAt >= 0 && playAt + 1 < playList.length ? playList[playAt + 1] : null;
+  // Shuffled: the run's own order instead, names hidden while it's played.
+  const shuffling = Boolean(shuffleRun) && trainer && playing;
+  const runAt = shuffleRun && selectedPos ? shuffleRun.ids.indexOf(selectedPos.id) : -1;
+  const runNext = runAt >= 0 && runAt + 1 < shuffleRun.ids.length
+    ? allPositions.find((p) => p.id === shuffleRun.ids[runAt + 1]) ?? null : null;
+  const nextUp = shuffleRun ? runNext : (playAt >= 0 && playAt + 1 < playList.length ? playList[playAt + 1] : null);
   // The piece's sound for every move: dragged in Squares, recorded or stepped
   // through in the Move Trainer, played back (yours and the replies).
   useMoveSound(
@@ -641,15 +653,46 @@ export default function BoardEditor({
     (i) => (trainer ? line.played[i]?.san : recordedMoves[i]),
     `${trainer ? (playing ? 'play' : 'rec') : 'set'}|${baseSnapshot}`,
   );
-  const playPlace = playAt >= 0 && playList.length > 1
-    ? `${playScope ?? folderOf(selectedPos)} · ${playAt + 1} of ${playList.length}`
-    : (savedDrillShown && folderOf(selectedPos)) || '';
+  const playPlace = shuffleRun
+    ? `${shuffleRun.folder || 'Studies'} · shuffled`
+    : playAt >= 0 && playList.length > 1
+      ? `${playScope ?? folderOf(selectedPos)} · ${playAt + 1} of ${playList.length}`
+      : (savedDrillShown && folderOf(selectedPos)) || '';
   const playNext = () => {
     if (!nextUp) return;
     const scope = playScope;
+    const run = shuffleRun;
     openPosition(nextUp);
     setPlaying(true);
     setPlayScope(scope);
+    setShuffleRun(run);
+  };
+  // Shuffle: every study in a folder (its sub-folders' too), in a random
+  // order, played straight away — a test, where neither the order nor a
+  // name gives the line away.
+  const shuffleFolder = (folder, ownerId = owner) => {
+    const list = drillsInScope(allPositions, ownerId, folder, folderOrderFor(state.settings, ownerId));
+    if (!list.length) return;
+    const order = shuffled(list);
+    if (!openPosition(order[0])) return;
+    setPlaying(true);
+    setPlayScope(folder);
+    setShuffleRun({ folder, ids: order.map((p) => p.id), scores: {} });
+  };
+  // Each study's mistakes, as it's finished, for the run's end.
+  useEffect(() => {
+    if (!play.done || !shuffleRun || !selectedPos) return;
+    const id = selectedPos.id;
+    const n = play.mistakes;
+    setShuffleRun((r) => (r && r.ids.includes(id) && !(id in r.scores) ? { ...r, scores: { ...r.scores, [id]: n } } : r));
+  }, [play.done]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runDone = shuffleRun && play.done && runAt === shuffleRun.ids.length - 1;
+  const runMistakes = shuffleRun ? Object.values(shuffleRun.scores).reduce((a, b) => a + b, 0) : 0;
+  // The ticks off: a folder's studies, or every one of this owner's — each class starts fresh.
+  const resetTicks = (ids, what) => {
+    if (!window.confirm(`Take the ticks off ${what}? (Only on this device: a new class starts with none.)`)) return;
+    clearDone(ids);
+    setTickRev((n) => n + 1);
   };
   // A drill from the library: open it and play it at once.
   const playDrill = (p, scope = null) => {
@@ -664,13 +707,14 @@ export default function BoardEditor({
   };
   const togglePlay = () => {
     setPlaying((on) => !on);
+    setShuffleRun(null);
     setTrainerPen(false);
     setDrawFrom(null);
     setPickedSquare(null);
     setPendingPromotion(null);
   };
   // The ticks in the list: each drill's last finish here (read again as one ends).
-  const done = useMemo(() => allDone(), [play.done, selectedPosId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = useMemo(() => allDone(), [play.done, selectedPosId, tickRev]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The board Trainer shows, and who may move on it: anyone while
   // recording (both sides are recorded), the student on their turn while
@@ -757,6 +801,7 @@ export default function BoardEditor({
     // being played, below, and set it up afresh).
     appliedPosId.current = p.id;
     setPlayScope(null);
+    setShuffleRun(null);
     if (isDrill(p)) openDrill(p);
     else loadFen(p.fen, marksOf(p));
     return true;
@@ -954,7 +999,8 @@ export default function BoardEditor({
     appliedPosId.current = positionId;
     // Asked to be played (the Practice page's Drills): played, through its folder.
     const ask = takePlay(positionId);
-    if (ask && isDrill(p)) { setPlaying(true); setPlayScope(ask.scope); }
+    if (ask?.shuffle) shuffleFolder(ask.scope ?? folderOf(p), p.ownerId ?? null);
+    else if (ask && isDrill(p)) { setPlaying(true); setPlayScope(ask.scope); }
   }, [positionId, allPositions, students]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onPositionChange?.(selectedPosId || null); }, [selectedPosId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1056,6 +1102,15 @@ export default function BoardEditor({
     const hasSubs = (node.subs ?? []).length > 0;
     return [
       drills > 0 && { label: `Play all ${drills} ${drills === 1 ? 'study' : 'studies'}`, icon: <PlayIcon size={16} />, onClick: () => playFolder(node.folder) },
+      drills > 1 && {
+        label: `Shuffle all ${drills} — names hidden`, icon: <ShuffleIcon size={16} />, hint: 'A test: a random order, straight into Preview', onClick: () => shuffleFolder(node.folder),
+      },
+      nodeItems(node).some((p) => done[p.id]) && {
+        label: 'Reset the ticks',
+        icon: <span aria-hidden="true">✓</span>,
+        hint: 'For a new class: the ✓ and mistakes taken off',
+        onClick: () => resetTicks(nodeItems(node).map((p) => p.id), `the studies in “${node.name}”`),
+      },
       { label: 'Rename…', icon: <PencilIcon size={16} />, onClick: () => renameFolderNamed(node.folder) },
       (isSub || !hasSubs) && tops.length > (isSub ? 0 : 1) && { label: 'Move…', icon: <FolderIcon size={16} />, onClick: () => moveFolderTo(node) },
       ...arrangeIn(node).map((x) => ({ label: x.label, icon: <span aria-hidden="true">≡</span>, onClick: x.open })),
@@ -1312,7 +1367,14 @@ export default function BoardEditor({
         {trainer && (playing ? (
           <DrillPlayPanel
             play={play}
-            name={savedDrillShown ? selectedPos.name : ''}
+            name={shuffling ? `Study ${runAt + 1} of ${shuffleRun.ids.length}` : savedDrillShown ? selectedPos.name : ''}
+            hideNames={shuffling}
+            finale={runDone ? {
+              text: `All ${shuffleRun.ids.length} done — ${runMistakes === 0 ? 'not one mistake!' : `${runMistakes} mistake${runMistakes === 1 ? '' : 's'} in all`}`,
+              actions: [
+                { label: 'Shuffle again', primary: true, onClick: () => shuffleFolder(shuffleRun.folder) },
+              ],
+            } : null}
             place={playPlace}
             side={side}
             startFen={baseSnapshot}
@@ -1596,7 +1658,7 @@ export default function BoardEditor({
         {savedPositions.length > 0 && (
           <div className="editor-row editor-saved-row">
             <span className="editor-label">{owner ? `${scopeStudent.name}'s lessons` : savedPositions.some(isDrill) ? 'Studies & positions' : 'Saved positions'}</span>
-            {selectedPos && <span className="lib-current" title={selectedPos.name}>{selectedPos.name}</span>}
+            {selectedPos && !shuffling && <span className="lib-current" title={selectedPos.name}>{selectedPos.name}</span>}
             {savedDirty && (
               <button
                 className="small primary"
@@ -1613,7 +1675,16 @@ export default function BoardEditor({
             {linkCopied && <span className="muted-note editor-copied" aria-live="polite">Link copied</span>}
           </div>
         )}
-        {savedPositions.length > 0 && (
+        {shuffling && (
+          <div className="lib-hidden" role="status">
+            <ShuffleIcon size={16} />
+            <span>
+              Shuffling <strong>{shuffleRun.folder || 'studies'}</strong> — the list is hidden, so a name can't give the line away.
+            </span>
+            <button type="button" className="small" onClick={togglePlay}>Stop</button>
+          </div>
+        )}
+        {savedPositions.length > 0 && !shuffling && (
           <PositionLibrary
             tree={tree}
             ownerKey={owner ?? 'me'}
@@ -1623,6 +1694,8 @@ export default function BoardEditor({
             onOpen={(p) => openPosition(p)}
             onPlay={(p) => playDrill(p)}
             onPlayFolder={playFolder}
+            onShuffleFolder={shuffleFolder}
+            onResetTicks={() => resetTicks(savedPositions.map((p) => p.id), 'every study here')}
             onRename={renameSaved}
             folderMenu={folderMenu}
           />

@@ -797,9 +797,9 @@ function AppInner() {
   // is yours).
   const openPositionRef = useRef(null);
   // `play`: played at once, through that folder (the Practice page's Drills).
-  openPositionRef.current = (id, play) => {
+  openPositionRef.current = (id, play, shuffle = false) => {
     if (!id) return;
-    if (play !== undefined) askPlay(id, play);
+    if (play !== undefined) askPlay(id, play, shuffle);
     go(() => {
       setEditorScope(null);
       setSub('editor');
@@ -809,7 +809,7 @@ function AppInner() {
     });
   };
   useEffect(() => {
-    const on = (e) => openPositionRef.current?.(e.detail?.positionId, e.detail?.play);
+    const on = (e) => openPositionRef.current?.(e.detail?.positionId, e.detail?.play, e.detail?.shuffle === true);
     window.addEventListener('repertoire-open-position', on);
     return () => window.removeEventListener('repertoire-open-position', on);
   }, []);

@@ -265,3 +265,28 @@ export function markDone(id, mistakes, store = defaultStore(), now = Date.now())
   for (let i = 0; i < ids.length - DONE_MAX; i += 1) delete all[ids[i]]; // the oldest first
   try { store.setItem(DONE_KEY, JSON.stringify(all)); } catch { /* storage full: no tick */ }
 }
+
+// The ticks taken off — `ids` (a folder's studies), or every one: a new
+// class starts with none.
+export function clearDone(ids = null, store = defaultStore()) {
+  if (!store) return;
+  const all = readAll(store);
+  if (ids) for (const id of ids) delete all[id];
+  const next = ids ? all : {};
+  try { store.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* nothing kept: nothing to clear */ }
+}
+
+// ---------- Shuffle ----------
+
+// The studies in a random order (Fisher–Yates; `random` for the tests): a
+// test of the whole folder, where the order gives nothing away. Two or more
+// never come back in the order given, unless that's all there is to choose.
+export function shuffled(list, random = Math.random) {
+  const out = [...(list ?? [])];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  if (out.length > 1 && out.every((x, i) => x === list[i])) out.push(out.shift());
+  return out;
+}

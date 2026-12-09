@@ -3867,7 +3867,12 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 .lib-row { display: flex; align-items: center; gap: 2px; border-radius: 8px; }
 .lib-row:hover { background: var(--card-hover); }
 .lib-row.on { background: var(--accent-dim); }
+/* --accent-dim is picked, in every skin, for white text to sit on (lib/skins.js):
+   the selected row's name, marks and buttons white, whatever the page's text colour. */
+.lib-row.on .lib-open, .lib-row.on .lib-eye, .lib-row.on .lib-done, .lib-row.on .lib-pos,
+.lib-row.on .lib-chev, .lib-row.on .more-btn { color: #fff; }
 .lib-row.on .lib-meta { color: rgba(255, 255, 255, 0.8); }
+.lib-row.on .lib-side { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
 .lib-open {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
   background: none; border: none; color: var(--text); text-align: left; padding: 7px 8px; font-size: 14px;
@@ -3894,6 +3899,22 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 .lib-eye svg, .lib-open svg { flex-shrink: 0; }
 .lib-eye:hover { color: var(--green); border-color: var(--border); }
 .lib-playall { color: var(--green); }
+.lib-shuffle { color: var(--accent); }
+.lib-reset { margin-left: auto; }
+/* Shuffling: the library out of sight, so a name can't give the line away. */
+.lib-hidden {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius);
+  color: var(--muted); font-size: 14px;
+}
+.lib-hidden svg { flex-shrink: 0; color: var(--accent); }
+.lib-hidden span { flex: 1; min-width: 0; }
+.lib-hidden strong { color: var(--text); }
+.drill-finale {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-top: 8px;
+  border-radius: var(--radius); background: var(--card); border: 1px solid var(--green);
+}
+.scope-shuffle { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
 .lib-row .more-btn { flex-shrink: 0; }
 .lib-loose { padding: 6px 8px 2px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
 .lib-current { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

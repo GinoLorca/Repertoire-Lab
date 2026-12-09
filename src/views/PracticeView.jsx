@@ -31,7 +31,7 @@ import { useBackGuard } from '../lib/backGuard';
 import {
   BookIcon, TagIcon, StarIcon, SoundOnIcon, SoundOffIcon, ClockIcon,
   SkipStartIcon, PrevIcon, NextIcon, BulbIcon, CheckIcon, AlertIcon,
-  PlayIcon, CapIcon, FolderIcon, MonitorIcon,
+  PlayIcon, CapIcon, FolderIcon, MonitorIcon, ShuffleIcon,
 } from '../components/Icons';
 import PlaylistPicker from '../components/PlaylistPicker';
 import GiveToStudent, { GiveToStudentButton } from '../components/GiveToStudent';
@@ -360,8 +360,8 @@ function DrillFolders({ state }) {
     .map((node) => ({ node, drills: nodeItems(node).filter(isDrill) }))
     .filter((x) => x.drills.length);
   if (!cards.length) return null;
-  const play = (node, drills) => window.dispatchEvent(new CustomEvent('repertoire-open-position', {
-    detail: { positionId: drills[0].id, play: node.folder || null },
+  const play = (node, drills, shuffle = false) => window.dispatchEvent(new CustomEvent('repertoire-open-position', {
+    detail: { positionId: drills[0].id, play: node.folder || null, shuffle },
   }));
   return (
     <>
@@ -384,6 +384,17 @@ function DrillFolders({ state }) {
                 {ticked > 0 && ` · ${ticked} done`}
               </div>
             </div>
+            {/* A test: every study here in a random order, the names hidden. */}
+            {drills.length > 1 && (
+              <button
+                type="button"
+                className="small scope-shuffle"
+                title="Shuffle — a random order, names hidden"
+                onClick={(e) => { e.stopPropagation(); play(node, drills, true); }}
+              >
+                <ShuffleIcon size={15} /> Shuffle
+              </button>
+            )}
             <span className="big-num">{drills.length}</span>
             <span className="scope-chevron" aria-hidden="true">›</span>
           </div>

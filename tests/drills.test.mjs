@@ -208,3 +208,35 @@ test('sync: a drill made into a plain position on one device stays plain', () =>
   const merged = mergeState(base, lib([plain]), base).savedPositions[0];
   assert.equal(merged.drill ?? null, null);
 });
+
+// ---------- Resetting the ticks; shuffling a folder ----------
+import { clearDone, shuffled } from '../src/lib/drills.js';
+
+test('the ticks reset: a folder’s, or all of them', () => {
+  const mem = new Map();
+  const store = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  markDone('a', 1, store, 1);
+  markDone('b', 0, store, 2);
+  markDone('c', 2, store, 3);
+  clearDone(['a', 'b'], store);
+  assert.equal(doneOf('a', store), null);
+  assert.equal(doneOf('b', store), null);
+  assert.deepEqual(doneOf('c', store), { at: 3, mistakes: 2 });
+  clearDone(null, store);
+  assert.equal(doneOf('c', store), null);
+  clearDone(null, null); // no storage: nothing happens
+});
+
+test('a shuffle: every study once, in another order', () => {
+  const list = ['a', 'b', 'c', 'd', 'e'];
+  for (let k = 0; k < 50; k += 1) {
+    const s = shuffled(list);
+    assert.deepEqual([...s].sort(), list, 'each once');
+    assert.notDeepEqual(s, list, 'never the order given');
+  }
+  // a random source that would leave the order as it is still moves it
+  assert.deepEqual(shuffled(['a', 'b', 'c'], () => 0.9999), ['b', 'c', 'a']);
+  assert.deepEqual(shuffled(['a']), ['a']);
+  assert.deepEqual(shuffled([]), []);
+  assert.deepEqual(list, ['a', 'b', 'c', 'd', 'e'], 'the list itself is untouched');
+});

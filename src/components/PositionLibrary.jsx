@@ -13,7 +13,7 @@ import { folderOf } from '../lib/savedPositions';
 import { nodeItems, topOf } from '../lib/folderTree';
 import MoreMenu from './MoreMenu';
 import {
-  EyeIcon, FolderIcon, PlayIcon, PencilIcon,
+  EyeIcon, FolderIcon, PlayIcon, PencilIcon, ShuffleIcon,
 } from './Icons';
 
 const OPEN_KEY = 'rl.editor.openFolders';
@@ -45,6 +45,7 @@ function summary(items, done) {
 
 export default function PositionLibrary({
   tree, ownerKey, selectedId, done, folderWord, onOpen, onPlay, onPlayFolder, folderMenu, onRename = null,
+  onShuffleFolder = null, onResetTicks = null,
 }) {
   const all = useMemo(() => tree.flatMap(nodeItems), [tree]);
   const drillCount = all.filter(isDrill).length;
@@ -117,6 +118,11 @@ export default function PositionLibrary({
           <span className="lib-name">{node.name}</span>
           <span className="lib-meta">{summary(items, done)}</span>
         </button>
+        {drills > 1 && onShuffleFolder && (
+          <button type="button" className="lib-eye lib-shuffle" title={`Shuffle all ${drills} in “${node.name}” — a test: a random order, names hidden`} aria-label={`Shuffle “${node.name}”`} onClick={() => onShuffleFolder(node.folder)}>
+            <ShuffleIcon size={15} />
+          </button>
+        )}
         {drills > 0 && (
           <button type="button" className="lib-eye lib-playall" title={`Play all ${plural(drills, 'study', 'studies')} in “${node.name}”`} aria-label={`Play all in “${node.name}”`} onClick={() => onPlayFolder(node.folder)}>
             <PlayIcon size={15} />
@@ -154,15 +160,22 @@ export default function PositionLibrary({
     );
   });
 
+  const ticked = all.some((p) => done[p.id]);
   return (
     <div className="lib">
-      {mixed && (
+      {(mixed || (ticked && onResetTicks)) && (
         <div className="lib-filter" role="group" aria-label="Show">
-          {[['all', 'All'], ['drills', 'Studies'], ['positions', 'Positions']].map(([k, label]) => (
+          {mixed && [['all', 'All'], ['drills', 'Studies'], ['positions', 'Positions']].map(([k, label]) => (
             <button key={k} type="button" className={`folder-chip${shownFilter === k ? ' on' : ''}`} aria-pressed={shownFilter === k} onClick={() => setFilter(k)}>
               {label}
             </button>
           ))}
+          {/* Each class starts fresh: the ✓ and mistakes taken off. */}
+          {ticked && onResetTicks && (
+            <button type="button" className="folder-chip lib-reset" title="Take the ✓ and mistakes off every study (on this device)" onClick={onResetTicks}>
+              Reset ticks
+            </button>
+          )}
         </div>
       )}
       <div className="lib-list">{groups}</div>

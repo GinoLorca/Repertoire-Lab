@@ -4,9 +4,10 @@
 // position (once), the way positionsTab's askFind waits for Positions.
 const asked = new Map();
 
-export function askPlay(positionId, scope = null) {
+// `shuffle`: the folder's studies in a random order, names hidden (a test).
+export function askPlay(positionId, scope = null, shuffle = false) {
   if (!positionId) return;
-  asked.set(positionId, { scope: typeof scope === 'string' ? scope : null });
+  asked.set(positionId, { scope: typeof scope === 'string' ? scope : null, shuffle: shuffle === true });
 }
 
 export function takePlay(positionId) {
