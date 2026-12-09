@@ -18,6 +18,7 @@ import MoveText from '../components/MoveText';
 import {
   PrevIcon, NextIcon, SkipStartIcon, SkipEndIcon, TargetIcon, PlayIcon, PencilIcon,
 } from '../components/Icons';
+import useMoveSound from '../components/useMoveSound';
 
 const SIDE_COLOR = { a: '#3b9cff', b: '#e8b339' };
 
@@ -272,6 +273,9 @@ export default function CompareView({ onAnalyze }) {
   const bKey = `${startFenOf(b?.variation)}|${(b?.variation.moves ?? []).join(' ')}`;
   const aStart = startFenOf(a?.variation);
   useEffect(() => { setPly(Math.min(split.at + 1, maxPly)); }, [aKey, bKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A step forward sounds the move — line A's, or B's past A's end: one
+  // sound for the two boards (another pair of lines: quiet).
+  useMoveSound(ply, (i) => a?.variation.moves[i] ?? b?.variation.moves[i], `${aKey}#${bKey}`);
 
   useEffect(() => {
     const onKey = (e) => {

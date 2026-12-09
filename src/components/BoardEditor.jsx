@@ -40,6 +40,7 @@ import {
   MonitorIcon, ShuffleIcon, TargetIcon, PencilIcon, LinkIcon, FolderIcon, RecycleIcon, SendIcon, CapIcon, EyeIcon, PlayIcon,
 } from './Icons';
 import { loadSession, saveSessionPart, takeBootResume } from '../lib/session';
+import useMoveSound from './useMoveSound';
 
 const PALETTE = ['K', 'Q', 'R', 'B', 'N', 'P'];
 
@@ -633,6 +634,13 @@ export default function BoardEditor({
     : []), [savedDrillShown, allPositions, owner, playScope, selectedPos, folderOrder]);
   const playAt = savedDrillShown ? playList.findIndex((p) => p.id === selectedPos.id) : -1;
   const nextUp = playAt >= 0 && playAt + 1 < playList.length ? playList[playAt + 1] : null;
+  // The piece's sound for every move: dragged in Squares, recorded or stepped
+  // through in the Move Trainer, played back (yours and the replies).
+  useMoveSound(
+    trainer ? (playing ? play.ply : shownPly) : recordedMoves.length,
+    (i) => (trainer ? line.played[i]?.san : recordedMoves[i]),
+    `${trainer ? (playing ? 'play' : 'rec') : 'set'}|${baseSnapshot}`,
+  );
   const playPlace = playAt >= 0 && playList.length > 1
     ? `${playScope ?? folderOf(selectedPos)} · ${playAt + 1} of ${playList.length}`
     : (savedDrillShown && folderOf(selectedPos)) || '';
@@ -827,7 +835,7 @@ export default function BoardEditor({
   // ---------- The ⋯ menu on the open position ----------
   const renameSaved = () => {
     if (!selectedPos) return;
-    const name = window.prompt('Rename this position', selectedPos.name);
+    const name = window.prompt(isDrill(selectedPos) ? 'Rename this study' : 'Rename this position', selectedPos.name);
     if (name && name.trim()) dispatch({ type: 'renamePosition', id: selectedPos.id, name });
   };
   const fileInto = (folder) => {
@@ -1018,11 +1026,11 @@ export default function BoardEditor({
     }
     if (own.length >= 2) {
       sheets.push({
-        label: own.every(isDrill) ? 'Arrange drills…' : 'Arrange positions…',
+        label: own.every(isDrill) ? 'Arrange studies…' : 'Arrange positions…',
         open: () => setArranging({
           title: `“${node.name}”`,
-          noun: own.every(isDrill) ? 'drill' : 'position',
-          items: own.map((x) => ({ id: x.id, name: x.name, sub: isDrill(x) ? 'drill' : 'position' })),
+          noun: own.every(isDrill) ? 'study' : 'position',
+          items: own.map((x) => ({ id: x.id, name: x.name, sub: isDrill(x) ? 'study' : 'position' })),
           onDone: (ids) => dispatch({ type: 'arrangePositions', ids }),
         }),
       });
@@ -1047,7 +1055,7 @@ export default function BoardEditor({
     const isSub = Boolean(subOf(node.folder));
     const hasSubs = (node.subs ?? []).length > 0;
     return [
-      drills > 0 && { label: `Play all ${drills} drill${drills === 1 ? '' : 's'}`, icon: <PlayIcon size={16} />, onClick: () => playFolder(node.folder) },
+      drills > 0 && { label: `Play all ${drills} ${drills === 1 ? 'study' : 'studies'}`, icon: <PlayIcon size={16} />, onClick: () => playFolder(node.folder) },
       { label: 'Rename…', icon: <PencilIcon size={16} />, onClick: () => renameFolderNamed(node.folder) },
       (isSub || !hasSubs) && tops.length > (isSub ? 0 : 1) && { label: 'Move…', icon: <FolderIcon size={16} />, onClick: () => moveFolderTo(node) },
       ...arrangeIn(node).map((x) => ({ label: x.label, icon: <span aria-hidden="true">≡</span>, onClick: x.open })),
@@ -1150,11 +1158,11 @@ export default function BoardEditor({
             type="button"
             className={`editor-mode${trainer ? ' active' : ''}`}
             aria-pressed={trainer}
-            title="Trainer: record a line, with comments and hints, for students to play back from memory"
+            title="Move Trainer: record a line, with comments and hints — a study for students to play back from memory"
             onClick={() => changeMode('trainer')}
           >
             <CapIcon size={18} />
-            <span>Trainer</span>
+            <span>Move Trainer</span>
           </button>
           {trainer && (
             <button
@@ -1312,9 +1320,13 @@ export default function BoardEditor({
             onNext={nextUp ? playNext : null}
             onExit={togglePlay}
             exitLabel={selectedPos?.received ? 'See the moves' : 'Back to recording'}
+            onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
           />
         ) : (
           <DrillRecordPanel
+            studyName={savedDrillShown || (selectedPos && isDrill(selectedPos)) ? selectedPos.name : ''}
+            onRename={selectedPos ? renameSaved : null}
+            onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
             startFen={baseSnapshot}
             line={line}
             ply={shownPly}
@@ -1435,7 +1447,7 @@ export default function BoardEditor({
         {/* (Not while a drill is played: that's the student's screen.) */}
         {!(trainer && playing) && (
         <div className="editor-row">
-          <button className="small" onClick={openSave}>{asDrill ? 'Save drill…' : 'Save position…'}</button>
+          <button className="small" onClick={openSave}>{asDrill ? 'Save study…' : 'Save position…'}</button>
           {recordedMoves.length > 0 && !trainer && (
             <span className="muted-note" title="Dragged as legal moves since the last setup action — these go to Analysis as a real, steppable line">
               {recordedMoves.length} move{recordedMoves.length === 1 ? '' : 's'} recorded
@@ -1583,7 +1595,7 @@ export default function BoardEditor({
         )}
         {savedPositions.length > 0 && (
           <div className="editor-row editor-saved-row">
-            <span className="editor-label">{owner ? `${scopeStudent.name}'s lessons` : 'Saved positions'}</span>
+            <span className="editor-label">{owner ? `${scopeStudent.name}'s lessons` : savedPositions.some(isDrill) ? 'Studies & positions' : 'Saved positions'}</span>
             {selectedPos && <span className="lib-current" title={selectedPos.name}>{selectedPos.name}</span>}
             {savedDirty && (
               <button
@@ -1611,6 +1623,7 @@ export default function BoardEditor({
             onOpen={(p) => openPosition(p)}
             onPlay={(p) => playDrill(p)}
             onPlayFolder={playFolder}
+            onRename={renameSaved}
             folderMenu={folderMenu}
           />
         )}

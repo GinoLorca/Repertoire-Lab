@@ -273,7 +273,7 @@ test('a drill travels in a lesson with its line, and a lesson of drills is versi
   const [doc] = lessonDocs({ to: wavy, from: coach, lesson: 'Italian', positions: [drillFor('dr1'), copyFor('cp1')] });
   assert.equal(doc.v, 2, 'an app from before drills waits for its update');
   assert.ok(isLesson(doc), 'this app takes it');
-  assert.match(doc.summary, /1 drill and 1 position/);
+  assert.match(doc.summary, /1 study and 1 position/);
   const [d, p] = lessonPositions(doc);
   assert.deepEqual(d.drill.moves, ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5']);
   assert.equal(d.drill.notes[0].c, 'Get your pieces out.');

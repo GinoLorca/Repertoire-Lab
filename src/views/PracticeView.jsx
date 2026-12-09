@@ -365,7 +365,7 @@ function DrillFolders({ state }) {
   }));
   return (
     <>
-      <div className="scope-heading">Drills</div>
+      <div className="scope-heading">Studies</div>
       {cards.map(({ node, drills }) => {
         const ticked = drills.filter((p) => done[p.id]).length;
         const subs = node.subs.filter((x) => x.items.some(isDrill)).length;
@@ -377,9 +377,9 @@ function DrillFolders({ state }) {
             onClick={() => play(node, drills)}
           >
             <div className="scope-info">
-              <h3><CapIcon size={15} /> {node.folder || 'Drills not in a folder'}</h3>
+              <h3><CapIcon size={15} /> {node.folder || 'Studies not in a folder'}</h3>
               <div className="sub">
-                {drills.length} drill{drills.length === 1 ? '' : 's'}
+                {drills.length} {drills.length === 1 ? 'study' : 'studies'}
                 {subs > 0 && ` in ${subs + (node.items.some(isDrill) ? 1 : 0)} parts`}
                 {ticked > 0 && ` · ${ticked} done`}
               </div>

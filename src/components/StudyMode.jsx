@@ -15,6 +15,7 @@ import {
   fenAfter, lastMoveAfter, marksAt, noteParts, resolveNote, studySegments,
 } from '../lib/studyText';
 import { START_FEN, newGameAt, isStandardStart } from '../lib/startPos';
+import useMoveSound from './useMoveSound';
 
 // Study mode: a line read the way a course teaches it — the Chessable "read"
 // view. The big board is the teaching board: it shows the position at the
@@ -73,6 +74,8 @@ export function useStudy({
   }, [segments, moves, startFen]);
 
   const shownMoves = side ? [...side.base, ...side.path.slice(0, side.at)] : moves.slice(0, ply);
+  // A step forward sounds its move (into a side line, or another line: quiet).
+  useMoveSound(active ? shownMoves.length : null, (i) => shownMoves[i], `${lineKey}|${side ? `side ${side.refId ?? ''} ${side.base.length}` : 'main'}`);
   const fen = useMemo(() => fenAfter(shownMoves, startFen) ?? newGameAt(startFen).fen(), [shownMoves.join(' '), startFen]); // eslint-disable-line react-hooks/exhaustive-deps
   const lastMove = useMemo(() => lastMoveAfter(shownMoves, startFen), [shownMoves.join(' '), startFen]); // eslint-disable-line react-hooks/exhaustive-deps
   const marks = side ? { arrows: [], squares: {} } : marksAt(comments, ply);

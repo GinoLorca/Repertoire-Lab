@@ -12,7 +12,9 @@ import { isDrill } from '../lib/drills';
 import { folderOf } from '../lib/savedPositions';
 import { nodeItems, topOf } from '../lib/folderTree';
 import MoreMenu from './MoreMenu';
-import { EyeIcon, FolderIcon, PlayIcon } from './Icons';
+import {
+  EyeIcon, FolderIcon, PlayIcon, PencilIcon,
+} from './Icons';
 
 const OPEN_KEY = 'rl.editor.openFolders';
 const FILTER_KEY = 'rl.editor.libraryFilter';
@@ -29,20 +31,20 @@ export function studentMoveTotal(p) {
   const whites = whiteFirst ? Math.ceil(n / 2) : Math.floor(n / 2);
   return p?.drill?.side === 'black' ? n - whites : whites;
 }
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 function summary(items, done) {
   const drills = items.filter(isDrill);
   const rest = items.length - drills.length;
   const ticked = drills.filter((p) => done[p.id]).length;
   const parts = [];
-  if (drills.length) parts.push(plural(drills.length, 'drill') + (ticked ? ` · ${ticked} done` : ''));
+  if (drills.length) parts.push(plural(drills.length, 'study', 'studies') + (ticked ? ` · ${ticked} done` : ''));
   if (rest) parts.push(plural(rest, 'position'));
   return parts.join(' · ');
 }
 
 export default function PositionLibrary({
-  tree, ownerKey, selectedId, done, folderWord, onOpen, onPlay, onPlayFolder, folderMenu,
+  tree, ownerKey, selectedId, done, folderWord, onOpen, onPlay, onPlayFolder, folderMenu, onRename = null,
 }) {
   const all = useMemo(() => tree.flatMap(nodeItems), [tree]);
   const drillCount = all.filter(isDrill).length;
@@ -74,7 +76,7 @@ export default function PositionLibrary({
           type="button"
           className="lib-open"
           aria-current={p.id === selectedId ? 'true' : undefined}
-          title={drill ? `Open “${p.name}” in Trainer` : `Set up “${p.name}”`}
+          title={drill ? `Open “${p.name}” in the Move Trainer` : `Set up “${p.name}”`}
           onClick={() => onOpen(p)}
         >
           {drill
@@ -88,6 +90,12 @@ export default function PositionLibrary({
             </span>
           )}
         </button>
+        {/* The open one: rename it here. */}
+        {p.id === selectedId && onRename && (
+          <button type="button" className="lib-eye lib-rename" title={`Rename “${p.name}”`} aria-label={`Rename “${p.name}”`} onClick={onRename}>
+            <PencilIcon size={15} />
+          </button>
+        )}
         {drill && (
           <button type="button" className="lib-eye" title={`Play “${p.name}”`} aria-label={`Play “${p.name}”`} onClick={() => onPlay(p)}>
             <EyeIcon size={16} />
@@ -110,7 +118,7 @@ export default function PositionLibrary({
           <span className="lib-meta">{summary(items, done)}</span>
         </button>
         {drills > 0 && (
-          <button type="button" className="lib-eye lib-playall" title={`Play all ${plural(drills, 'drill')} in “${node.name}”`} aria-label={`Play all in “${node.name}”`} onClick={() => onPlayFolder(node.folder)}>
+          <button type="button" className="lib-eye lib-playall" title={`Play all ${plural(drills, 'study', 'studies')} in “${node.name}”`} aria-label={`Play all in “${node.name}”`} onClick={() => onPlayFolder(node.folder)}>
             <PlayIcon size={15} />
           </button>
         )}
@@ -150,7 +158,7 @@ export default function PositionLibrary({
     <div className="lib">
       {mixed && (
         <div className="lib-filter" role="group" aria-label="Show">
-          {[['all', 'All'], ['drills', 'Drills'], ['positions', 'Positions']].map(([k, label]) => (
+          {[['all', 'All'], ['drills', 'Studies'], ['positions', 'Positions']].map(([k, label]) => (
             <button key={k} type="button" className={`folder-chip${shownFilter === k ? ' on' : ''}`} aria-pressed={shownFilter === k} onClick={() => setFilter(k)}>
               {label}
             </button>

@@ -18,6 +18,7 @@ import ArrowProfileLabel from './ArrowProfileLabel';
 import {
   TagIcon, ShareIcon, StarIcon, CommentIcon, SkipStartIcon, SkipEndIcon, PrevIcon, NextIcon, CloseIcon,
 } from './Icons';
+import useMoveSound from './useMoveSound';
 
 function moveLabel(moves, ply, startFen) {
   if (ply <= 0) return null;
@@ -44,6 +45,8 @@ export default function VariationViewer({
   const fens = useMemo(() => lineFens(variation.moves, startFen), [variation.moves, startFen]);
   // Open at the start so you can play the line through, not at the finish.
   const [ply, setPly] = useState(0);
+  // A step forward through the line sounds its move (another line: quiet).
+  useMoveSound(ply, (i) => variation.moves[i], variation.id);
   const [draft, setDraft] = useState('');
   const touchRef = useRef(null);
   useBackGuard(true, onClose);

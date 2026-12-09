@@ -3849,6 +3849,12 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 .drill-field textarea { resize: vertical; min-height: 52px; }
 .drill-draw .pen { width: 24px; height: 24px; }
 .drill-eye { display: inline-flex; align-items: center; gap: 6px; }
+/* The study open in the Move Trainer: its name, and Rename. */
+.drill-study-head { display: flex; align-items: center; gap: 8px; }
+.drill-study-name { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drill-study-head .small, .drill-nav .small { display: inline-flex; align-items: center; gap: 4px; }
+/* "Move Trainer" is two words: two short lines in the square button. */
+.editor-mode span { text-align: center; line-height: 1.1; }
 /* The library of saved positions and drills (components/PositionLibrary): folders, sub-folders, rows. */
 .lib { display: flex; flex-direction: column; gap: 8px; }
 .lib-filter { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -5322,7 +5328,8 @@ input[type="date"] {
      the full width of the screen for itself. */
   .board-editor-stage { flex-direction: column; align-items: stretch; gap: 8px; }
   .editor-modes { flex-direction: row; width: auto; align-items: center; }
-  .editor-mode { width: 60px; height: 44px; flex-direction: row; gap: 5px; font-size: 11.5px; }
+  .editor-mode { width: auto; min-width: 60px; padding: 0 8px; height: 44px; flex-direction: row; gap: 5px; font-size: 11.5px; }
+  .editor-modes { flex-wrap: wrap; }
   .editor-pens { flex-direction: row; padding: 0 4px; }
   .practice-layout { gap: 12px; justify-content: center; }
   /* Centred, never hugging the left edge with the slack all on the right. */

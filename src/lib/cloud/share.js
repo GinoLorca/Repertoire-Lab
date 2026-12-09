@@ -250,7 +250,7 @@ export const isLesson = (d) => isAnyLesson(d) && LESSON_VERSIONS.includes(d.v);
 // as it is — the only thing that app can tell its student.
 export function describeLesson(lesson, count, drills = 0) {
   const what = drills
-    ? `${drills} drill${drills === 1 ? '' : 's'}${count > drills ? ` and ${count - drills} position${count - drills === 1 ? '' : 's'}` : ''}`
+    ? `${drills} ${drills === 1 ? 'study' : 'studies'}${count > drills ? ` and ${count - drills} position${count - drills === 1 ? '' : 's'}` : ''}`
     : `${count} position${count === 1 ? '' : 's'}`;
   return `A lesson, “${lessonName(lesson)}” · ${what} — not in your Board Editor? Reload Repertoire Lab to update.`;
 }

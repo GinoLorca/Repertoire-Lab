@@ -205,6 +205,7 @@ export function DrillMoves({
 // ---------- Recording ----------
 
 export function DrillRecordPanel({
+  studyName = '', onRename = null, onFlip = null,
   startFen, line, ply, onPly, notes, onNote, side, onSide, canUndo, onUndo, onCut,
   pen, onPen, penColor, onPenColor, onClearMarks, onPlay, playable,
 }) {
@@ -229,6 +230,17 @@ export function DrillRecordPanel({
 
   return (
     <div className="drill-panel">
+      {/* The study open: its name, and a way to change it. */}
+      {studyName && (
+        <div className="drill-study-head">
+          <span className="drill-study-name" title={studyName}>{studyName}</span>
+          {onRename && (
+            <button type="button" className="small ghost" title="Rename this study" onClick={onRename}>
+              <PencilIcon size={13} /> Rename
+            </button>
+          )}
+        </div>
+      )}
       <div className="editor-row drill-side" role="group" aria-label="The side the student plays">
         <span className="editor-label">Student plays</span>
         {['white', 'black'].map((c) => (
@@ -268,6 +280,7 @@ export function DrillRecordPanel({
         <button type="button" className="small ghost" title="Back a move (←)" aria-label="Back a move" disabled={ply === 0} onClick={() => onPly(ply - 1)}><PrevIcon size={15} /></button>
         <button type="button" className="small ghost" title="Forward a move (→)" aria-label="Forward a move" disabled={ply >= end} onClick={() => onPly(ply + 1)}><NextIcon size={15} /></button>
         <button type="button" className="small ghost" title="To the end (End)" aria-label="To the end" disabled={ply >= end} onClick={() => onPly(end)}><SkipEndIcon size={15} /></button>
+        {onFlip && <button type="button" className="small ghost" title="Flip the board" aria-label="Flip the board" onClick={onFlip}>⇅ Flip</button>}
         <span style={{ flex: 1 }} />
         {ply < end && (
           <button type="button" className="small ghost" title="Take off every move after this one" onClick={onCut}>
@@ -330,7 +343,7 @@ export function DrillRecordPanel({
 // ---------- Playing it back: what the student reads ----------
 
 export function DrillPlayPanel({
-  play, name, place = '', side, startFen, nextName, onNext, onExit, exitLabel = 'Back to recording',
+  play, name, place = '', side, startFen, nextName, onNext, onExit, exitLabel = 'Back to recording', onFlip = null,
 }) {
   let status;
   if (!play.playable) status = 'Nothing to play yet.';
@@ -378,17 +391,18 @@ export function DrillPlayPanel({
             <button type="button" className="small primary" onClick={play.restart}>Again</button>
             {onNext && (
               <button type="button" className="small primary" title={nextName ? `Next in this folder: ${nextName}` : undefined} onClick={onNext}>
-                Next drill{nextName ? `: ${nextName}` : ''}
+                Next study{nextName ? `: ${nextName}` : ''}
               </button>
             )}
           </>
         )}
         {!play.done && play.ply > 0 && <button type="button" className="small ghost" onClick={play.restart}>Start over</button>}
+        {onFlip && <button type="button" className="small ghost" title="Flip the board" aria-label="Flip the board" onClick={onFlip}>⇅ Flip</button>}
         <span style={{ flex: 1 }} />
         {onExit && <button type="button" className="small ghost" onClick={onExit}>{exitLabel}</button>}
       </div>
       {startFen && play.done && play.total === 0 && (
-        <p className="muted-note">The student has no move to play in this line — check “Student plays”.</p>
+        <p className="muted-note">The student has no move to play in this study — check “Student plays”.</p>
       )}
     </div>
   );

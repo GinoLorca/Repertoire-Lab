@@ -31,6 +31,7 @@ import {
 } from '../lib/moveTree';
 import { START } from '../lib/marks';
 import { momentMarks, defaultTitle } from '../lib/moments';
+import useMoveSound from './useMoveSound';
 
 // A coach's review of a game, read the way a course is read (the study
 // "read" view) — with the evaluation bar beside the board and the move box
@@ -211,6 +212,14 @@ export default function ReviewReader({
 
   const node = model.info[head] ?? model.info.root;
   const sideMoves = side ? [...side.base, ...side.path.slice(0, side.at)] : null;
+  // A step forward sounds its move (into a line from a note: quiet).
+  const shownSans = (() => {
+    if (sideMoves) return sideMoves;
+    const out = [];
+    for (let id = head; id && id !== 'root' && model.info[id]; id = model.info[id].parentId) out.unshift(model.info[id].san);
+    return out;
+  })();
+  useMoveSound(shownSans.length, (i) => shownSans[i], side ? `side ${side.refId ?? ''} ${side.base.length}` : 'main');
   const fen = side ? (fenAfter(sideMoves, model.startFen) ?? node.fen) : node.fen;
   const lastMove = side ? lastMoveAfter(sideMoves, model.startFen) : node.lastMove;
   const marks = side ? { arrows: [], squares: {} } : marksAtNode(model, head);

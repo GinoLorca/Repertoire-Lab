@@ -16,6 +16,7 @@ import {
   PrevIcon, SkipStartIcon, StarIcon, CheckIcon, ClockIcon, PlayIcon, MonitorIcon,
 } from './Icons';
 import { isDue, isPracticed } from '../lib/srs';
+import useMoveSound from './useMoveSound';
 
 // Walks the chapter as one tree instead of a list of lines: play a move, see
 // which of your variations still run through it, and watch them peel off at
@@ -37,6 +38,8 @@ export default function TreeBrowser({
 
   const node = path.length ? path[path.length - 1] : tree;
   const sans = path.map((n) => n.san);
+  // A move played on it, or a step forward, sounds (another set-up: quiet).
+  useMoveSound(sans.length, (i) => sans[i], groupKey);
   const fen = useMemo(() => lineFens(sans, startFen).slice(-1)[0], [sans.join(' '), startFen]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(
     () => Object.fromEntries(chapter.variations.map((v) => [v.id, v])),

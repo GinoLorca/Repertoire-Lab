@@ -36,7 +36,7 @@ const markSeen = (ids) => {
   } catch { /* private browsing, storage full — not worth failing over */ }
 };
 
-const plural = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+const plural = (n, noun, many = `${noun}s`) => `${n} ${n === 1 ? noun : many}`;
 
 // What a lesson says in the bell. Its own summary is written for an app from
 // before lessons ("…reload to update"), which this one isn't. Until it's
@@ -51,7 +51,7 @@ const lessonLine = (d, savedPositions, taken) => {
   const parts = [];
   if (add.length) {
     parts.push(update.length
-      ? `${plural(add.length, add.every((p) => p.drill) ? 'new drill' : 'new position')} for your Board Editor`
+      ? `${add.every((p) => p.drill) ? plural(add.length, 'new study', 'new studies') : plural(add.length, 'new position')} for your Board Editor`
       : `${lessonWhat(add)} for your Board Editor`);
   }
   if (update.length) {
@@ -64,13 +64,14 @@ const lessonLine = (d, savedPositions, taken) => {
   return [name, ...parts].join(' · ');
 };
 
-// "2 drills", "2 drills and 1 position", "3 positions": what a lesson holds.
-// A drill is a position with a line recorded on it, to play from memory.
+// "2 studies", "2 studies and 1 position", "3 positions": what a lesson holds.
+// A study is a position with a line recorded on it (the Move Trainer's), to
+// play from memory.
 const lessonWhat = (list) => {
   const drills = list.filter((p) => p.drill).length;
   const rest = list.length - drills;
   if (!drills) return plural(rest, 'position');
-  return rest ? `${plural(drills, 'drill')} and ${plural(rest, 'position')}` : plural(drills, 'drill');
+  return rest ? `${plural(drills, 'study', 'studies')} and ${plural(rest, 'position')}` : plural(drills, 'study', 'studies');
 };
 
 // The first drill of a lesson that's here to play, if it has one.
