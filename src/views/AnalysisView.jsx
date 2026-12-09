@@ -2577,7 +2577,13 @@ export default function AnalysisView({
   ) : null);
 
   // The board, its pen and the reminder under it.
-  const boardPanel = () => (
+  // `withControls`: the step buttons right under the board (the board's
+  // column, and full screen in one column) — before the Draw bar, the
+  // drawing hint and a game's Notes, which on a phone pushed them off the
+  // bottom of the screen: stepping through a game meant scrolling for every
+  // move. (Wide full screen keeps them beside the board; a Studio workspace
+  // has them as a card of their own.)
+  const boardPanel = ({ withControls = false } = {}) => (
     <>
     {splitMoment ? (
       <MomentBoards
@@ -2702,6 +2708,7 @@ export default function AnalysisView({
     </div>
     </div>
     )}
+    {withControls && controlsPanel()}
     {/* One column (an iPad held upright, a phone) or Studio's dock: the
         Capture Calculator right under the board, so the balance and the
         board are seen together. */}
@@ -3025,7 +3032,7 @@ export default function AnalysisView({
     const now = calc ? calcAt : ply;
     const end = calc ? (calcData?.moves.length ?? 0) : moves.length;
     return (
-      <div className="viewer-controls">
+      <div className="viewer-controls analysis-steps">
         <button title="Start" onClick={() => stepTo(0)}><SkipStartIcon size={16} /></button>
         <button onClick={() => stepTo(Math.max(0, now - 1))}>◀</button>
         <button onClick={() => stepTo(calc ? now + 1 : Math.min(end, now + 1))}>▶</button>
@@ -3887,8 +3894,7 @@ export default function AnalysisView({
         onPointerCancel={() => setDrawFrom(null)}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {boardPanel()}
-        {!fullWide && controlsPanel()}
+        {boardPanel({ withControls: !fullWide })}
       </div>
       <div className="analysis-full-side">
         {!calcInBoard && calcPanel()}
@@ -3924,9 +3930,8 @@ export default function AnalysisView({
       onPointerCancel={() => setDrawFrom(null)}
       onContextMenu={(e) => e.preventDefault()}
     >
-        {boardPanel()}
+        {boardPanel({ withControls: true })}
         {notesPanel()}
-        {controlsPanel()}
         {positionPanel()}
         {labOffered ? labPanel() : saveLinePanel()}
       </div>
