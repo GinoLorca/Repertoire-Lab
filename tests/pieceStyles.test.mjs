@@ -34,12 +34,12 @@ test('each theme’s own set, as Chess Arcade’s (Game Boy: Minimal Chess ONE)'
   assert.equal(themePieceStyle('toString', {}), 'default');
 });
 
-test('the sets offered: Chess Arcade’s nine, its names and descriptions, in its order', () => {
-  // (Neon Palms is ported but held with Grand Theft until its catch-up: tests/heldThemes.test.mjs)
-  assert.deepEqual(PIECE_STYLE_ORDER, ['default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal', 'stainedGlass']);
+test('the sets offered: Chess Arcade’s ten, its names and descriptions, in its order', () => {
+  assert.deepEqual(PIECE_STYLE_ORDER, ['default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal', 'stainedGlass', 'neonPalms']);
   assert.deepEqual(PIECE_STYLE_ORDER.map((k) => PIECE_STYLE_LABELS[k]), [
     'Default Chess Set', 'Wavy Coach Chess Set', 'Rim Light Chess Set', 'Royal Minimal Chess Set', 'Court Cards Chess Set',
     'Card Crown Chess Set', 'Minimal Chess ONE', 'Minimal Chess TWO', 'Bauhaus Original', 'Stained Glass Chess Set',
+    'Neon Palms Chess Set',
   ]);
   for (const k of PIECE_STYLE_ORDER) assert.ok(typeof PIECE_STYLE_HINTS[k] === 'string' && PIECE_STYLE_HINTS[k].length > 10, k);
   assert.deepEqual([...RL_PIECE_STYLES].filter((k) => !HELD_PIECE_STYLES.includes(k)).sort(), [...PIECE_STYLE_ORDER].sort());

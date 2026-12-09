@@ -264,6 +264,19 @@ export const SKIN_SOUNDS = {
     sessionStart: '/sounds/themes/glass/matchStart.mp3',
     complete: '/sounds/themes/glass/win.mp3',
   },
+  // Grand Theft: the user's own recordings (2026-12-07), the same files as Chess Arcade 6eb02dc's: move, capture (the
+  // engine blower), castle, check, promotion, the match's start for a session, and one sound for checkmate that is a
+  // won game's too (Chess Arcade's win), so it marks a finished line here. Check plays alone on a checking move.
+  neon: {
+    move: '/sounds/themes/neon/move.mp3',
+    capture: '/sounds/themes/neon/capture.mp3',
+    castle: '/sounds/themes/neon/castle.mp3',
+    check: '/sounds/themes/neon/check.mp3',
+    checkmate: '/sounds/themes/neon/checkmate.mp3',
+    promote: '/sounds/themes/neon/promote.mp3',
+    sessionStart: '/sounds/themes/neon/matchStart.mp3',
+    complete: '/sounds/themes/neon/checkmate.mp3',
+  },
   // Court Cards: move, capture, castle, check and checkmate are the user's own
   // playing-card recordings (2026-11-15), the same files as Chess Arcade's,
   // levelled to the sounds they replaced. Synthesized for the theme: a card
@@ -282,7 +295,7 @@ export const SKIN_SOUNDS = {
 };
 
 let soundSkin = null;
-const CHECK_ALONE_SKINS = new Set(['cards', 'glass']);
+const CHECK_ALONE_SKINS = new Set(['cards', 'glass', 'neon']);
 
 // Called wherever the theme is applied, so the board starts sounding like the
 // theme it's wearing.

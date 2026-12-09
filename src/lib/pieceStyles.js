@@ -30,10 +30,10 @@ export const RL_PIECE_STYLES = [
   'default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal',
   'stainedGlass', 'neonPalms',
 ];
-// HELD with its theme until the Grand Theft catch-up (user, 2026-12-07; lib/skins.js `held`): a set ported here but
+// HELD with its theme (lib/skins.js `held`): a set ported here but
 // never offered or drawn. The Piece style row leaves it out, and a saved pick of it, from anywhere, quietly draws the
-// theme's own set (isPieceStyle). The catch-up deletes 'neonPalms' here and `held: true` on the theme.
-export const HELD_PIECE_STYLES = ['neonPalms'];
+// theme's own set (isPieceStyle). Empty since Grand Theft's catch-up (2026-12-09); the mechanism stays for the next.
+export const HELD_PIECE_STYLES = [];
 // …in Chess Arcade's order, as its Settings row offers them.
 export const PIECE_STYLE_ORDER = CA_ORDER.filter((k) => RL_PIECE_STYLES.includes(k) && !HELD_PIECE_STYLES.includes(k));
 // The three piece colors a theme can give every set (Chess Arcade's names).

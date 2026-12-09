@@ -333,6 +333,21 @@ function AppInner() {
     return () => { live = false; };
   }, [glassOn, glassHold, glassWxHold, themeSettings?.sgWeather, view, sub]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Grand Theft's backdrop (lib/neonSky.js, Chess Arcade's): the morning, twilight or night picture and the sky that
+  // lives over it. Loaded only once the theme is picked, so no other theme carries it; it runs on every screen (as in
+  // Chess Arcade), held still with reduced motion. Light is the morning, Twilight the twilight, Dark the night; Auto and
+  // System follow the real clock.
+  const neonOn = themeSettings?.skin === 'neon';
+  const neonTwilight = themeSettings?.theme === 'light' && themeSettings?.nnTwilight === true;
+  useEffect(() => {
+    if (!neonOn && !document.getElementById('nn-sky')) return undefined;
+    let live = true;
+    import('./lib/neonSky.js')
+      .then((m) => { if (live) m.neonSky({ on: neonOn, theme: themeSettings?.theme, twilight: neonTwilight }); })
+      .catch(() => { /* offline before it was ever loaded: the theme in its colors, without its pictures */ });
+    return () => { live = false; };
+  }, [neonOn, neonTwilight, themeSettings?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     applyBackground(themeSettings);
     // `skin` is in here because the picture is per theme: changing theme

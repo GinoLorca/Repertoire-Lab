@@ -500,28 +500,26 @@ export const SKINS = {
   // colors for the coordinates, the promotion picker and the review. Its night accent is a light pink (Chess
   // Arcade's --brass-text: #d1166f is 3.47:1 as text on the panel), so its fills take the dark-text fix
   // (styles.css, the @neon block), and #d1166f carries white text as --accent-dim. By day the accent is Chess
-  // Arcade's text pink too (its --brass-text, #b0115d; the pink buttons keep its #c8166c, styles.css), and the muted
-  // ink, green, red and amber sit a shade deeper than Chess Arcade's: this app sets more of its text on the page
-  // itself, and on hovered cards (4.5:1 or more on panel, card and card-hover, and on the day haze). Captures are marked by four corners, as in Chess Arcade; its
+  // Arcade's text pink too (its --brass-text, #7d0a42 since its cards turned to glass over the photographs; the pink
+  // buttons keep #c8166c, styles.css), and the muted ink, green, red and amber are Chess Arcade's glass-card inks (4.5:1
+  // or more over the pictures' darkest 5% through the cream glass). Captures are marked by four corners, as in Chess Arcade; its
   // marks don't change with the side.
   //
-  // HELD until the Grand Theft catch-up (user, 2026-12-07: "the Grand Theft theme is going to be ongoing, but we
-  // can ship automatically the stained glass"). `held: true` is the one switch: the theme ships here dormant and
-  // nobody can pick it or meet it (see HELD below). The catch-up brings this port up to Chess Arcade's latest,
-  // then deletes this line and 'neonPalms' from pieceStyles.js HELD_PIECE_STYLES.
+  // Caught up with Chess Arcade 6eb02dc and offered since 2026-12-09 (the user: "port the Grand Theft theme to
+  // Repertoire Lab and ship it"): the user's photographs of the bayfront with the sky living over them, glass cards
+  // and a glass board, its own sounds and Twilight (lib/neonSky.js, styles.css @neon).
   neon: {
     id: 'neon',
-    held: true,
     name: 'Grand Theft',
-    blurb: 'An 80s Florida bayfront: the golden hour over the skyline by day, the city lit in pink and teal neon after dark. A teal and cream board with palms printed on the squares.',
+    blurb: 'An 80s Florida bayfront: the boulevard in the morning (Light), the sun going down over the bay (Twilight), the city lit in pink and teal neon after dark (Dark); following the clock or this device, it keeps the real time. A teal and cream board with palms printed on the squares.',
     boardArt: true,
     lastMoveTo: true,
     marks: { corners: true },
     light: {
       '--bg': '#e9b3ad', '--panel': '#fff6ef', '--card': '#fbe6de', '--card-hover': '#f4d9cf',
-      '--border': '#eec3c2', '--text': '#24132e', '--muted': '#5e4565',
-      '--accent': '#b0115d', '--accent-dim': '#8f0d4b',
-      '--green': '#186c4b', '--red': '#b8243f', '--amber': '#9a4a17', '--track': '#eec3c2',
+      '--border': '#eec3c2', '--text': '#24132e', '--muted': '#432f4a',
+      '--accent': '#7d0a42', '--accent-dim': '#6b0838',
+      '--green': '#0b4a30', '--red': '#7c1629', '--amber': '#8a4214', '--track': '#eec3c2',
       boardLight: '#f7e3c6', boardDark: '#167b80',
       pieceLight: '#fff4e2', pieceDark: '#1a1222',
     },

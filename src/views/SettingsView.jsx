@@ -331,6 +331,7 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
   const s = state.settings;
   const set = (settings) => dispatch({ type: 'setSettings', settings });
   const active = resolveTheme(s);
+  const twilightOn = s.skin === 'neon' && s.theme === 'light' && s.nnTwilight === true; // Grand Theft's Twilight
   const currentSkin = skinId(s);
   const skinName = currentSkin === 'custom' ? CUSTOM_SKIN.name : SKINS[currentSkin].name;
   // The picture belongs to the theme that's on, so a theme change is a
@@ -396,13 +397,16 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
           {[
             ['dark', 'Dark', 'Always the dark palette'],
             ['light', 'Light', 'Always the light palette'],
+            // Grand Theft's Twilight (Chess Arcade's, 2026-12-07): Light's colors with the bayfront at sunset all day.
+            // Kept as theme 'light' plus nnTwilight, so an older copy of the app reads it as Light.
+            ...(s.skin === 'neon' ? [['twilight', 'Twilight', 'The bayfront at sunset, all day']] : []),
             ['auto', 'Auto', 'Follows the time of day'],
             ['system', 'System', 'Follows this device'],
           ].map(([value, label, hint]) => (
             <button
               key={value}
-              className={`theme-card${s.theme === value ? ' active' : ''}`}
-              onClick={() => set({ theme: value })}
+              className={`theme-card${(value === 'twilight' ? twilightOn : value === 'light' ? s.theme === 'light' && !twilightOn : s.theme === value) ? ' active' : ''}`}
+              onClick={() => set(value === 'twilight' ? { theme: 'light', nnTwilight: true } : { theme: value, nnTwilight: false })}
             >
               <span className={`theme-swatch ${value}`} aria-hidden="true" />
               <strong>{label}</strong>
@@ -430,7 +434,9 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
             {s.theme === 'system' ? (
               <>This device is set to <strong>{active}</strong> now. When that changes, the app changes with it.</>
             ) : (
-              <>Showing the <strong>{active}</strong> palette. Choose Auto to let it follow the clock, or System to let it follow this device.</>
+              twilightOn
+                ? <>Showing the bayfront at sunset all day, with the <strong>light</strong> palette. Choose Auto to let it follow the clock, or System to let it follow this device.</>
+                : <>Showing the <strong>{active}</strong> palette. Choose Auto to let it follow the clock, or System to let it follow this device.</>
             )}
           </p>
         )}

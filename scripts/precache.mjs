@@ -27,6 +27,11 @@ const SKIP_PATTERNS = [/^\/assets\/firebase-[^/]+\.js$/];
 // A held theme (lib/skins.js `held`: Grand Theft until its catch-up, user 2026-12-07) is never worn, so its drawings
 // (public/themes/<id>/) aren't pinned on every device; they go back in with the theme.
 for (const s of Object.values(SKINS)) if (s.held === true) SKIP_PATTERNS.push(new RegExp(`^/themes/${s.id}/`));
+// Grand Theft's photographs and the sky's layers (about 3.5 MB) are fetched when the theme is worn, never pinned on
+// every device; its sounds are small and stay pinned with the rest.
+SKIP_PATTERNS.push(/^\/themes\/neon\/gt\//);
+// The first port's drawings (public/themes/neon/nn-*.svg, 2026-12-07) are no longer drawn; left in place, never pinned.
+SKIP_PATTERNS.push(/^\/themes\/neon\/nn-(board|wall-d|wall-n)\.svg$/);
 
 function walk(dir) {
   const out = [];

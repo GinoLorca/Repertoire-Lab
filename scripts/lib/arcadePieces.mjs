@@ -283,6 +283,7 @@ const TAGS = new Set(['svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'polygon'
 const ATTRS = new Set([
   'viewBox', 'xmlns', 'version', 'overflow', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'points', 'x1', 'y1', 'x2', 'y2',
   'transform', 'style', 'fill', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linejoin', 'stroke-linecap', 'opacity', 'fill-rule', 'clip-rule',
+  'fill-opacity', // the Neon Palms set's glass bodies (Chess Arcade 7ed62e4)
 ]);
 const camel = (name) => (name.startsWith('--') ? name : name.replace(/-([a-z])/g, (m, c) => c.toUpperCase()));
 const kebab = (name) => (name.startsWith('--') ? name : name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
