@@ -10,6 +10,11 @@ export function askPlay(positionId, scope = null, shuffle = false) {
   asked.set(positionId, { scope: typeof scope === 'string' ? scope : null, shuffle: shuffle === true });
 }
 
+// Read without taking it (a Shuffle asks for its pick list first).
+export function peekPlay(positionId) {
+  return asked.get(positionId) ?? null;
+}
+
 export function takePlay(positionId) {
   const a = asked.get(positionId) ?? null;
   asked.delete(positionId);

@@ -45,7 +45,7 @@ function summary(items, done) {
 
 export default function PositionLibrary({
   tree, ownerKey, selectedId, done, folderWord, onOpen, onPlay, onPlayFolder, folderMenu, onRename = null, onDelete = null,
-  onShuffleFolder = null, onResetTicks = null,
+  onShuffleFolder = null, shuffleCount = null, onResetTicks = null,
 }) {
   const all = useMemo(() => tree.flatMap(nodeItems), [tree]);
   const drillCount = all.filter(isDrill).length;
@@ -123,11 +123,22 @@ export default function PositionLibrary({
           <span className="lib-name">{node.name}</span>
           <span className="lib-meta">{summary(items, done)}</span>
         </button>
-        {drills > 1 && onShuffleFolder && (
-          <button type="button" className="lib-eye lib-shuffle" title={`Shuffle all ${drills} in “${node.name}” — a test: a random order, names hidden`} aria-label={`Shuffle “${node.name}”`} onClick={() => onShuffleFolder(node.folder)}>
-            <ShuffleIcon size={15} />
-          </button>
-        )}
+        {drills > 1 && onShuffleFolder && (() => {
+          // Some held back (not taught yet): how many a Shuffle takes, on the button.
+          const n = shuffleCount ? shuffleCount(node).n : drills;
+          return (
+            <button
+              type="button"
+              className={`lib-eye lib-shuffle${n < drills ? ' some' : ''}`}
+              title={`Shuffle ${n === drills ? `all ${drills}` : `${n} of ${drills}`} in “${node.name}” — a test: pick the lines taught, then a random order, names hidden`}
+              aria-label={`Shuffle “${node.name}”`}
+              onClick={() => onShuffleFolder(node.folder)}
+            >
+              <ShuffleIcon size={15} />
+              {n < drills && <span className="lib-shuffle-n">{n}/{drills}</span>}
+            </button>
+          );
+        })()}
         {drills > 0 && (
           <button type="button" className="lib-eye lib-playall" title={`Play all ${plural(drills, 'study', 'studies')} in “${node.name}”`} aria-label={`Play all in “${node.name}”`} onClick={() => onPlayFolder(node.folder)}>
             <PlayIcon size={15} />

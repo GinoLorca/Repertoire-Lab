@@ -40,6 +40,7 @@ import { isCollectionRun, collectionQueue, collectionName } from '../lib/collect
 import { folderTree, nodeItems } from '../lib/folderTree';
 import { positionsFor, folderOrderFor } from '../lib/savedPositions';
 import { isDrill, allDone } from '../lib/drills';
+import { picksOf, pickedStudies } from '../lib/shufflePicks';
 
 // A session as it's kept on this device (lib/session.js): each queued item by
 // its ids, so it can be rebuilt from the repertoire as it stands.
@@ -360,6 +361,12 @@ function DrillFolders({ state }) {
     .map((node) => ({ node, drills: nodeItems(node).filter(isDrill) }))
     .filter((x) => x.drills.length);
   if (!cards.length) return null;
+  // "Shuffle", or "Shuffle 6 of 9" while some are held back (the pick list).
+  const picks = picksOf(state.settings);
+  const shuffleLabel = (drills) => {
+    const n = pickedStudies(drills, picks).length;
+    return n === drills.length ? 'Shuffle' : `Shuffle ${n} of ${drills.length}`;
+  };
   const play = (node, drills, shuffle = false) => window.dispatchEvent(new CustomEvent('repertoire-open-position', {
     detail: { positionId: drills[0].id, play: node.folder || null, shuffle },
   }));
@@ -392,7 +399,7 @@ function DrillFolders({ state }) {
                 title="Shuffle — a random order, names hidden"
                 onClick={(e) => { e.stopPropagation(); play(node, drills, true); }}
               >
-                <ShuffleIcon size={15} /> Shuffle
+                <ShuffleIcon size={15} /> {shuffleLabel(drills)}
               </button>
             )}
             <span className="big-num">{drills.length}</span>

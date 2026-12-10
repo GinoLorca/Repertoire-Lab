@@ -14,7 +14,11 @@ import {
   folderTree, findNode, nodeItems, drillsInScope, joinFolder, topOf, subOf, cleanFolderName,
   arrangeInOrder, suggestHome,
 } from '../lib/folderTree';
-import { takePlay } from '../lib/drillPlay';
+import { takePlay, peekPlay } from '../lib/drillPlay';
+import {
+  picksOf, pickedStudies, withPicks, samePicks,
+} from '../lib/shufflePicks';
+import ShufflePickSheet from './ShufflePickSheet';
 import {
   lineOf, recordMove, withNote, marksAt, notesUpTo, cleanDrill, isDrill, sameDrill, needsPromotion,
   allDone, sideOf, turnOf, clearDone, shuffled,
@@ -192,6 +196,8 @@ export default function BoardEditor({
   // out of sight (a child who reads the title knows the line): { folder,
   // ids (the order), scores ({ id: mistakes }, as each is finished) }.
   const [shuffleRun, setShuffleRun] = useState(null);
+  // The pick list before a Shuffle: { folder, ownerId }.
+  const [shufflePick, setShufflePick] = useState(null);
   // The ticks read again after a reset.
   const [tickRev, setTickRev] = useState(0);
   const [pickedSquare, setPickedSquare] = useState(null);
@@ -667,17 +673,33 @@ export default function BoardEditor({
     setPlayScope(scope);
     setShuffleRun(run);
   };
-  // Shuffle: every study in a folder (its sub-folders' too), in a random
-  // order, played straight away — a test, where neither the order nor a
-  // name gives the line away.
-  const shuffleFolder = (folder, ownerId = owner) => {
-    const list = drillsInScope(allPositions, ownerId, folder, folderOrderFor(state.settings, ownerId));
+  // Shuffle: the studies picked from a folder (its sub-folders' too), in a
+  // random order, played straight away — a test, where neither the order
+  // nor a name gives the line away. Asked for, it opens the pick list first.
+  const shuffleFolder = (folder, ownerId = owner) => setShufflePick({ folder, ownerId });
+  const startShuffle = (folder, list) => {
     if (!list.length) return;
     const order = shuffled(list);
     if (!openPosition(order[0])) return;
     setPlaying(true);
     setPlayScope(folder);
     setShuffleRun({ folder, ids: order.map((p) => p.id), scores: {} });
+  };
+  // How many of a folder's studies a Shuffle takes, as last picked.
+  const shuffleCount = (node) => {
+    const studies = nodeItems(node).filter(isDrill);
+    return { n: pickedStudies(studies, picksOf(state.settings)).length, of: studies.length };
+  };
+  const pickNode = shufflePick
+    ? findNode(folderTree(positionsFor(allPositions, shufflePick.ownerId), folderOrderFor(state.settings, shufflePick.ownerId)), shufflePick.folder)
+    : null;
+  const pickStart = (studies, shown, ticked) => {
+    const picks = picksOf(state.settings);
+    const next = withPicks(picks, shown, ticked, allPositions.map((p) => p.id));
+    if (!samePicks(picks, next)) dispatch({ type: 'setSettings', settings: { shuffleIn: next } });
+    const folder = shufflePick.folder;
+    setShufflePick(null);
+    startShuffle(folder, studies);
   };
   // Each study's mistakes, as it's finished, for the run's end.
   useEffect(() => {
@@ -996,12 +1018,20 @@ export default function BoardEditor({
     if (!positionId || appliedPosId.current === positionId) return;
     const p = allPositions.find((sp) => sp.id === positionId);
     if (!p) return; // not in the store yet — sync may still be bringing it
+    // A Shuffle asked for (the Practice page): its pick list, nothing opened
+    // behind it (a name on show would give a line away).
+    if (peekPlay(positionId)?.shuffle) {
+      const ask = takePlay(positionId);
+      appliedPosId.current = positionId;
+      setSelectedPosId(''); // named by the link, not opened: none open behind the list
+      shuffleFolder(ask.scope ?? folderOf(p), p.ownerId ?? null);
+      return;
+    }
     if (!openPosition(p)) return;
     appliedPosId.current = positionId;
     // Asked to be played (the Practice page's Drills): played, through its folder.
     const ask = takePlay(positionId);
-    if (ask?.shuffle) shuffleFolder(ask.scope ?? folderOf(p), p.ownerId ?? null);
-    else if (ask && isDrill(p)) { setPlaying(true); setPlayScope(ask.scope); }
+    if (ask && isDrill(p)) { setPlaying(true); setPlayScope(ask.scope); }
   }, [positionId, allPositions, students]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onPositionChange?.(selectedPosId || null); }, [selectedPosId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1103,9 +1133,15 @@ export default function BoardEditor({
     const hasSubs = (node.subs ?? []).length > 0;
     return [
       drills > 0 && { label: `Play all ${drills} ${drills === 1 ? 'study' : 'studies'}`, icon: <PlayIcon size={16} />, onClick: () => playFolder(node.folder) },
-      drills > 1 && {
-        label: `Shuffle all ${drills} — names hidden`, icon: <ShuffleIcon size={16} />, hint: 'A test: a random order, straight into Preview', onClick: () => shuffleFolder(node.folder),
-      },
+      drills > 1 && (() => {
+        const { n } = shuffleCount(node);
+        return {
+          label: n === drills ? `Shuffle all ${drills}…` : `Shuffle ${n} of ${drills}…`,
+          icon: <ShuffleIcon size={16} />,
+          hint: 'A test: pick the lines taught, then a random order, names hidden',
+          onClick: () => shuffleFolder(node.folder),
+        };
+      })(),
       nodeItems(node).some((p) => done[p.id]) && {
         label: 'Reset the ticks',
         icon: <span aria-hidden="true">✓</span>,
@@ -1373,7 +1409,12 @@ export default function BoardEditor({
             finale={runDone ? {
               text: `All ${shuffleRun.ids.length} done — ${runMistakes === 0 ? 'not one mistake!' : `${runMistakes} mistake${runMistakes === 1 ? '' : 's'} in all`}`,
               actions: [
-                { label: 'Shuffle again', primary: true, onClick: () => shuffleFolder(shuffleRun.folder) },
+                {
+                  label: 'Shuffle again',
+                  primary: true,
+                  onClick: () => startShuffle(shuffleRun.folder, shuffleRun.ids.map((id) => allPositions.find((p) => p.id === id)).filter(Boolean)),
+                },
+                { label: 'Pick again…', onClick: () => shuffleFolder(shuffleRun.folder) },
               ],
             } : null}
             place={playPlace}
@@ -1697,6 +1738,7 @@ export default function BoardEditor({
             onPlay={(p) => playDrill(p)}
             onPlayFolder={playFolder}
             onShuffleFolder={shuffleFolder}
+            shuffleCount={shuffleCount}
             onResetTicks={() => resetTicks(savedPositions.map((p) => p.id), 'every study here')}
             onRename={renameSaved}
             onDelete={deleteSaved}
@@ -1744,6 +1786,16 @@ export default function BoardEditor({
         </div>
       </div>,
       document.body,
+    )}
+    {/* Before a Shuffle: which studies it takes. */}
+    {pickNode && (
+      <ShufflePickSheet
+        key={`${shufflePick.ownerId ?? ''}|${shufflePick.folder}`}
+        node={pickNode}
+        picks={picksOf(state.settings)}
+        onStart={pickStart}
+        onClose={() => setShufflePick(null)}
+      />
     )}
     {/* Move to folder: the same bottom sheet as the ⋯ menu it comes from. */}
     {folderPickOpen && selectedPos && createPortal(
