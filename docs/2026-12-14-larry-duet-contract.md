@@ -1,0 +1,194 @@
+# Larry-Duet for Repertoire Lab — what the Mac accepts and delivers
+
+Contract v1, 2026-12-14. For the session that works on the Mac's Larry-Duet
+(`tools/duet`, `~/duet-work`). Repertoire Lab builds its side to this; the Mac
+builds its side to the same text. Anything not said here works exactly as it
+does for Chess Arcade today (phase 3: the request line, the check-in, the pause
+switch, the packet and its door).
+
+## 0. What this is
+
+Repertoire Lab is for **over-the-board games added by hand** (a pasted PGN, a
+scanned scoresheet, a game typed in), the coach's own and their students'. Every
+such game gets **Larry-Duet's full analysis automatically**: Repertoire Lab asks
+for it the moment the game is added, and once for every game already in its
+library. The coach can ask again from a button on any game.
+
+Repertoire Lab and Chess Arcade are **separate environments**:
+
+- Repertoire Lab has studies of its own (section 1). It never reads or writes
+  Chess Arcade's ("Chess Arcade Larry-Duet", "Chess Arcade Larry-Duet
+  reviews"), and Chess Arcade never reads Repertoire Lab's.
+- No game, review or mark is copied from one app to the other.
+- A Repertoire Lab game is not on Lichess or Chess.com: **the request carries
+  the whole game** (section 3). The Mac never looks for it anywhere else.
+
+## 1. The studies
+
+Both private, in the coach's own Lichess account (the same account Chess
+Arcade uses). The Mac creates them when it is set up for Repertoire Lab, as it
+did Chess Arcade's.
+
+| Study | Holds |
+|---|---|
+| **Repertoire Lab Larry-Duet** (the desk) | the requests `rq-<id>`, the Mac's check-in `hb-mac`, the pause switch `pz-mac` |
+| **Repertoire Lab Larry-Duet reviews** (then ` (2)`, ` (3)` …) | one chapter a game, `dz-<id>`, holding its delivery |
+
+Repertoire Lab finds them by these exact names in the account's study list
+(`/api/study/by/<user>`), reads them with the coach's sign-in (`study:read`)
+and writes the desk (`study:write`). Neither name starts with
+"Chess Arcade · " nor "Chess Arcade Larry-Duet", so nothing of Chess Arcade's
+ever reads them.
+
+## 2. A game's id
+
+`r_` and six base-36 characters, e.g. `r_k3x9q0`: the id Repertoire Lab's Game
+Review already gives the game (`arcadeId` in `src/lib/gameReviewBridge.js`). It
+matches Chess Arcade's `^\w{8}$`, so the Mac's existing checks on ids hold.
+The same game always has the same id.
+
+## 3. The request (Repertoire Lab → the Mac)
+
+A chapter in the desk named `rq-<id>`, written with `import-pgn`. **Its PGN is
+the game itself**, its moves as played, with one comment before them:
+
+```
+[Event "Spring Scholastic, round 3"]
+[Site "OTB"]
+[Date "2026.12.12"]
+[Round "3"]
+[White "Ana R."]
+[Black "Theo M."]
+[WhiteElo "1180"]
+[BlackElo "1240"]
+[Result "0-1"]
+[ChapterName "rq-r_k3x9q0"]
+
+{ rl-request v=1 id=r_k3x9q0 at=1765580000000 pk=deep me=w n=74 s=1a2b3c4d dt=1765497600000 pri=0 by=ab12cd h=9f8e7d6c end=1 } 1. e4 e5 2. Nf3 ... 0-1
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | the game's id (section 2); the chapter's name is `rq-<id>` |
+| `at` | when it was asked (ms). A newer request for the same id replaces the older: the coach asked again |
+| `pk` | always `deep`: the full analysis |
+| `me` | `w` or `b`: the side of the player whose game it is — the student's (or the coach's, for the coach's own games). The review is written for that player; CLAMP letters of yours (`k`, `q`) go on `me`'s moves, letters of theirs (`o`) on the other side's |
+| `n` | the number of plies in the game's moves |
+| `s` | FNV-1a (32-bit, over the string's UTF-16 code units, as 8 lower-case hex digits: Chess Arcade's `gnFnv`) of the moves in UCI, joined by single spaces — the same `s` the packet carries |
+| `dt` | the game's date (ms, noon that day); 0 when unknown |
+| `pri` | `1` when the coach has the game open and is waiting on it; else `0` |
+| `by` | the asking device (6 characters), as Chess Arcade's |
+| `h` | FNV-1a of `id|at|pk|me|s` |
+
+Headers: `Event`, `Site` (`OTB`), `Date`, `Round`, `White`, `Black`,
+`WhiteElo`, `BlackElo`, `Result` — each only when Repertoire Lab has it.
+The names are the coach's own students; they stay in the coach's private study.
+
+The Mac:
+
+1. Reads the request's moves from the chapter's PGN (the study's export), turns
+   them into UCI, and works only when there are `n` of them, they are legal
+   from the standard starting position, and their FNV-1a is `s`. Otherwise:
+   failed, code `game` (section 5).
+2. Puts the request in its own line, then **deletes the `rq-` chapter**, so the
+   desk stays under Lichess's 64 chapters. From then on the check-in's `q`
+   says where the game is.
+3. Order: `pri=1` first; then the game's date `dt`, newest first; then `at`.
+   A request with `pri=1` for a game already in the line moves it up.
+4. Every request from Repertoire Lab is an asked-for full analysis. How the
+   Mac shares its time between Chess Arcade and Repertoire Lab is the Mac's
+   call; Repertoire Lab only needs the check-in to say where each game is.
+
+Repertoire Lab keeps **at most 30 requests in the desk** at a time; the rest
+wait in Repertoire Lab until the Mac has taken some (the one-time scan of the
+library goes through that way). It never writes a request for a game whose
+delivery it already has, unless the coach asks again.
+
+## 4. The pause switch
+
+`pz-mac` in Repertoire Lab's desk, written and read exactly as Chess Arcade's
+(`duet-pause v=1 on=… at=… by=… h=… end=1`). It pauses Repertoire Lab's
+requests only. Repertoire Lab may leave the switch out of its first version.
+
+## 5. The check-in
+
+`hb-mac` in Repertoire Lab's desk, in the same form as the check-in the Mac
+writes for Chess Arcade (marker `dzh`, `cv` ≥ 1), with Repertoire Lab's games
+only:
+
+- `q`: the games in its line, `[id, state, ms, code, pk]` — `asked`, `queued`,
+  `working`, `failed` (code from `engine`, `larry`, `claude`, `checks`,
+  `lichess`, `game`), `done`.
+- `d`: the deliveries made, `[id, x, studyId, chapterId]`, so Repertoire Lab
+  reads only the chapters that changed.
+- `st`, `g`, `since`, `pr`, `pu`, `pz` as for Chess Arcade. `nw` is not used:
+  there are no nightly passes for Repertoire Lab (section 6).
+- Every 30 minutes while idle, and at every change of state.
+
+## 6. The delivery (the Mac → Repertoire Lab)
+
+A chapter `dz-<id>` in Repertoire Lab's reviews study, holding the packet in
+**exactly Chess Arcade's form**: marker `dzp v=1`, the JSON gzipped and
+base64url, in parts (`p=k/K`, `n`, `h`, `x`, at most 19,800 characters in all).
+
+The packet's JSON, as for Chess Arcade, with these values:
+
+| Field | Value |
+|---|---|
+| `v` | 1 |
+| `id` | the game's id |
+| `x` | when it was delivered (ms); a newer packet for the game has a larger `x` |
+| `ac` | the coach's Lichess username, lower case |
+| `me` | the request's `me` |
+| `n`, `mv`, `s` | the game's plies, its moves in UCI, their FNV-1a — the request's |
+| `pk` | `deep` |
+| `en` | the engine, e.g. `Stockfish 18` |
+| `at` | when it was made (ms) |
+| `rq` | the request's `at` |
+| `rv` | Larry-Duet's written review (200–10,000 characters, with its `**White:**` line, as for Chess Arcade) |
+| `mk` | the marks (below) |
+
+**Everything in one delivery.** A Repertoire Lab game gets no nightly letters
+or tactics passes, so its one `deep` packet carries every kind of mark
+Larry-Duet makes:
+
+| `mk` | What | Limits (as Chess Arcade's door) |
+|---|---|---|
+| `c` | comments `[ply or side-line ref, text]` | ≤ 20, each ≤ 600 characters, one line |
+| `m` | arrows and squares `[ply, "Ge2e4 …", "Ge4 …"]` | ≤ 3 arrows and ≤ 4 squares a move, ≤ 40 in all; colours `R O Y G B P W` |
+| `b` | badges `[ply, code]` | ≤ 20; codes `r` !!, `t` !, `i` ?!, `m` ?, `w` miss, `x` ?? (not `s`, `e`, `g`, `k`) |
+| `k`, `q` | CLAMP letters of yours and their squares `[ply, letter, note?]`, `[ply, letter, squares]` | on `me`'s moves; letters `C L A M P` |
+| `o` | CLAMP letters of theirs `[ply, letter, note?, …]` | on the other side's moves; `k` + `o` ≤ 60 |
+| `t` | tactics, as Chess Arcade's tactics rows | ≤ 8, each one's moves legal from its position |
+| `l` | side lines `[ply, uci, …]` | ≤ 10, legal, none starting with the game's own move |
+| `h` | highlights `[ref, colour]` | colours `y g b p w r` |
+
+Every other rule of Chess Arcade's door holds as it is: the text's characters,
+no links or code, every move written in the review or a comment legal from the
+game, a slot used once, the marks in Chess Arcade's own order and form, `mk`'s
+JSON at most 9,000 characters.
+
+Repertoire Lab refuses a whole packet that fails any check, as Chess Arcade
+does, and says why on the game. A refused packet is never partly added.
+
+## 7. What Repertoire Lab does with a delivery
+
+For the Mac's information (no change on the Mac's side):
+
+- It adds the marks into the game's analysis record and the review below
+  whatever the game's Larry-Duet Review tab already holds, **add-only**:
+  nothing the coach wrote is removed, moved or changed. A comment of the coach's gets
+  Larry-Duet's words after it.
+- It leaves at least 2,000 of the record's 10,000 characters for the coach;
+  marks that would not fit wait, and the game says so.
+- The coach can take Larry-Duet's work off a game (Undo); it then stays off
+  until the coach asks again.
+- The coach's students see the result on their games through Repertoire
+  Lab's own sync. Nothing goes back to the Mac.
+
+## 8. Versions
+
+The request's marker is `rl-request v=1`. A later change to it is `v=2`, and
+the Mac answers only the versions it knows, leaving any other in the desk for
+a newer build. The packet's versions are Chess Arcade's (`dzp v=1` for a full
+analysis).
