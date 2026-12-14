@@ -1,7 +1,12 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { captureReturn } from './lib/duet/lichessAuth';
 import './styles.css';
+
+// Back from Lichess's sign-in page (Settings → Larry-Duet): its answer taken
+// out of the address before the app reads the address.
+captureReturn();
 
 createRoot(document.getElementById('root')).render(<App />);
 

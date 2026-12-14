@@ -3,6 +3,7 @@ import { useStore } from '../store';
 import SoundsSection from './SoundsView';
 import AccountSection from './AccountSection';
 import DataSection from './DataSection';
+import LarryDuetSection from './LarryDuetSection';
 import { resolveTheme, themeForHour, backgroundFor, boardPieces } from '../lib/theme';
 import { SKINS, SKIN_CHOICES, CUSTOM_SKIN, skinId } from '../lib/skins';
 import { processBackground } from '../lib/background';
@@ -68,6 +69,7 @@ const TABS = [
   ['keyboard', 'Keyboard'],
   ['explorer', 'Explorer'],
   ['sounds', 'Sounds'],
+  ['larry-duet', 'Larry-Duet'],
   ['data', 'Backup & files'],
 ];
 
@@ -381,6 +383,15 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
         hint="Sync across your devices, and your account name"
       >
         <AccountSection />
+      </Section>
+
+      <Section
+        id="larry-duet"
+        tab={tab}
+        title="Larry-Duet"
+        hint="Your Mac’s full analysis of every game you add"
+      >
+        <LarryDuetSection />
       </Section>
 
       <Section

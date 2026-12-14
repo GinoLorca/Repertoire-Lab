@@ -4833,6 +4833,12 @@ input[type="date"] {
   border-bottom-color: var(--accent);
   background: none;
 }
+/* A laptop or a wide iPad: every tab in sight (a row that doesn't fit wraps,
+   rather than hiding its last tabs behind a scroll a mouse can't see). */
+@media (min-width: 1024px) {
+  .settings-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 2px; }
+  .settings-tab { padding: 9px 11px; }
+}
 /* The heading no longer opens or closes anything, so it shouldn't invite a click. */
 .settings-head.static { cursor: default; padding-top: 0; }
 .speed-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
@@ -7385,3 +7391,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .board-preview[data-pv="neon"] { background: url("/themes/neon/gt/nn-board.webp") 0 0 / 400% 400% no-repeat, #167b80; }
 .board-preview[data-pv="neon"] .bpv-sq { background: transparent !important; }
 /* @neon:end */
+
+/* Settings → Larry-Duet (views/LarryDuetSection): what the Mac says. */
+.duet-status { display: flex; flex-direction: column; gap: 4px; }
+.duet-mac { margin: 0; font-weight: 600; }
+.duet-mac.late { color: var(--amber); }
+.duet-failed { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
