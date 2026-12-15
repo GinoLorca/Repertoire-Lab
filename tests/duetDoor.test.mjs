@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync, strToU8 } from 'fflate';
 import { readPacket, doorCheck, unpack, hasCode } from '../src/lib/duet/door.js';
-import { addDelivery, undoDelivery, addReview, LR_SEP, markCount } from '../src/lib/duet/apply.js';
+import { duetRecords, withLayer, linesFrom, markCount } from '../src/lib/duet/apply.js';
 import { fnvHex } from '../src/lib/duet/protocol.js';
+import { insightGames } from '../src/lib/gameReviewBridge.js';
 
 const ITAL = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6'];
 const MV = 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6';
@@ -77,54 +78,43 @@ test('the door: the right game, its side, legal, known marks, the limits, the wo
   assert.ok(!hasCode('Played on lichess.org and chess.com'));
 });
 
-test('adding: into an empty game, every kind of mark and the review', () => {
+test('the layer as records: its marks and its written review, nothing of the game’s', () => {
   const { P } = read(packet());
-  const r = addDelivery({ note: '', an: '' }, P);
-  assert.equal(r.marks, 'added');
-  assert.equal(r.review, 'added');
-  const A = JSON.parse(r.records.an);
+  const r = duetRecords(P);
+  const A = JSON.parse(r.an);
   assert.deepEqual(Object.keys(A), ['v', 'l', 'c', 'm', 'b', 'k', 'q', 't', 'h', 'o']);
-  assert.equal(A.c.length, 2);
-  assert.equal(r.records.lr, RV.trim());
+  assert.equal(r.lr, RV);
+  assert.equal(r.note, '');
   assert.equal(markCount(P), 10);
-  assert.ok(r.prints.length >= 10);
 });
 
-test('adding beside the coach’s own: theirs stays, Larry-Duet’s words after a comment, no double', () => {
+test('beside the coach’s own, for reading: theirs stands, Larry-Duet’s words after a comment, nothing twice', () => {
   const { P } = read(packet());
   const coach = JSON.stringify({ v: 1, l: [], c: [[5, 'My note on Bc4.']], m: [[5, 'Rc4f7', '']], b: [[8, 'x']], k: [], q: [], t: [] });
-  const r = addDelivery({ note: 'Coach notes', an: coach, lr: 'My own review.' }, P);
-  const A = JSON.parse(r.records.an);
+  const A = JSON.parse(withLayer(coach, P));
   assert.equal(A.c.find((x) => x[0] === 5)[1], 'My note on Bc4.\nThe bishop aims at f7.');
   assert.deepEqual(A.m.find((x) => x[0] === 5), [5, 'Rc4f7', 'Rf7'], 'an arrow already drawn there isn’t drawn again');
   assert.deepEqual(A.b, [[8, 'x']], 'the coach’s badge stands');
-  assert.equal(r.records.lr, `My own review.${LR_SEP}${RV.trim()}`);
-  assert.equal(r.records.note, 'Coach notes');
-  // the same delivery again (another device): nothing more
-  const again = addDelivery(r.records, P);
-  assert.equal(again.marks, 'there');
-  assert.equal(again.review, 'there');
-  assert.equal(again.records.an, r.records.an);
-
-  // Undo: only what went in, and only as it was written
-  const edited = JSON.parse(r.records.an);
-  edited.c = edited.c.map((x) => (Array.isArray(x[0]) ? [x[0], 'The sharper try — I agree.'] : x)); // the coach changed one of Larry-Duet's
-  const back = undoDelivery({ ...r.records, an: JSON.stringify(edited) }, P, r.prints);
-  const B = JSON.parse(back.an);
-  assert.equal(B.c.find((x) => x[0] === 5)[1], 'My note on Bc4.', 'Larry-Duet’s words off the coach’s comment');
-  assert.ok(B.c.some((x) => Array.isArray(x[0]) && x[1] === 'The sharper try — I agree.'), 'a comment the coach changed stays');
-  assert.deepEqual(B.m, [[5, 'Rc4f7', '']], 'the coach’s arrow stays, Larry-Duet’s square goes');
-  assert.deepEqual(B.b, [[8, 'x']]);
-  assert.deepEqual(B.k ?? [], []);
-  assert.equal(back.lr, 'My own review.');
+  assert.equal(A.k.length, 1);
+  assert.equal(A.t.length, 1);
+  assert.equal(withLayer(withLayer(coach, P), P), withLayer(coach, P), 'twice: the same');
+  assert.equal(withLayer(coach, null), coach, 'no layer: the record as it is');
+  // the coach's record itself is untouched
+  assert.equal(JSON.parse(coach).c[0][1], 'My note on Bc4.');
 });
 
-test('no room: the marks wait, the review still goes in', () => {
+test('the lines it suggests from a position, with the comment on them', () => {
   const { P } = read(packet());
-  const big = JSON.stringify({ v: 1, c: [[1, 'x'.repeat(7900)]] });
-  const r = addDelivery({ an: big }, P);
-  assert.equal(r.marks, 'long');
-  assert.equal(r.records.an, big);
-  assert.equal(r.review, 'added');
-  assert.deepEqual(addReview('y'.repeat(9990), RV), { lr: 'y'.repeat(9990), added: false, full: true });
+  assert.deepEqual(linesFrom(P, 6), [{ ply: 6, uci: ['d2d4', 'e5d4'], note: 'The sharper try.' }]);
+  assert.deepEqual(linesFrom(P, 5), []);
+});
+
+test('a player’s CLAMP and Tactics: Larry-Duet’s with the coach’s on the coach’s device, none without it', () => {
+  const { P } = read(packet());
+  const player = { id: 'ana', name: 'Ana R.', kind: 'student', profile: {}, games: [{ id: 'a1', name: 'x', moves: ITAL, meta: { color: 'white' }, comments: {}, badges: {} }] };
+  assert.equal(insightGames(player).games.length, 0, 'nothing marked: not in the tabs');
+  const withIt = insightGames(player, { layerOf: (g) => (g.id === 'a1' ? P : null) });
+  assert.equal(withIt.games.length, 1);
+  assert.ok(withIt.games[0].clamp && withIt.games[0].tactics);
+  assert.equal(player.games[0].gameReview, undefined, 'the game itself untouched');
 });

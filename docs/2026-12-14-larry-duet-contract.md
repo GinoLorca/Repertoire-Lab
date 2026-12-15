@@ -20,6 +20,7 @@ Repertoire Lab and Chess Arcade are **separate environments**:
   Chess Arcade's ("Chess Arcade Larry-Duet", "Chess Arcade Larry-Duet
   reviews"), and Chess Arcade never reads Repertoire Lab's.
 - No game, review or mark is copied from one app to the other.
+- It is a coach's feature only: nothing of it ever reaches a student (section 7).
 - A Repertoire Lab game is not on Lichess or Chess.com: **the request carries
   the whole game** (section 3). The Mac never looks for it anywhere else.
 
@@ -173,18 +174,24 @@ does, and says why on the game. A refused packet is never partly added.
 
 ## 7. What Repertoire Lab does with a delivery
 
-For the Mac's information (no change on the Mac's side):
+For the Mac's information (no change on the Mac's side). Revised 2026-12-15:
+**Larry-Duet is the coach's alone** — students have no access to it of any
+kind, in their app or in their data.
 
-- It adds the marks into the game's analysis record and the review below
-  whatever the game's Larry-Duet Review tab already holds, **add-only**:
-  nothing the coach wrote is removed, moved or changed. A comment of the coach's gets
-  Larry-Duet's words after it.
-- It leaves at least 2,000 of the record's 10,000 characters for the coach;
-  marks that would not fit wait, and the game says so.
-- The coach can take Larry-Duet's work off a game (Undo); it then stays off
-  until the coach asks again.
-- The coach's students see the result on their games through Repertoire
-  Lab's own sync. Nothing goes back to the Mac.
+- A delivery that passes the door is kept **on the coach's devices only**
+  (each device's own storage; another of the coach's devices fetches it from
+  the reviews study itself). It is never written into a game's review, which
+  reaches a linked student, nor into anything else that syncs to one.
+- The coach sees it beside the game, read only: a Larry-Duet card on the
+  analysis board (each move's comment, badge, CLAMP letters, tactics, the
+  side lines suggested from there, and the whole written review), its
+  arrows, squares, badges and letters on the board and in the move list, and
+  its letters and tactics in each player's CLAMP and Tactics pages.
+- What was taken in, refused, or hidden is kept in the coach's own account
+  settings, which no student reads. Hide takes it off all the coach's
+  devices until the coach asks again.
+- A student's app has no Larry-Duet screen, line or setting, and never
+  talks to Lichess about it.
 
 ## 8. Versions
 

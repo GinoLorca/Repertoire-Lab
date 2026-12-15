@@ -18,6 +18,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { ARCADE_REVIEW_URL } from '../lib/arcadeBuild';
 import { insightGames } from '../lib/gameReviewBridge';
+import { useDuet } from './DuetProvider';
 import {
   basisFor, arcadeRepertoire, openingsGames, basisSummary,
 } from '../lib/openingsBasis';
@@ -50,7 +51,10 @@ export default function PlayerInsights({
   const openings = view === 'openings';
   const positions = view === 'positions';
   const every = openings || positions; // every game with moves, sorted by a repertoire
-  const data = useMemo(() => (every ? openingsGames(player) : insightGames(player)), [player, every]);
+  // Larry-Duet's letters and tactics with the coach's own — on the coach's device only.
+  const duet = useDuet();
+  const layerOf = duet?.layerOf;
+  const data = useMemo(() => (every ? openingsGames(player) : insightGames(player, { layerOf })), [player, every, layerOf]);
   const basis = useMemo(() => (every ? basisFor(state.openings, player) : null), [every, state.openings, player]);
   const repertoire = useMemo(
     () => (basis ? arcadeRepertoire(state.openings, basis.ids, state.players) : null),

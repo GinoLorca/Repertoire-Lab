@@ -24,6 +24,7 @@ import {
 import { localMoment } from './gameDate';
 import { ph } from './cloud/gameLink';
 import { parseAn, parseEngineReview, reviewCleared } from './reviewOnBoard';
+import { withLayer } from './duet/apply';
 
 // Chess Arcade's own limit on one note (GN_MAX): a longer text it would cut.
 export const MAX_TEXT = 10000;
@@ -310,12 +311,17 @@ export function reviewBlunders(rv, an, moves) {
 
 // The player's marked games, as Chess Arcade's two tabs take them. Their ids
 // are Chess Arcade's (arcadeId), so `byArcadeId` leads back to the game.
-export function insightGames(player) {
+// layerOf(game): Larry-Duet's analysis of a game, on the coach's own device
+// (components/DuetProvider) — its letters and tactics counted with the
+// coach's here, read only; never on a student's.
+export function insightGames(player, { layerOf = null } = {}) {
   const games = [];
   const byArcadeId = new Map();
   for (const game of player?.games ?? []) {
     if (!(game.moves?.length > 0)) continue;
-    const rec = recordsFor(game, player);
+    const own = recordsFor(game, player);
+    const layer = layerOf ? layerOf(game) : null;
+    const rec = layer ? { note: '', ...(own ?? {}), an: withLayer(own?.an, layer) } : own;
     const marks = marksIn(rec?.an);
     const moves = playedMoves(game);
     const rv = reviewIn(rec, moves);

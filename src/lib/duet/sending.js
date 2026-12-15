@@ -215,11 +215,8 @@ export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   // A delivery's fate, when that's the newest thing that happened (an ask after it starts over).
   const last = Math.max(mark?.t ?? 0, mark?.ut ?? 0, mark?.ft ?? 0);
   if (mark && last > mark.a) {
-    if (last === mark.t) {
-      const wait = mark.w === 'long' ? ' (its marks wait for room: this game’s analysis is nearly full)' : mark.w === 'full' ? ' (its written review didn’t fit)' : '';
-      return { key: 'added', text: `Larry-Duet’s analysis is on this game${wait}` };
-    }
-    if (last === mark.ut) return { key: 'undone', text: 'Larry-Duet’s analysis was taken off this game' };
+    if (last === mark.t) return { key: 'added', text: 'Larry-Duet’s analysis is ready — only you see it' };
+    if (last === mark.ut) return { key: 'undone', text: 'Larry-Duet’s analysis is hidden on this game' };
     return { key: 'refused', text: `Larry-Duet’s analysis wasn’t added: ${sayWords[mark.fc] ?? 'it didn’t pass a check'}` };
   }
   if (q?.[1] === 'working') return { key: 'working', text: 'Larry-Duet: analysing it now' };

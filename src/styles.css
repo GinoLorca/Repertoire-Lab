@@ -7411,3 +7411,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 @media (prefers-reduced-motion: reduce) { .duet-chip.duet-working .duet-dot { animation: none; } }
 .duet-chip.duet-added .duet-dot { background: var(--green); }
 .duet-chip.duet-refused .duet-dot { background: var(--amber); }
+/* The analysis board's Larry-Duet card: the coach's alone (AnalysisView). */
+.duet-move-note { border-left: 3px solid var(--accent); padding-left: 12px; }
+.duet-full p { margin: 0 0 8px; }
+.duet-line-chip { background: var(--card-hover); color: var(--text); }
+.duet-full-btn { align-self: flex-start; margin-top: 6px; }
+.duet-full { white-space: pre-line; font-size: 13.5px; line-height: 1.45; margin-top: 6px; max-height: 420px; overflow-y: auto; }

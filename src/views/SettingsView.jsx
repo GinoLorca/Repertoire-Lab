@@ -4,6 +4,7 @@ import SoundsSection from './SoundsView';
 import AccountSection from './AccountSection';
 import DataSection from './DataSection';
 import LarryDuetSection from './LarryDuetSection';
+import { useDuet } from '../components/DuetProvider';
 import { resolveTheme, themeForHour, backgroundFor, boardPieces } from '../lib/theme';
 import { SKINS, SKIN_CHOICES, CUSTOM_SKIN, skinId } from '../lib/skins';
 import { processBackground } from '../lib/background';
@@ -352,6 +353,8 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
   // Same deal as Analysis's mode: the URL seeds it, changes are reported back,
   // and back/forward is followed. /settings/themes opens on Themes.
   const [tab, setTab] = useState(routeTab ?? 'appearance');
+  // Larry-Duet is a coach's alone: a student's app has no tab for it.
+  const duetCoach = Boolean(useDuet()?.coach);
   useEffect(() => { onTabChange?.(tab === 'appearance' ? null : tab); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const wanted = routeTab ?? 'appearance';
@@ -363,7 +366,7 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
       <div className="page-head"><h1>Settings</h1></div>
 
       <div className="settings-tabs" role="tablist">
-        {TABS.map(([id, label]) => (
+        {TABS.filter(([id]) => id !== 'larry-duet' || duetCoach).map(([id, label]) => (
           <button
             key={id}
             role="tab"
@@ -386,7 +389,7 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
       </Section>
 
       <Section
-        id="larry-duet"
+        id={duetCoach ? 'larry-duet' : '(coach only)'}
         tab={tab}
         title="Larry-Duet"
         hint="Your Mac’s full analysis of every game you add"

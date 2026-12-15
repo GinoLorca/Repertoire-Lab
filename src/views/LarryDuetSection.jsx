@@ -79,10 +79,12 @@ export default function LarryDuetSection() {
   return (
     <>
       <p className="hint">
-        Larry-Duet analyses the over-the-board games you add — yours and your students’ — on your Mac, and adds its badges,
-        CLAMP letters, tactics, arrows, comments and written review to each game. Every game you add goes to your Mac on its own,
-        and the games already in your library go once, newest first. Repertoire Lab talks to your Mac through two private studies
-        on your Lichess account, so it needs your Lichess sign-in on this device. Your students never need one.
+        Larry-Duet analyses the over-the-board games you add — yours and your students’ — on your Mac: badges, CLAMP letters,
+        tactics, arrows, comments, side lines and a written review for each game. Every game you add goes to your Mac on its own,
+        and the games already in your library go once, newest first. It’s for you alone: Larry-Duet’s analysis shows on your
+        devices, beside your own review on the analysis board and in your players’ CLAMP and Tactics, and never reaches a
+        student — not in their app, not in their games. Repertoire Lab talks to your Mac through two private studies on your
+        Lichess account, so it needs your Lichess sign-in on this device.
       </p>
 
       {!auth && (

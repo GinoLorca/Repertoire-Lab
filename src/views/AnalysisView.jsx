@@ -99,6 +99,8 @@ import { openReview } from '../components/ReviewReader';
 import { holdSends, releaseSends, sendOnce } from '../lib/cloud/sendHold';
 import { cardHasRoom } from '../lib/cloud/reviews';
 import { recordsFor, cleanRecords, writesReviewLayer, withGameReview } from '../lib/gameReviewBridge';
+import { useDuetLayer } from '../components/DuetProvider';
+import { duetRecords, linesFrom } from '../lib/duet/apply';
 import {
   reviewOnBoard, chipsOf, refOf, marksWith, TACTIC_COLOR,
 } from '../lib/reviewOnBoard';
@@ -477,12 +479,41 @@ export default function AnalysisView({
   }, [tree, reviewRecords, liveGame, trunkIsGame]);
   // Its side lines, onto the board's tree (a move already there is followed).
   useEffect(() => { if (review && review.tree !== tree) setTree(review.tree); }, [review]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reviewChips = useMemo(() => chipsOf(review), [review]);
+  // Larry-Duet's analysis of the game: the coach's alone, on the coach's own
+  // devices (components/DuetProvider) — shown with the game's review, read
+  // only, never written into it (a game's review reaches a linked student,
+  // and this must not). Its side lines stay in its card, out of the board's
+  // tree (a tree saved with the game would carry them to the student too).
+  const duetP = useDuetLayer(!coachMode ? liveGame : null);
+  const duet = useMemo(() => {
+    if (!duetP || !trunkIsGame) return null;
+    try {
+      return reviewOnBoard({
+        tree, moves: liveGame.moves, startFen: liveGame.startFen ?? null, records: duetRecords(duetP), side: liveGame.meta?.color ?? null,
+      });
+    } catch {
+      return null;
+    }
+  }, [tree, duetP, liveGame, trunkIsGame]);
+  const [duetFull, setDuetFull] = useState(false);
+  const reviewChips = useMemo(() => {
+    const own = chipsOf(review);
+    const larry = chipsOf(duet);
+    if (!larry) return own;
+    const out = { ...(own ?? {}) };
+    for (const [id, list] of Object.entries(larry)) {
+      const have = new Set((out[id] ?? []).map((c) => c.key));
+      out[id] = [...(out[id] ?? []), ...list.filter((c) => !have.has(c.key)).map((c) => ({ ...c, title: `Larry-Duet — ${c.title}` }))];
+    }
+    return out;
+  }, [review, duet]);
   // A move's badge: one set in Game Review (here or there), else one the game
-  // already had, else the engine's.
+  // already had, else Larry-Duet's (the coach's eyes only), else the engine's.
   const shownBadges = useMemo(
-    () => (review ? { ...review.engineBadges, ...moveBadges, ...review.ownBadges } : moveBadges),
-    [review, moveBadges],
+    () => (review || duet ? {
+      ...(review?.engineBadges ?? {}), ...(duet?.ownBadges ?? {}), ...moveBadges, ...(review?.ownBadges ?? {}),
+    } : moveBadges),
+    [review, duet, moveBadges],
   );
   const shownHighlights = useMemo(
     () => (review ? { ...review.lineColors, ...variationHighlights } : variationHighlights),
@@ -1069,8 +1100,8 @@ export default function AnalysisView({
   // moves as long as it's following them.
   const calcNode = useMemo(() => (calc ? calcNodeAt(tree, calc, calcAt) : null), [tree, calc, calcAt]);
   const shownMarks = useMemo(
-    () => marksWith(marks, review?.marks?.[calc ? calcNode : head]),
-    [marks, review, head, calc, calcNode],
+    () => marksWith(marksWith(marks, review?.marks?.[calc ? calcNode : head]), duet?.marks?.[calc ? calcNode : head]),
+    [marks, review, duet, head, calc, calcNode],
   );
   const updateMarks = (fn) => applyDrawing(drawn, {
     fen,
@@ -1631,13 +1662,14 @@ export default function AnalysisView({
   // they're about, or the square the piece moved to — as Chess Arcade does.
   const boardClamp = useMemo(() => {
     const out = {};
-    for (const c of review?.clamp?.[head] ?? []) {
+    for (const c of [...(review?.clamp?.[head] ?? []), ...(duet?.clamp?.[head] ?? [])]) {
       for (const sq of c.squares.length ? c.squares : [lastMove?.to].filter(Boolean)) {
+        if ((out[sq] ?? []).some((x) => x.letter === c.letter)) continue;
         (out[sq] ??= []).push({ letter: c.letter, color: c.color, theirs: c.theirs });
       }
     }
     return out;
-  }, [review, head, lastMove?.to]);
+  }, [review, duet, head, lastMove?.to]);
 
   // The piece sounds you get in practice, here too: play a move or step through
   // the game and it clicks.
@@ -3211,6 +3243,59 @@ export default function AnalysisView({
         ))}
       </div>
     )}
+    {/* Larry-Duet's analysis of this move — the coach's alone (it never
+        reaches a student): its comment, badge, CLAMP letters, tactics, the
+        lines it suggests from here, and its whole written review. */}
+    {duet && !(calc && calcAt > 0) && (() => {
+      const r = refOf(tree, head, liveGame?.startFen ?? null);
+      const ply = r && 'ply' in r ? r.ply : null;
+      const note = duet.notes[head] ?? '';
+      const clamp = duet.clamp[head] ?? [];
+      const tactics = duet.tactics[head] ?? [];
+      const badge = duet.ownBadges[head] ?? null;
+      const lines = ply != null ? linesFrom(duetP, ply).map((L) => ({ ...L, san: lineSan(liveGame, L.ply, L.uci) })).filter((L) => L.san) : [];
+      return (
+        <div className="side-note review-move-note duet-move-note">
+          <div className="review-move-head">
+            <span>Larry-Duet <span className="muted-note">· only you see this</span></span>
+            {badge && BADGE_BY_ID[badge] && (
+              <span className="review-move-badge"><MoveBadge id={badge} size={15} />{BADGE_BY_ID[badge].label}</span>
+            )}
+          </div>
+          {note && <p className="review-move-text">{note}</p>}
+          {clamp.map((c) => (
+            <div key={`${c.letter}${c.theirs}`} className="review-move-row">
+              <span className={`mt-chip${c.theirs ? ' hollow' : ''}`} style={c.theirs ? { color: c.color, borderColor: c.color } : { background: c.color }} aria-hidden="true">{c.letter}</span>
+              <span>
+                <strong>{c.name}</strong>
+                {c.theirs && ` — their slip${c.out === 'p' ? ', punished' : c.out === 'm' ? ', missed' : ''}`}
+                {c.note && `: ${c.note}`}
+                {c.squares.length > 0 && <span className="muted-note"> ({c.squares.join(', ')})</span>}
+              </span>
+            </div>
+          ))}
+          {tactics.map((t) => (
+            <div key={t.plies.join('-')} className="review-move-row">
+              <span className="mt-chip" style={{ background: TACTIC_COLOR }} aria-hidden="true">T</span>
+              <span><strong>{t.names.join(', ')}</strong>{' — '}{t.words}{t.note && ` ${t.note}`}</span>
+            </div>
+          ))}
+          {lines.map((L) => (
+            <div key={L.uci.join(' ')} className="review-move-row duet-line">
+              <span className="mt-chip duet-line-chip" aria-hidden="true">↳</span>
+              <span><strong>{L.san}</strong>{L.note && ` — ${L.note}`}</span>
+            </div>
+          ))}
+          {!note && !clamp.length && !tactics.length && !badge && !lines.length && (
+            <p className="muted-note">Nothing on this move.</p>
+          )}
+          <button type="button" className="small ghost duet-full-btn" aria-expanded={duetFull} onClick={() => setDuetFull((v) => !v)}>
+            {duetFull ? 'Hide Larry-Duet’s review' : 'Read Larry-Duet’s full review'}
+          </button>
+          {duetFull && <div className="duet-full">{duetParagraphs(duetP.rv)}</div>}
+        </div>
+      );
+    })()}
     </>
   );
   const gamePanel = () => (
@@ -4010,7 +4095,7 @@ export default function AnalysisView({
       case 'notes': return Boolean(liveGame);
       case 'game': return Boolean((initialLine?.meta || initialLine?.subtitle) && moves.length > 0);
       case 'repertoire': return Boolean(fromStart && moves.length > 0);
-      case 'movenote': return Boolean((currentNote || reviewHere) && !(calc && calcAt > 0));
+      case 'movenote': return Boolean((currentNote || reviewHere || duet) && !(calc && calcAt > 0));
       case 'moves': return moves.length > 0 || baseFen !== START_FEN;
       case 'moments': return tree.children.length > 0 || moments.length > 0;
       case 'annotate': return Boolean(coachMode);
@@ -4655,4 +4740,38 @@ function ReviewComment({ text, onSave }) {
       <button type="button" className="small" onClick={() => { commit(draft); setEditing(false); }}>Done</button>
     </div>
   );
+}
+
+// A side line Larry-Duet suggests, as moves: from the game's position after
+// `ply` moves, its UCI moves in SAN with their numbers ("4.d4 exd4"); '' when
+// they don't play.
+function lineSan(game, ply, uci) {
+  try {
+    const c = new Chess(game?.startFen || undefined);
+    for (const san of (game?.moves ?? []).slice(0, ply)) c.move(san);
+    const out = [];
+    uci.forEach((u, i) => {
+      const white = c.turn() === 'w';
+      const n = c.moveNumber();
+      const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+      out.push(white ? `${n}.${m.san}` : i === 0 ? `${n}…${m.san}` : m.san);
+    });
+    return out.join(' ');
+  } catch {
+    return '';
+  }
+}
+
+// Larry-Duet's written review as paragraphs, its **bold** as bold — all it
+// uses; everything else stays text (React writes it as text, never markup).
+function duetParagraphs(text) {
+  return String(text ?? '').split(/\n{2,}/).map((para, i) => (
+    // eslint-disable-next-line react/no-array-index-key
+    <p key={i}>
+      {para.split(/(\*\*[^*\n]+\*\*)/).map((bit, j) => (/^\*\*[^*\n]+\*\*$/.test(bit)
+        // eslint-disable-next-line react/no-array-index-key
+        ? <strong key={j}>{bit.slice(2, -2)}</strong>
+        : bit))}
+    </p>
+  ));
 }
