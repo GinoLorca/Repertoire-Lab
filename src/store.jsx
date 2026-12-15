@@ -1559,6 +1559,21 @@ function reduce(state, action) {
       };
     case 'setSettings':
       return { ...state, settings: { ...state.settings, ...action.settings } };
+    // Larry-Duet's bookkeeping (components/DuetProvider, lib/duet/sending):
+    // each game's entry merged in on its own — a key set to null goes — so
+    // two writes close together never undo each other.
+    case 'setDuetGames': {
+      const cur = state.settings?.duetGames && typeof state.settings.duetGames === 'object' && !Array.isArray(state.settings.duetGames)
+        ? state.settings.duetGames : {};
+      const next = { ...cur };
+      for (const [id, patch] of Object.entries(action.games ?? {})) {
+        if (!patch || typeof patch !== 'object') continue;
+        const entry = { ...(cur[id] ?? {}) };
+        for (const [k, v] of Object.entries(patch)) { if (v === null || v === undefined) delete entry[k]; else entry[k] = v; }
+        next[id] = entry;
+      }
+      return { ...state, settings: { ...state.settings, duetGames: next } };
+    }
     // Where you left off in a chapter's video (lib/videoSpots.js) — set when
     // you pause or leave it, cleared (null) when it's watched to the end.
     // Unchanged state when it's already that, so a repeat isn't a sync.

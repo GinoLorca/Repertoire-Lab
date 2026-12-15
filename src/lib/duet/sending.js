@@ -5,9 +5,11 @@
 // Every over-the-board game in the library — the coach's own and every
 // student's card — goes to the Mac once for Larry-Duet's full analysis: as
 // soon as it's added, and the library already there in one scan. What was
-// sent is kept in the coach's settings (settings.duetGames: { id: { a, s, p } }
-// — asked at, the moves' hash then, prioritised at), so the coach's devices
-// agree and nothing of it reaches a student.
+// sent is kept in the coach's settings (settings.duetGames: { id: { a, s, p }
+// — asked at, the moves' hash then, prioritised at — and, once a delivery
+// came: x, t, c, d (the packet added, when, its chapter, what went in), u, ut
+// (one undone), f, fc, ft (one refused), w (marks waiting for room)), so the
+// coach's devices agree and nothing of it reaches a student.
 
 import { Chess } from 'chess.js';
 import { arcadeId } from '../gameReviewBridge';
@@ -109,7 +111,7 @@ export function requestPgn({ game, player, id, req, moves }) {
 
 // ---------- What was sent, as kept in settings ----------
 
-const isInt = (v) => Number.isInteger(v) && v > 0 && v < 1e14;
+const isInt = (v) => Number.isInteger(v) && v > 0 && v < 1e15;
 export function duetGamesOf(settings) {
   const raw = settings?.duetGames;
   const out = {};
@@ -117,10 +119,19 @@ export function duetGamesOf(settings) {
   for (const [id, v] of Object.entries(raw)) {
     if (!isGameId(id) || !v || typeof v !== 'object') continue;
     if (!isInt(v.a) || !/^[0-9a-f]{8}$/.test(String(v.s ?? ''))) continue;
-    out[id] = { a: v.a, s: v.s, ...(isInt(v.p) ? { p: v.p } : {}) };
+    const m = { a: v.a, s: v.s };
+    for (const k of ['p', 'x', 't', 'u', 'ut', 'f', 'ft']) if (isInt(v[k])) m[k] = v[k];
+    if (typeof v.c === 'string' && /^\w{8}\/\w{8}$/.test(v.c)) m.c = v.c;
+    if (typeof v.d === 'string' && /^(?:[0-9a-f]{5}){0,400}$/.test(v.d)) m.d = v.d;
+    if (typeof v.fc === 'string' && /^[a-z]{2,8}$/.test(v.fc)) m.fc = v.fc;
+    if (v.w === 'long' || v.w === 'full') m.w = v.w;
+    out[id] = m;
   }
   return out;
 }
+
+// What went in with the delivery that's on (its fingerprints), as a list.
+export const printsOf = (mark) => (mark?.d ?? '').match(/[0-9a-f]{5}/g) ?? [];
 
 // The library's games that can go, newest first: [{ id, game, player, moves, side, dt }].
 export function libraryGames(players) {
@@ -181,7 +192,12 @@ export function requestFor(g, { at, by, pri = 0 }) {
 // The marks after sending: each sent game asked at `at` with its moves' hash.
 export function withAsked(marks, sent, at, { pri = false } = {}) {
   const out = { ...(marks ?? {}) };
-  for (const g of sent) out[g.id] = { a: at, s: g.moves.s, ...(pri ? { p: at } : {}) };
+  for (const g of sent) {
+    const was = out[g.id] ?? {};
+    const keep = {};
+    for (const k of ['x', 't', 'c', 'd', 'u', 'ut', 'f', 'fc', 'ft', 'w']) if (was[k] !== undefined) keep[k] = was[k];
+    out[g.id] = { ...keep, a: at, s: g.moves.s, ...(pri ? { p: at } : {}) };
+  }
   return out;
 }
 
@@ -190,12 +206,22 @@ export function withAsked(marks, sent, at, { pri = false } = {}) {
 // { key, text } — key: 'none' (can't go), 'soon' (not sent yet), 'sent' (in the
 // desk), 'queued', 'working', 'failed', 'done' (the Mac finished; on its way),
 // 'changed' (asked with other moves: going again). `why`: the failure's words.
-export function statusOf(g, marks, desk, whyWords = {}) {
+export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   if (!g) return { key: 'none', text: '' };
   const mark = marks?.[g.id];
   const q = (desk?.hb?.q ?? []).find((x) => x[0] === g.id);
   const rq = desk?.rq?.get?.(g.id);
   if (mark && mark.s !== g.moves.s) return { key: 'changed', text: 'Larry-Duet: the moves changed, sending again' };
+  // A delivery's fate, when that's the newest thing that happened (an ask after it starts over).
+  const last = Math.max(mark?.t ?? 0, mark?.ut ?? 0, mark?.ft ?? 0);
+  if (mark && last > mark.a) {
+    if (last === mark.t) {
+      const wait = mark.w === 'long' ? ' (its marks wait for room: this game’s analysis is nearly full)' : mark.w === 'full' ? ' (its written review didn’t fit)' : '';
+      return { key: 'added', text: `Larry-Duet’s analysis is on this game${wait}` };
+    }
+    if (last === mark.ut) return { key: 'undone', text: 'Larry-Duet’s analysis was taken off this game' };
+    return { key: 'refused', text: `Larry-Duet’s analysis wasn’t added: ${sayWords[mark.fc] ?? 'it didn’t pass a check'}` };
+  }
   if (q?.[1] === 'working') return { key: 'working', text: 'Larry-Duet: analysing it now' };
   // (failed or done since the last ask — as Chess Arcade reads it: asked again after, it's the new ask that stands)
   if (q?.[1] === 'failed' && (!mark || q[2] >= mark.a)) return { key: 'failed', text: `Larry-Duet couldn’t: ${whyWords[q[3]] ?? 'it stopped'}` };

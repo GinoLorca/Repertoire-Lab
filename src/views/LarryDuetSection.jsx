@@ -169,6 +169,7 @@ export default function LarryDuetSection() {
                   : counts.left === 0
                     ? `All ${counts.games} games in your library have gone to your Mac.`
                     : `Your library: ${counts.sent} of ${counts.games} games sent to your Mac, ${counts.left} to go — newest first, up to 30 waiting at a time.`}
+                {counts.on > 0 && ` Larry-Duet’s analysis is on ${counts.on} ${counts.on === 1 ? 'game' : 'games'}.`}
               </p>
             )}
           </div>

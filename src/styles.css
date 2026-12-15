@@ -7409,3 +7409,5 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .duet-btn { padding: 2px 8px; min-height: 0; font-size: 12px; }
 @keyframes duet-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .duet-chip.duet-working .duet-dot { animation: none; } }
+.duet-chip.duet-added .duet-dot { background: var(--green); }
+.duet-chip.duet-refused .duet-dot { background: var(--amber); }

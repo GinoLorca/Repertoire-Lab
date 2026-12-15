@@ -4,10 +4,13 @@ import React, {
 import { useStore } from '../store';
 import { readAuth, clearAuth, AUTH_EVENT } from '../lib/duet/lichessAuth';
 import { makeLichess, ourStudies } from '../lib/duet/lichessStudies';
-import { readDesk, fnvHex, WHY } from '../lib/duet/protocol';
+import { readDesk, fnvHex, markersOf, WHY } from '../lib/duet/protocol';
 import {
-  libraryGames, toSend, updateSeen, requestFor, requestPgn, withAsked, duetGamesOf, statusOf, DESK_ROOM, SETTLE_MS,
+  libraryGames, toSend, updateSeen, requestFor, requestPgn, duetGamesOf, statusOf, printsOf, DESK_ROOM, SETTLE_MS,
 } from '../lib/duet/sending';
+import { readPacket, doorCheck, SAY } from '../lib/duet/door';
+import { addDelivery, undoDelivery } from '../lib/duet/apply';
+import { recordsFor, writesReviewLayer, withGameReview } from '../lib/gameReviewBridge';
 
 // Larry-Duet's sending, for the whole app (docs/2026-12-14-larry-duet-
 // contract.md): headless, mounted once, working only on a device signed in to
@@ -21,6 +24,7 @@ import {
 // The rules are in lib/duet (tested); this only wires them to Lichess and the store.
 
 const DuetContext = createContext(null);
+const PER_LOOK_IN = 3; // deliveries read in one look at most
 export const useDuet = () => useContext(DuetContext);
 
 const LOOK_EVERY = 5 * 60e3;
@@ -41,7 +45,7 @@ export function DuetProvider({ children }) {
   const [looking, setLooking] = useState(false);
   const stateRef = useRef(state);
   stateRef.current = state;
-  const studies = useRef({ user: '', desk: null, at: 0 });
+  const studies = useRef({ user: '', desk: null, reviews: [], at: 0 });
   const seen = useRef(loadSeen());
   const chain = useRef(Promise.resolve());
   const lastLook = useRef(0);
@@ -57,7 +61,7 @@ export function DuetProvider({ children }) {
   useEffect(() => {
     if (auth) return;
     setLook((l) => (l?.err ? { err: l.err } : null));
-    studies.current = { user: '', desk: null, at: 0 };
+    studies.current = { user: '', desk: null, reviews: [], at: 0 };
   }, [auth]);
 
   // The library's games that can go, by their Larry-Duet id (only worked out
@@ -97,7 +101,7 @@ export function DuetProvider({ children }) {
     const s = studies.current;
     if (s.user === a.user && s.desk && Date.now() - s.at < STUDIES_FOR) return s.desk;
     const ours = ourStudies(await li.studies(a.user));
-    studies.current = { user: a.user, desk: ours.desk[0] ?? null, at: Date.now() };
+    studies.current = { user: a.user, desk: ours.desk[0] ?? null, reviews: ours.reviews, at: Date.now() };
     return studies.current.desk;
   };
 
@@ -119,7 +123,9 @@ export function DuetProvider({ children }) {
       sent.push({ g, req });
     }
     if (sent.length) {
-      dispatch({ type: 'setSettings', settings: { duetGames: withAsked(duetGamesOf(stateRef.current.settings), sent.map((x) => x.g), at, { pri }) } });
+      const games = {};
+      for (const { g, req } of sent) games[g.id] = { a: req.at, s: g.moves.s, p: pri ? req.at : null };
+      dispatch({ type: 'setDuetGames', games });
       setLook((l) => {
         if (!l?.rq) return l;
         const rq = new Map(l.rq);
@@ -129,6 +135,80 @@ export function DuetProvider({ children }) {
     }
     return sent.length;
   };
+
+  // A game's records written back the way Game Review writes them: onto the
+  // game, or — a student's own game — into the coach's review layer, sent to them.
+  const writeRecords = (g, records) => {
+    const stamped = { ...records, at: Date.now() };
+    if (writesReviewLayer(g.game, g.player)) {
+      const body = withGameReview(g.game.review?.body, g.game, stamped);
+      dispatch({ type: 'setGameReview', playerId: g.player.id, gameId: g.game.id, body, publish: true });
+    } else {
+      dispatch({ type: 'setGameReviewRecords', playerId: g.player.id, gameId: g.game.id, records: stamped });
+    }
+  };
+  const setMark = (id, entry) => dispatch({ type: 'setDuetGames', games: { [id]: entry } });
+
+  // A delivery's packet, from its chapter: the one made at x (or the newest after it).
+  const packetAt = async (li, studyId, chapterId, id, x) => {
+    const body = await li.chapter(studyId, chapterId);
+    const recs = markersOf(body, 'dzp').filter((r) => r.id === id && r.x >= x).sort((p, q) => (p.x === x ? -1 : q.x === x ? 1 : q.x - p.x));
+    return recs[0] ? readPacket(recs[0]) : null;
+  };
+
+  // The Mac's deliveries (its check-in lists them) into their games: each read
+  // once, checked at the door, added add-only — a few a look.
+  const receive = async (li, a, desk) => {
+    const reviews = new Set(studies.current.reviews);
+    const byId = new Map(gamesRef.current.map((g) => [g.id, g]));
+    const marks = duetGamesOf(stateRef.current.settings);
+    const seenIds = new Set();
+    const due = (desk.hb?.d ?? [])
+      .filter(([id, x, studyId]) => byId.has(id) && reviews.has(studyId)
+        && x > Math.max(marks[id]?.x ?? 0, marks[id]?.u ?? 0, marks[id]?.f ?? 0))
+      .sort((p, q) => q[1] - p[1])
+      .filter(([id]) => (seenIds.has(id) ? false : seenIds.add(id))) // the newest delivery a game, one a look
+      .slice(0, PER_LOOK_IN);
+    for (const [id, x, studyId, chapterId] of due) {
+      const g = gamesRef.current.find((y) => y.id === id); // as the library is now
+      const now = Date.now();
+      const read = await packetAt(li, studyId, chapterId, id, x);
+      if (!read) continue; // not there yet: the next look
+      const P = read.P;
+      const verdict = read.bad ?? doorCheck(P, { moves: g.game.moves, me: g.side, account: a.user });
+      const base = marks[id] ? {} : { a: now, s: g.moves.s }; // a delivery for a game asked from elsewhere
+      if (!verdict.ok) {
+        setMark(id, { ...base, f: P?.x ?? x, fc: verdict.code, ft: now });
+        continue;
+      }
+      const res = addDelivery(recordsFor(g.game, g.player) ?? { note: '', an: '' }, P);
+      if (res.marks === 'added' || res.review === 'added') writeRecords(g, res.records);
+      setMark(id, {
+        ...base, x: P.x, t: now, c: `${studyId}/${chapterId}`, d: res.prints.join(''),
+        w: res.marks === 'long' ? 'long' : res.review === 'full' ? 'full' : null,
+      });
+    }
+  };
+
+  // Larry-Duet's analysis off a game: what is still exactly as it was added.
+  const undo = useCallback((game) => queue(async () => {
+    const a = readAuth();
+    const g = gamesRef.current.find((y) => y.game.id === game?.id);
+    const m = g ? duetGamesOf(stateRef.current.settings)[g.id] : null;
+    if (!a || !g || !m?.x || !m.c) return false;
+    try {
+      const [studyId, chapterId] = m.c.split('/');
+      const read = await packetAt(makeLichess(a.token), studyId, chapterId, g.id, m.x);
+      if (!read?.P || read.P.x !== m.x) return false;
+      const records = recordsFor(g.game, g.player) ?? { note: '', an: '' };
+      writeRecords(g, undoDelivery(records, read.P, printsOf(m)));
+      setMark(g.id, { u: m.x, ut: Date.now() });
+      return true;
+    } catch (e) {
+      failed(e);
+      return false;
+    }
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A look: the desk read, then whatever is due sent.
   const lookNow = useCallback(() => queue(async () => {
@@ -146,6 +226,7 @@ export function DuetProvider({ children }) {
       const now = Date.now();
       seen.current = updateSeen(seen.current, gamesRef.current, now);
       keepSeen(seen.current);
+      await receive(li, a, desk);
       if (desk.pz?.on === 1) return; // reviews paused: nothing sent
       const due = toSend({ games: gamesRef.current, marks: duetGamesOf(stateRef.current.settings), desk, seen: seen.current, now });
       if (due.length) await send(li, deskId, due);
@@ -198,10 +279,12 @@ export function DuetProvider({ children }) {
 
   const value = useMemo(() => {
     const on = Boolean(auth && look?.desk);
-    const counts = { games: games.length, sent: 0, left: 0 };
+    const counts = { games: games.length, sent: 0, left: 0, on: 0 };
     for (const g of games) {
-      if (marks[g.id]?.s === g.moves.s) counts.sent += 1;
+      const m = marks[g.id];
+      if (m?.s === g.moves.s) counts.sent += 1;
       else counts.left += 1;
+      if (m?.t && m.t >= Math.max(m.ut ?? 0, m.ft ?? 0)) counts.on += 1;
     }
     return {
       auth,
@@ -217,10 +300,11 @@ export function DuetProvider({ children }) {
       statusFor: (game) => {
         if (!on) return null;
         const g = byGameId.get(game?.id);
-        return g ? statusOf(g, marks, look, WHY) : null;
+        return g ? statusOf(g, marks, look, WHY, SAY) : null;
       },
+      undo,
     };
-  }, [auth, look, looking, games, byGameId, marks, lookNow, ask, prioritize]);
+  }, [auth, look, looking, games, byGameId, marks, lookNow, ask, prioritize, undo]);
 
   return <DuetContext.Provider value={value}>{children}</DuetContext.Provider>;
 }

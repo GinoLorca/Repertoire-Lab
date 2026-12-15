@@ -47,6 +47,14 @@ export function makeLichess(token, { fetchFn = fetch, now = () => Date.now(), na
       if (!res.ok) throw Object.assign(new Error(`Lichess answered ${res.status}`), { status: res.status });
       return chaptersOf(await res.text());
     },
+    // One chapter's body (a delivery), or '' when it isn't there.
+    async chapter(studyId, chapterId) {
+      const res = await call(`/api/study/${studyId}/${chapterId}.pgn?comments=true&variations=false&clocks=false&orientation=false`, { headers: { Accept: 'application/x-chess-pgn' } });
+      if (res.status === 404) return '';
+      if (!res.ok) throw Object.assign(new Error(`Lichess answered ${res.status}`), { status: res.status });
+      const text = await res.text();
+      return chaptersOf(text)[0]?.body ?? text;
+    },
     // A chapter written into a study, from its PGN.
     async addChapter(studyId, pgn) {
       const res = await call(`/api/study/${studyId}/import-pgn`, { method: 'POST', body: new URLSearchParams({ pgn, orientation: 'white' }) });
