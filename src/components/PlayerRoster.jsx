@@ -44,6 +44,8 @@ import { lineFor as lineToOpen } from '../lib/curate';
 import { parseDoc, docFromGame, docIsEmpty } from '../lib/analysisDoc';
 import { seedFor } from '../lib/studioSeed';
 import ReviewsInProgress from './ReviewsInProgress';
+import DuetChip from './DuetChip';
+import { useDuet } from './DuetProvider';
 import { formatGameDate } from '../lib/gameDate';
 
 // The handles a player is known by, with whatever live ratings we last fetched
@@ -322,6 +324,8 @@ function GameRow({
           </span>
         )}
       </div>
+      {/* Larry-Duet on the coach's signed-in devices: where this game stands with the Mac. */}
+      <DuetChip game={game} />
 
       <div className="game-cat-row">
         <span className={`cat-chip ${category.kind}`} title={category.auto ? 'Recognised from your repertoire' : 'You filed this one here'}>
@@ -471,6 +475,7 @@ function PlayerPage({
   onOpenLessons, initialTab = null, onTabChange, backToList = true,
 }) {
   const { state, dispatch } = useStore();
+  const duet = useDuet();
   const [viewingGameId, setViewingGameId] = useState(null);
   const [editing, setEditing] = useState(null); // 'new' | game | { isNew, meta } (prefilled)
   // Opens on the dashboard when there's a US Chess ID — unless the student
@@ -1138,9 +1143,9 @@ function PlayerPage({
             review={reviewActionFor(game, player, state.players)}
             onEdit={() => setEditing(game)}
             onView={() => setViewingGameId(game.id)}
-            onAnalyze={() => onAnalyze(lineFor(game, { subtitle: category.label }))}
-            onGameStudio={onGameStudio && (() => onGameStudio(lineFor(game, { subtitle: category.label })))}
-            onGameReview={onGameReview && (() => onGameReview(lineFor(game)))}
+            onAnalyze={() => { duet?.prioritize(game); onAnalyze(lineFor(game, { subtitle: category.label })); }}
+            onGameStudio={onGameStudio && (() => { duet?.prioritize(game); onGameStudio(lineFor(game, { subtitle: category.label })); })}
+            onGameReview={onGameReview && (() => { duet?.prioritize(game); onGameReview(lineFor(game)); })}
             onSetCategory={(categoryId) => dispatch({
               type: 'setGameCategory', playerId: player.id, gameId: game.id, categoryId,
             })}

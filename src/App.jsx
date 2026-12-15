@@ -5,6 +5,7 @@ import React, {
 import { StoreProvider, useStore } from './store';
 import { CloudProvider, useCloud } from './lib/cloud/useCloud';
 import { GameLinkProvider } from './components/GameLinkProvider';
+import { DuetProvider } from './components/DuetProvider';
 import { unseenStudentGames, gameSummary } from './lib/cloud/gameLink';
 import { openPlayerCard } from './lib/openPlayer';
 import { resolveTheme, applyTheme, applyBackground, applySkin, watchSystemTheme } from './lib/theme';
@@ -1295,15 +1296,19 @@ export default function App() {
         {/* Games shared with linked students, sent and mirrored from any
             screen — see GameLinkProvider. */}
         <GameLinkProvider>
-          {/* Draw on any board from anywhere — see TelestratorProvider. */}
-          <TelestratorProvider>
-            <AppInner />
-            {/* A coach's review, read over whatever screen is up. */}
-            <ReviewReaderHost />
-            <CoachGamesToast />
-            <StudentGamesToast />
-            <UpdateBar />
-          </TelestratorProvider>
+          {/* Larry-Duet: the library's games to the Mac, on the coach's
+              signed-in devices — see DuetProvider. */}
+          <DuetProvider>
+            {/* Draw on any board from anywhere — see TelestratorProvider. */}
+            <TelestratorProvider>
+              <AppInner />
+              {/* A coach's review, read over whatever screen is up. */}
+              <ReviewReaderHost />
+              <CoachGamesToast />
+              <StudentGamesToast />
+              <UpdateBar />
+            </TelestratorProvider>
+          </DuetProvider>
         </GameLinkProvider>
       </CloudProvider>
     </StoreProvider>

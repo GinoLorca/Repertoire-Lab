@@ -40,9 +40,12 @@ export function cleanAuth(a) {
     how: a.how === 'pasted' ? 'pasted' : 'oauth',
   };
 }
+// A sign-in or a sign-out here is heard app-wide (DuetProvider).
+export const AUTH_EVENT = 'rl-lichess-auth';
+const told = () => { try { window.dispatchEvent(new Event(AUTH_EVENT)); } catch { /* not in a page */ } };
 export const readAuth = (store = local()) => cleanAuth(readJson(store, AUTH_KEY));
-export const saveAuth = (a, store = local()) => writeJson(store, AUTH_KEY, cleanAuth(a));
-export const clearAuth = (store = local()) => writeJson(store, AUTH_KEY, null);
+export const saveAuth = (a, store = local()) => { writeJson(store, AUTH_KEY, cleanAuth(a)); told(); };
+export const clearAuth = (store = local()) => { writeJson(store, AUTH_KEY, null); told(); };
 export const hasScopes = (scopes) => SCOPES.every((s) => (scopes ?? []).includes(s));
 
 // ---------- PKCE ----------

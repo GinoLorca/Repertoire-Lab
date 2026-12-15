@@ -1,28 +1,29 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { arcadeId } from '../lib/gameReviewBridge';
 import {
-  readAuth, startSignIn, takeReturn, finishSignIn, acceptToken, signOut, clearAuth, tokenPageUrl,
+  startSignIn, takeReturn, finishSignIn, acceptToken, signOut, tokenPageUrl,
 } from '../lib/duet/lichessAuth';
-import { makeLichess, ourStudies } from '../lib/duet/lichessStudies';
-import { readDesk, macLine, ago, WHY } from '../lib/duet/protocol';
+import { macLine, ago, WHY } from '../lib/duet/protocol';
+import { useDuet } from '../components/DuetProvider';
 
-// Settings → Larry-Duet: the coach's Lichess sign-in on this device, and what
-// the Mac says (docs/2026-12-14-larry-duet-contract.md). The sign-in stays on
-// this device; students never need one.
+// Settings → Larry-Duet: the coach's Lichess sign-in on this device, what the
+// Mac says, and how far the library has gone to it
+// (docs/2026-12-14-larry-duet-contract.md). The looking and sending is
+// DuetProvider's, for the whole app; this shows it. The sign-in stays on this
+// device; students never need one.
 export default function LarryDuetSection() {
   const { state } = useStore();
-  const [auth, setAuth] = useState(() => readAuth());
+  const duet = useDuet();
+  const auth = duet?.auth ?? null;
+  const look = duet?.look ?? null;
+  const looking = Boolean(duet?.looking);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [note, setNote] = useState(null);
   const [pasting, setPasting] = useState(false);
   const [token, setToken] = useState('');
-  // What the desk said at the last look: { desk: bool, hb, waitingHere, at }.
-  const [look, setLook] = useState(null);
-  const [looking, setLooking] = useState(false);
   const [, tick] = useState(0);
-  const lookAt = useRef(0);
 
   // A game's name here, by its Larry-Duet id.
   const names = useMemo(() => {
@@ -39,43 +40,10 @@ export default function LarryDuetSection() {
     if (!ret) return;
     setBusy(true);
     finishSignIn(ret)
-      .then((r) => {
-        if (r.ok) { setAuth(r.auth); setNote(`Signed in to Lichess as ${r.auth.user}.`); } else setError(r.why);
-      })
+      .then((r) => { if (r.ok) setNote(`Signed in to Lichess as ${r.auth.user}.`); else setError(r.why); })
       .catch(() => setError('Lichess couldn’t be reached to finish signing in. Try again.'))
       .finally(() => setBusy(false));
   }, []);
-
-  const check = async (force = false) => {
-    const a = readAuth();
-    if (!a || looking) return;
-    if (!force && Date.now() - lookAt.current < 60e3) return;
-    lookAt.current = Date.now();
-    setLooking(true);
-    setError(null);
-    try {
-      const li = makeLichess(a.token);
-      const ours = ourStudies(await li.studies(a.user));
-      if (!ours.desk.length) {
-        setLook({ desk: false, hb: null, waitingHere: 0, at: Date.now() });
-        return;
-      }
-      const desk = readDesk(await li.chapters(ours.desk[0]));
-      setLook({ desk: true, hb: desk.hb, waitingHere: desk.rq.size, at: Date.now() });
-    } catch (e) {
-      if (e?.status === 401) {
-        clearAuth();
-        setAuth(null);
-        setLook(null);
-        setError('Your Lichess sign-in has expired or was revoked. Sign in again.');
-      } else if (e?.status === 429) setError('Lichess asked to slow down. Try again in a minute.');
-      else setError('Lichess couldn’t be reached. Check the connection and try again.');
-    } finally {
-      setLooking(false);
-    }
-  };
-
-  useEffect(() => { if (auth) check(true); }, [auth?.token]); // eslint-disable-line react-hooks/exhaustive-deps
   // The "checked … ago" stays true while the tab is open.
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 30e3);
@@ -93,27 +61,28 @@ export default function LarryDuetSection() {
     setBusy(true);
     try {
       const r = await acceptToken(token, 'pasted');
-      if (r.ok) { setAuth(r.auth); setToken(''); setPasting(false); setNote(`Signed in to Lichess as ${r.auth.user}.`); } else setError(r.why);
+      if (r.ok) { setToken(''); setPasting(false); setNote(`Signed in to Lichess as ${r.auth.user}.`); } else setError(r.why);
     } catch { setError('Lichess couldn’t be reached to check the token. Try again.'); }
     setBusy(false);
   };
   const out = async () => {
     if (!window.confirm('Sign out of Lichess on this device? Larry-Duet stops sending games from here until you sign in again.')) return;
     await signOut();
-    setAuth(null);
-    setLook(null);
     setNote('Signed out of Lichess on this device.');
   };
 
   const line = look?.desk ? macLine(look.hb, Date.now(), (id) => names.get(id) ?? '') : null;
   const failed = look?.hb ? look.hb.q.filter((x) => x[1] === 'failed' && names.has(x[0])) : [];
+  const counts = duet?.counts;
+  const shownError = error || look?.err || null;
 
   return (
     <>
       <p className="hint">
         Larry-Duet analyses the over-the-board games you add — yours and your students’ — on your Mac, and adds its badges,
-        CLAMP letters, tactics, arrows, comments and written review to each game. Repertoire Lab talks to your Mac through two
-        private studies on your Lichess account, so it needs your Lichess sign-in on this device. Your students never need one.
+        CLAMP letters, tactics, arrows, comments and written review to each game. Every game you add goes to your Mac on its own,
+        and the games already in your library go once, newest first. Repertoire Lab talks to your Mac through two private studies
+        on your Lichess account, so it needs your Lichess sign-in on this device. Your students never need one.
       </p>
 
       {!auth && (
@@ -142,7 +111,7 @@ export default function LarryDuetSection() {
                   type="password"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
-                  placeholder="lip_…"
+                  placeholder="Your Lichess token"
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -162,11 +131,11 @@ export default function LarryDuetSection() {
             <button type="button" className="small ghost danger" onClick={out}>Sign out</button>
           </div>
           <div className="duet-status" aria-live="polite">
-            {!look && <p className="muted-note">{looking ? 'Asking Lichess…' : 'Not checked yet.'}</p>}
-            {look && !look.desk && (
+            {!look?.at && <p className="muted-note">{looking ? 'Asking Lichess…' : 'Not checked yet.'}</p>}
+            {look?.at && !look.desk && (
               <p className="hint">
                 Repertoire Lab’s Larry-Duet studies aren’t on your Lichess account yet. Your Mac makes them when it’s set up for
-                Repertoire Lab (the instructions are in docs/2026-12-14-larry-duet-contract.md).
+                Repertoire Lab (the instructions are in docs/2026-12-14-larry-duet-contract.md). Nothing is sent until then.
               </p>
             )}
             {line && (
@@ -180,7 +149,7 @@ export default function LarryDuetSection() {
                       line.counts.failed && `${line.counts.failed} couldn’t be done`,
                       line.counts.done && `${line.counts.done} done`,
                     ].filter(Boolean).join(' · ') || 'No games in its line.'}
-                    {look.waitingHere > 0 && ` · ${look.waitingHere} not picked up yet`}
+                    {look.rq?.size > 0 && ` · ${look.rq.size} not picked up yet`}
                   </p>
                 )}
                 {failed.length > 0 && (
@@ -190,20 +159,30 @@ export default function LarryDuetSection() {
                     ))}
                   </ul>
                 )}
+                {look.pz?.on === 1 && <p className="hint">Reviews are paused on your Mac’s switch: no games are sent until it’s back on.</p>}
               </>
+            )}
+            {look?.desk && counts && (
+              <p className="duet-library">
+                {counts.games === 0
+                  ? 'Your library has no games for Larry-Duet yet: add one and it goes to your Mac on its own.'
+                  : counts.left === 0
+                    ? `All ${counts.games} games in your library have gone to your Mac.`
+                    : `Your library: ${counts.sent} of ${counts.games} games sent to your Mac, ${counts.left} to go — newest first, up to 30 waiting at a time.`}
+              </p>
             )}
           </div>
           <div className="settings-row">
-            <button type="button" className="small" onClick={() => check(true)} disabled={looking}>
+            <button type="button" className="small" onClick={() => duet?.lookNow()} disabled={looking}>
               {looking ? 'Checking…' : 'Check now'}
             </button>
-            {look && <span className="muted-note">Checked {ago(look.at, Date.now())}</span>}
+            {look?.at && <span className="muted-note">Checked {ago(look.at, Date.now())}</span>}
           </div>
         </>
       )}
 
-      {error && <p className="hint" role="alert" style={{ color: 'var(--red)' }}>{error}</p>}
-      {note && !error && <p className="hint" style={{ color: 'var(--green)' }}>{note}</p>}
+      {shownError && <p className="hint" role="alert" style={{ color: 'var(--red)' }}>{shownError}</p>}
+      {note && !shownError && <p className="hint" style={{ color: 'var(--green)' }}>{note}</p>}
     </>
   );
 }

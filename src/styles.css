@@ -7397,3 +7397,15 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .duet-mac { margin: 0; font-weight: 600; }
 .duet-mac.late { color: var(--amber); }
 .duet-failed { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.duet-library { margin: 4px 0 0; font-size: 14px; }
+/* A game's Larry-Duet line on its card (components/DuetChip). */
+.duet-chip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 2px 0 4px; }
+.duet-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.duet-chip.duet-working .duet-dot { background: var(--accent); animation: duet-pulse 1.6s ease-in-out infinite; }
+.duet-chip.duet-queued .duet-dot, .duet-chip.duet-sent .duet-dot { background: var(--accent); }
+.duet-chip.duet-done .duet-dot { background: var(--green); }
+.duet-chip.duet-failed .duet-dot { background: var(--red); }
+.duet-chip.duet-failed .duet-text { color: var(--red); }
+.duet-btn { padding: 2px 8px; min-height: 0; font-size: 12px; }
+@keyframes duet-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .duet-chip.duet-working .duet-dot { animation: none; } }
