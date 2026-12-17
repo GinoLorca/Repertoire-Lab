@@ -27,7 +27,10 @@ import { shownPick } from '../lib/pressed';
 // on the overlay (data-pick="w" | "b"), so a theme colors the marks by side;
 // { corners } draws a capture as four corner wedges in a fine edge (Chess
 // Arcade's .move-cap), --legal-cap and --legal-cap-edge, instead of a ring.
-// Stained Glass and Grand Theft use them. Without `marks`, byte for byte as before.
+// { foot } draws a quiet move as a little three-toed footprint (Dino Land's,
+// Chess Arcade's --dn-foot), --legal-foot on a --legal-foot-halo, instead of
+// a dot. Stained Glass, Grand Theft and Dino Land use them. Without `marks`,
+// byte for byte as before.
 export default function LegalDots({
   game, square: picked, boardWidth, orientation, suitPick: viewPick = null, boardId = null, suited = false, pieceSet = null,
   marks = null,
@@ -141,6 +144,7 @@ function MarkedDots({ game, square, moves, size, boardWidth, orientation, marks 
             </g>
           );
         }
+        if (!mv.captured && marks.foot) return <Footprint key={mv.to} x={x} y={y} size={size} />;
         return mv.captured ? (
           <circle
             key={mv.to}
@@ -163,5 +167,28 @@ function MarkedDots({ game, square, moves, size, boardWidth, orientation, marks 
         );
       })}
     </svg>
+  );
+}
+
+// Dino Land's move mark (Chess Arcade's --dn-foot, drawn in a -2 -2 24 26 box): a heel and three toes, toes up, in ink
+// on a cream halo so it reads on both squares; 34% of the square tall, centered, as Chess Arcade's.
+const FOOT_TOES = [[10, 4.6, 2.1, 4.2, 0], [4.2, 7.6, 2, 4, -38], [15.8, 7.6, 2, 4, 38]];
+const r2 = (v) => Math.round(v * 100) / 100;
+function Footprint({ x, y, size }) {
+  const k = (size * 0.34) / 26;
+  return (
+    <g
+      className="ld-foot"
+      transform={`translate(${r2(x + size / 2 - 10 * k)} ${r2(y + size / 2 - 11 * k)}) scale(${r2(k * 1000) / 1000})`}
+      strokeWidth={2.6}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+      style={{ fill: 'var(--legal-foot, rgba(20, 23, 29, 0.6))', stroke: 'var(--legal-foot-halo, none)' }}
+    >
+      <ellipse cx={10} cy={17} rx={4.8} ry={4.4} />
+      {FOOT_TOES.map(([cx, cy, rx, ry, rot]) => (
+        <ellipse key={rot} cx={cx} cy={cy} rx={rx} ry={ry} transform={rot ? `rotate(${rot} ${cx} ${cy})` : undefined} />
+      ))}
+    </g>
   );
 }

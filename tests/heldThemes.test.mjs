@@ -40,7 +40,7 @@ test('the switch: nothing is held now, Grand Theft and its set included', () => 
 });
 
 test('Settings > Themes: every theme, in Chess Arcade\'s order; the Piece style row likewise', () => {
-  assert.deepEqual(SKIN_CHOICES, ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon']);
+  assert.deepEqual(SKIN_CHOICES, ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon', 'dino']);
   assert.deepEqual(SKIN_CHOICES, SKIN_ORDER);
   assert.ok(PIECE_STYLE_ORDER.includes('neonPalms') && PIECE_STYLE_ORDER.includes('stainedGlass'));
   assert.ok(PIECE_THEMES.includes('neon'), 'a pick is kept for Grand Theft');

@@ -276,7 +276,20 @@ export const SKIN_SOUNDS = {
     promote: '/sounds/themes/neon/promote.mp3',
     sessionStart: '/sounds/themes/neon/matchStart.mp3',
     complete: '/sounds/themes/neon/checkmate.mp3',
+  },  // Dino Land: synthesized for the theme (Chess Arcade's test-kits/chess-arcade/dino/snd/synth_dino.py): a padded
+  // footstep, a chomp, two steps, a small rawr for check (alone), a big happy roar for checkmate, an egg hatching for
+  // promotion, log drums and a long-neck's hoot to start, a bone xylophone for a finished session.
+  dino: {
+    move: '/sounds/themes/dino/move.mp3',
+    capture: '/sounds/themes/dino/capture.mp3',
+    castle: '/sounds/themes/dino/castle.mp3',
+    check: '/sounds/themes/dino/check.mp3',
+    checkmate: '/sounds/themes/dino/checkmate.mp3',
+    promote: '/sounds/themes/dino/promote.mp3',
+    sessionStart: '/sounds/themes/dino/matchStart.mp3',
+    complete: '/sounds/themes/dino/win.mp3',
   },
+
   // Court Cards: move, capture, castle, check and checkmate are the user's own
   // playing-card recordings (2026-11-15), the same files as Chess Arcade's,
   // levelled to the sounds they replaced. Synthesized for the theme: a card
@@ -295,7 +308,7 @@ export const SKIN_SOUNDS = {
 };
 
 let soundSkin = null;
-const CHECK_ALONE_SKINS = new Set(['cards', 'glass', 'neon']);
+const CHECK_ALONE_SKINS = new Set(['cards', 'glass', 'neon', 'dino']);
 
 // Called wherever the theme is applied, so the board starts sounding like the
 // theme it's wearing.

@@ -52,6 +52,22 @@ test('marks without corners keep the rings; without side there is no data-pick',
   assert.ok(count(html, /var\(--legal-ring/g) >= 2);
 });
 
+test('marks.foot (Dino Land): a quiet move is a little footprint, toes up, at a third of the square; captures stay corners', () => {
+  const html = draw(QUEEN, 'd4', { corners: true, foot: true });
+  const g = new Chess(QUEEN);
+  const moves = [...new Map(g.moves({ square: 'd4', verbose: true }).map((mv) => [mv.to, mv])).values()];
+  const caps = moves.filter((mv) => mv.captured).length;
+  assert.equal(count(html, /<g class="ld-foot"/g), moves.length - caps, 'a footprint on each quiet move');
+  assert.equal(count(html, /<ellipse /g), (moves.length - caps) * 4, 'a heel and three toes');
+  assert.equal(count(html, /<circle /g), 0, 'no dots');
+  assert.equal(count(html, /<g class="ld-cap">/g), caps, 'captures: corners');
+  assert.match(html, /style="fill:var\(--legal-foot, [^)]+\)\);stroke:var\(--legal-foot-halo, none\)"/);
+  // on a 480 board (60 px squares) the print's box is 34% of the square tall: scale 0.7846 (60 * .34 / 26)
+  assert.match(html, /scale\(0\.78462\)/);
+  // and without foot, a theme's marks draw dots, as before
+  assert.equal(count(draw(QUEEN, 'd4', { corners: true }), /<g class="ld-foot"/g), 0);
+});
+
 test('captureCorners: four right-angled wedges in the square\'s corners', () => {
   assert.equal(captureCorners(0, 0, 100, 0.3), 'M0 0h30L0 30Z M100 0v30L70 0Z M100 100h-30L100 70Z M0 100v-30L30 100Z');
 });
@@ -67,7 +83,7 @@ test('the last move\'s to-square: its own wash and edge if a theme sets them, el
 });
 
 test('SKIN_ORDER lists the themes present, in Chess Arcade\'s order; skinMarks is a theme\'s own', () => {
-  const ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon'];
+  const ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon', 'dino'];
   assert.deepEqual(SKIN_ORDER, ORDER.filter((id) => Object.hasOwn(SKINS, id)));
   for (const id of Object.keys(SKINS)) assert.ok(SKIN_ORDER.includes(id), `${id} is offered`);
   // (a held theme, Grand Theft until its catch-up, is worn as the default theme: tests/heldThemes.test.mjs)

@@ -532,10 +532,39 @@ export const SKINS = {
       pieceLight: '#fff4e2', pieceDark: '#17111f',
     },
   },
+  // Dino Land (skin 'dino', 2026-12-16; Chess Arcade's theme): dinosaurs doodled in ink for one of the user's first
+  // graders, "playful but crafted". Every drawing is our own (no movie, toy, show or brand). Day: cream canvas and
+  // black ink; Dark: the same doodles on black. Cards are paper outlined in ink with a printed offset under them; the
+  // board is cream and fern green with a small print in each square, in an ink frame stitched like a cap's brim
+  // (boardArt: the squares clear over its picture); a legal move is a little three-toed footprint and a capture four
+  // coral corners (marks); its own Dino Doodle Chess Set and sounds (styles.css @dino, lib/sound.js).
+  dino: {
+    id: 'dino',
+    name: 'Dino Land',
+    blurb: 'Dinosaurs doodled in ink on cream canvas by day and on black by night, with stars and sparkles all round; a cream and fern-green board with little prints on the squares, and a footprint for every move.',
+    boardArt: true,
+    marks: { corners: true, foot: true },
+    light: {
+      '--bg': '#f5eedb', '--panel': '#fffaf0', '--card': '#f7efdb', '--card-hover': '#efe4ca',
+      '--border': '#e0d3b4', '--text': '#1e1b17', '--muted': '#564e44',
+      '--accent': '#1f6b36', '--accent-dim': '#257c3f',
+      '--green': '#18703a', '--red': '#b4322a', '--amber': '#9a5212', '--track': '#e0d3b4',
+      boardLight: '#f3e9cf', boardDark: '#7fb565',
+      pieceLight: '#fdf8ea', pieceDark: '#1e1b17',
+    },
+    dark: {
+      '--bg': '#1b1915', '--panel': '#25221d', '--card': '#2e2a24', '--card-hover': '#36312a',
+      '--border': '#3c372f', '--text': '#f3ead6', '--muted': '#bcb09b',
+      '--accent': '#7fd994', '--accent-dim': '#257c3f',
+      '--green': '#5cc98a', '--red': '#f07563', '--amber': '#eba85a', '--track': '#3c372f',
+      boardLight: '#f3e9cf', boardDark: '#7fb565',
+      pieceLight: '#fdf8ea', pieceDark: '#1e1b17',
+    },
+  },
 };
 
 // Every theme here, in Chess Arcade's own order (the piece-set scripts read Chess Arcade's sets for each of them).
-export const SKIN_ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon'];
+export const SKIN_ORDER = ['felt', 'hustler', 'bauhaus', 'gameboy', 'outerspace', 'drivethru', 'rose', 'chessbook', 'uptown', 'cards', 'glass', 'neon', 'dino'];
 
 // HELD: a theme with `held: true` (Grand Theft, until its catch-up; user, 2026-12-07) is in the code but never
 // worn or offered. Settings > Themes offers SKIN_CHOICES, which leaves it out; its own piece set is held with it

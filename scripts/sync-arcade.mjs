@@ -648,7 +648,7 @@ const BRIDGE = String.raw`
       // newer than it) leaves the theme's own set.
       look(o){
         o = o || {};
-        const SK = ['felt','hustler','bauhaus','gameboy','outerspace','drivethru','rose','chessbook','uptown','cards','glass','neon','custom'];
+        const SK = ['felt','hustler','bauhaus','gameboy','outerspace','drivethru','rose','chessbook','uptown','cards','glass','neon','dino','custom'];
         const skin = SK.indexOf(o.skin)>=0 ? o.skin : 'custom';
         const theme = o.theme==='light' ? 'light' : 'dark';
         const col = (v)=> typeof v==='string' && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\))$/i.test(v.trim()) ? v.trim() : null;

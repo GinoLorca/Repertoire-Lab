@@ -7391,6 +7391,140 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .board-preview[data-pv="neon"] { background: url("/themes/neon/gt/nn-board.webp") 0 0 / 400% 400% no-repeat, #167b80; }
 .board-preview[data-pv="neon"] .bpv-sq { background: transparent !important; }
 /* @neon:end */
+/* @dino */
+/* ---------- Dino Land (skin 'dino'): Chess Arcade's theme (2026-12-16) ----------
+   Dinosaurs for one of the user's first graders, "playful but crafted", in the style of the user's reference: hand-inked
+   doodles on canvas, flat spot colors scattered like confetti, stars and sparkles. Every drawing is our own (no movie,
+   toy, show or brand: nobody's characters, names or art). Light: cream canvas and black ink; Dark: black canvas and
+   cream ink, the same colors. Cards are paper outlined in ink with a printed offset under them, as a sticker or a
+   screen print sits a hair off; the board is cream and fern green with a small print in each square (its own picture:
+   the squares are clear over it), in an ink frame stitched like a cap's brim. A legal move is a little three-toed
+   footprint (components/LegalDots, marks.foot), a capture four coral corners. The pieces are the Dino Doodle Chess Set
+   (pieceArt.gen.js), the sounds its own (lib/sound.js). Nothing animates; the wallpaper and the board are painted once.
+   The pictures are Chess Arcade's, byte for byte (public/themes/dino). */
+
+/* This app's own tokens for the theme: RL's dark face is the base, light below. */
+:root[data-skin="dino"] {
+  --radius: 14px;
+  --dn-wall: url("/themes/dino/dn-wall-n.svg");
+  --dn-line: rgba(243, 234, 214, 0.86); --dn-off: #3fa65a;
+  --dn-title: #f3ead6; --dn-plaque: #25221d;
+  --dn-frame: #2a2620; --dn-stitch: rgba(243, 234, 214, 0.62);
+  --dn-brass: #4cba68; --dn-brass-soft: #62c97d; --dn-brass-ink: #0f1d10;
+  --dn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -14px rgba(0, 0, 0, 0.8);
+  --dn-lm: rgba(246, 212, 58, 0.46); --dn-lm-d: rgba(250, 226, 90, 0.42); --dn-lm-edge: #f0c21f;
+  --dn-pick-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='5.2' y='5.2' width='89.6' height='89.6' rx='15' fill='none' stroke='%231e1b17' stroke-width='10.4'/%3E%3Crect x='5.2' y='5.2' width='89.6' height='89.6' rx='15' fill='none' stroke='%23f6d43a' stroke-width='5.2'/%3E%3C/svg%3E");
+  --legal-foot: #1e1b17; --legal-foot-halo: #f5eedb;
+  --legal-cap: #ee5c47; --legal-cap-edge: rgba(238, 92, 71, 0);
+  --check-glow: none;
+  --check-ring: inset 0 0 0 3px #ee5c47, inset 0 0 22px rgba(238, 92, 71, 0.85);
+}
+:root[data-skin="dino"][data-theme="light"] {
+  --dn-wall: url("/themes/dino/dn-wall-d.svg");
+  --dn-line: #1e1b17; --dn-off: rgba(30, 27, 23, 0.92);
+  --dn-title: #1e1b17; --dn-plaque: #fffaf0;
+  --dn-frame: #1e1b17; --dn-stitch: rgba(245, 238, 219, 0.78);
+  --dn-brass: #257c3f; --dn-brass-soft: #2f9a4f; --dn-brass-ink: #ffffff;
+  --dn-shadow: 0 1px 2px rgba(40, 30, 18, 0.12), 0 10px 22px -14px rgba(40, 30, 18, 0.35);
+}
+
+/* The page: the doodle print, one 960 px tile painted once on the fixed layer under everything. Your own picture, or
+   "Theme wallpaper" off, replaces it. */
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) { background: var(--bg); }
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) body { background: transparent; }
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) body::before {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: var(--dn-wall) 50% 0 / 960px 960px repeat, var(--bg);
+}
+
+/* Repertoire Lab sets more of its words straight on the page than Chess Arcade does: over the doodles they stand on a
+   plaque of plain paper (solid: no doodle shows through), drawn by a shadow round the words, so nothing moves (Grand
+   Theft's and Stained Glass's lists). */
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) :is(.page-head .muted-note, .page > .muted-note, .breadcrumb, .search-crumbs, .group-row-crumbs, .chapter-progress, .draw-hint, .draw-hint-line, .arrow-profile, .roster-subtitle, .gr-empty, .page > p.hint) {
+  background-color: var(--dn-plaque); box-shadow: 0 0 0 5px var(--dn-plaque); border-radius: 4px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) :is(.page > p.hint, .page > .muted-note, .breadcrumb, .search-crumbs, .group-row-crumbs, .chapter-progress, .roster-subtitle, .gr-empty, .draw-hint) { width: fit-content; }
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) :is(.settings-tab, .add-card, .add-course, .chapter-video.empty, .dropzone:not(.drag):not(.over)) { background-color: var(--dn-plaque); }
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) :is(.empty-note, .player-summary) {
+  background-color: var(--dn-plaque); box-shadow: 0 0 0 6px var(--dn-plaque); border-radius: 6px;
+}
+:root[data-skin="dino"]:not(.has-custom-bg):not(.no-skin-wall) .board-editor-panel {
+  background-color: var(--dn-plaque); box-shadow: 0 0 0 10px var(--dn-plaque); border-radius: 6px;
+}
+
+/* Type: a hand-lettered face for the titles (Shantell Sans where it's installed, as in Chess Arcade; Lilita One, this
+   app's own round display face, stands in). */
+:root[data-skin="dino"] .topbar .logo,
+:root[data-skin="dino"] .page-head h1,
+:root[data-skin="dino"] .settings-head h2,
+:root[data-skin="dino"] .modal h3,
+:root[data-skin="dino"] .modal .page-head h2 {
+  font-family: 'Shantell Sans', 'Lilita One', 'Jost', system-ui, sans-serif; font-weight: 400; letter-spacing: 0.01em;
+  color: var(--dn-title);
+}
+
+/* Cards: paper outlined in ink (a second line drawn inside the border, so nothing moves) and a printed offset under
+   them (black by day, the T-rex's green by night). Every card keeps its size; dialogs too. */
+:root[data-skin="dino"] .topbar { border-bottom-color: var(--dn-line); box-shadow: 0 1px 0 var(--dn-line); }
+:root[data-skin="dino"] :is(.chapter-card, .opening-row, .variation-row, .course-options, .scope-card, .practice-status, .settings-section, .panel:not(.dock-placeholder)) {
+  border-color: var(--dn-line);
+  box-shadow: inset 0 0 0 1px var(--dn-line), 4px 4px 0 0 var(--dn-off);
+}
+:root[data-skin="dino"] :is(.modal, .sheet) { border-color: var(--dn-line); box-shadow: inset 0 0 0 1px var(--dn-line), 5px 5px 0 0 var(--dn-off), var(--dn-shadow); }
+
+/* Buttons: the plain ones paper in an ink line, the main action green with the printed offset. */
+:root[data-skin="dino"] button.ghost { background-color: var(--panel); border-color: var(--dn-line); }
+:root[data-skin="dino"] button.ghost:hover:not(:disabled) { background-color: var(--card-hover); }
+:root[data-skin="dino"] .page-head button:not(.primary):not(.ghost):not(.star-btn):not(.active):not(:is(.tabs, .mode-tabs, .side-tabs, .settings-tabs, .review-tabs, .player-tabs, .moment-tabs) button),
+:root[data-skin="dino"] .row-foot button:not(.primary),
+:root[data-skin="dino"] .practice-actions button:not(.primary):not(.ghost) {
+  background: var(--panel); border-color: var(--dn-line);
+}
+:root[data-skin="dino"] button.primary { background: var(--dn-brass); border-color: var(--dn-line); color: var(--dn-brass-ink); box-shadow: 2px 2px 0 0 var(--dn-off); }
+:root[data-skin="dino"] button.primary:hover:not(:disabled) { background: var(--dn-brass-soft); border-color: var(--dn-line); color: var(--dn-brass-ink); }
+/* A button you can't press yet: drawn whole (no see-through fade, so no doodle shows through the words), its words
+   muted and its line dashed, "not yet". */
+:root[data-skin="dino"] button:disabled { opacity: 1; color: var(--muted); border-style: dashed; }
+:root[data-skin="dino"] button.primary:disabled { background: var(--card); border-color: var(--muted); color: var(--muted); box-shadow: none; }
+
+/* After dark the accent is a light green (Chess Arcade's own text green): its fills take the page's dark ground as
+   text (10:1), as Court Cards' gold and Grand Theft's pink do. */
+:root[data-skin="dino"][data-theme="dark"] :is(.learn-btn .badge, .vl-item.active, .avatar-pick-badge, .mt-move.current, .link-pill.new, .cv-back-n, .video-link-n) { color: var(--bg); }
+:root[data-skin="dino"][data-theme="dark"] .vl-item.active .vl-dot { border-color: var(--bg); color: var(--bg); }
+
+/* ---- The board: cream and fern-green canvas, a small print in each square (the board's own picture under clear
+   squares), in an ink frame (box-shadow, within 5px as every theme's) stitched round like a cap's brim (a dashed
+   outline in the middle of the frame: no extra layer, nothing per move). Before & After keeps its blue and green rings. */
+:root[data-skin="dino"] [data-boardid] {
+  background: url("/themes/dino/dn-board.svg") 0 0 / 100% 100% no-repeat, #f3e9cf;
+  box-shadow: 0 0 0 5px var(--dn-frame), var(--dn-shadow);
+  outline: 1.25px dashed var(--dn-stitch); outline-offset: 1.9px;
+}
+:root[data-skin="dino"] .moment-board.after [data-boardid] { box-shadow: 0 0 0 3.5px var(--dn-frame), 0 0 0 5.5px #3b9cffaa; outline: none; }
+:root[data-skin="dino"] .moment-board.better [data-boardid] { box-shadow: 0 0 0 3.5px var(--dn-frame), 0 0 0 5.5px #2ecc71aa; outline: none; }
+/* Coordinates in the titles' face: fern green on cream, ink on green (the color is inline, hence !important). */
+:root[data-skin="dino"] [data-square] > div > div[style*="position: absolute"] { font-family: 'Shantell Sans', 'Lilita One', 'Jost', system-ui, sans-serif; font-weight: 400; }
+:root[data-skin="dino"] [data-square-color="white"] > div > div[style*="position: absolute"] { color: #2f6b3a !important; }
+:root[data-skin="dino"] [data-square-color="black"] > div > div[style*="position: absolute"] { color: #1e1b17 !important; }
+
+/* ---- Square states (lib/legalMoves reads these): the last move a yellow highlighter wash with a yellow edge; picked:
+   a yellow ring drawn in ink; check: a coral ring glowing in from the edges. */
+:root[data-skin="dino"] [data-square-color="white"] {
+  --last-move-wash: var(--dn-lm); --last-move-edge: inset 0 0 0 3px var(--dn-lm-edge);
+  --picked-wash: var(--dn-pick-img) center / 100% 100% no-repeat;
+}
+:root[data-skin="dino"] [data-square-color="black"] {
+  --last-move-wash: var(--dn-lm-d); --last-move-edge: inset 0 0 0 3px var(--dn-lm-edge);
+  --picked-wash: var(--dn-pick-img) center / 100% 100% no-repeat;
+}
+/* Moves: a little footprint (ink on a cream halo), a capture four coral corners (components/LegalDots, marks). */
+:root[data-skin="dino"] .legal-dots.marked .ld-foot { opacity: 0.88; }
+
+/* Settings' theme card: the corner of the board picture under its pieces. */
+.board-preview[data-pv="dino"] { background: url("/themes/dino/dn-board.svg") 0 0 / 400% 400% no-repeat, #f3e9cf; }
+.board-preview[data-pv="dino"] .bpv-sq { background: transparent !important; }
+/* @dino:end */
 
 /* Settings → Larry-Duet (views/LarryDuetSection): what the Mac says. */
 .duet-status { display: flex; flex-direction: column; gap: 4px; }

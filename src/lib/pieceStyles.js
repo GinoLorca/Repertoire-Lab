@@ -28,7 +28,7 @@ export { PIECE_STYLE_LABELS, PIECE_STYLE_HINTS };
 // ported and has been seen in screenshots.
 export const RL_PIECE_STYLES = [
   'default', 'wavyCoach', 'rimLight', 'royalMinimal', 'courtCards', 'cardCrown', 'minimalOne', 'minimalTwo', 'bauhausOriginal',
-  'stainedGlass', 'neonPalms',
+  'stainedGlass', 'neonPalms', 'dinoDoodle',
 ];
 // HELD with its theme (lib/skins.js `held`): a set ported here but
 // never offered or drawn. The Piece style row leaves it out, and a saved pick of it, from anywhere, quietly draws the
@@ -243,6 +243,7 @@ export const PIECE_FIT = {
   // Default set's own 45 box, so drawn in their own box they stand exactly where Repertoire Lab's Default pieces stand
   // (Stained Glass measured: base 91.3% down, every piece inside 3%-97%, clear of Uptown's tab). tests/pieceStyles
   // exempts a 45-box set.
+  // The Dino Doodle Chess Set (2026-12-16) is drawn in that 45 box too: none.
 };
 const CA_SCALE = 0.8;
 const round2 = (v) => Math.round(v * 100) / 100;
