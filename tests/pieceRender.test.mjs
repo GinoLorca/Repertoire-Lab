@@ -79,7 +79,8 @@ test('Chess Arcade’s sets: named, fitted, in their CSS colors, decoration only
       assert.ok(!/LIGHT|DARK/.test(html), `${set} ${code}: no ink placeholders`);
       // every drawing element of the tree is drawn, in order
       const tags = (n, out = []) => { if (Array.isArray(n)) n.forEach((x) => tags(x, out)); else if (n) { out.push(n.t); tags(n.c, out); } return out; };
-      assert.deepEqual(html.match(/<(svg|g|path|circle)\b/g).map((t) => t.slice(1)), tags(PIECE_ART[set][code]), `${set} ${code} elements`);
+      // (every tag the sync lets through: the Dino Doodle Chess Set's pawn and queen, 2026-12-18, have ellipses)
+      assert.deepEqual(html.match(/<(svg|g|path|circle|ellipse|rect|polygon|polyline|line)\b/g).map((t) => t.slice(1)), tags(PIECE_ART[set][code]), `${set} ${code} elements`);
     }
   }
 });
