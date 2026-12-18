@@ -201,7 +201,7 @@ export function withGameReview(body, game, records) {
 
 // Whose game it is: the side on record, else the side whose name is the
 // player's, else White.
-function sideFor(game, player) {
+export function sideFor(game, player) {
   const c = game?.meta?.color;
   if (c === 'white' || c === 'black') return c;
   const names = [player?.name, player?.profile?.chesscom, player?.profile?.lichess]

@@ -45,6 +45,7 @@ import { parseDoc, docFromGame, docIsEmpty } from '../lib/analysisDoc';
 import { seedFor } from '../lib/studioSeed';
 import ReviewsInProgress from './ReviewsInProgress';
 import DuetChip from './DuetChip';
+import GameClamp from './GameClamp';
 import { useDuet } from './DuetProvider';
 import { formatGameDate } from '../lib/gameDate';
 
@@ -256,7 +257,7 @@ function CategorySelect({ value, options, onChange }) {
 
 function GameRow({
   game, playerId, category, options, state, onAnalyze, onGameStudio, onGameReview, onView, onEdit, onSetCategory, onSetPhoto,
-  onDelete, onScan, onEditTags, onTagClick, linkStatus, partnerName, onLinkAction, review,
+  onDelete, onScan, onEditTags, onTagClick, linkStatus, partnerName, onLinkAction, review, onReviewAt, onAnalyzeAt,
 }) {
   const m = game.meta ?? {};
   const res = resultFor(game);
@@ -326,6 +327,13 @@ function GameRow({
       </div>
       {/* Larry-Duet on the coach's signed-in devices: where this game stands with the Mac. */}
       <DuetChip game={game} />
+      {/* Chess Arcade's CLAMP letters and ?? under a game: what its review marked. */}
+      <GameClamp
+        game={game}
+        player={state.players.find((p) => p.id === playerId)}
+        onReviewAt={onReviewAt}
+        onAnalyzeAt={onAnalyzeAt}
+      />
 
       <div className="game-cat-row">
         <span className={`cat-chip ${category.kind}`} title={category.auto ? 'Recognised from your repertoire' : 'You filed this one here'}>
@@ -1146,6 +1154,16 @@ function PlayerPage({
             onAnalyze={() => { duet?.prioritize(game); onAnalyze(lineFor(game, { subtitle: category.label })); }}
             onGameStudio={onGameStudio && (() => { duet?.prioritize(game); onGameStudio(lineFor(game, { subtitle: category.label })); })}
             onGameReview={onGameReview && (() => { duet?.prioritize(game); onGameReview(lineFor(game)); })}
+            // A CLAMP letter's move (GameClamp): Game Review at the position before it, then the
+            // move played, as Chess Arcade's Go to move; Larry-Duet's on the analysis board.
+            onReviewAt={onGameReview && ((ply, ch) => {
+              duet?.prioritize(game);
+              onGameReview({ ...lineFor(game), reviewOpts: { at: { ply: ply - 1 }, clamp: { ply, ch } } });
+            })}
+            onAnalyzeAt={(ply) => {
+              duet?.prioritize(game);
+              onAnalyze(lineFor(game, { subtitle: category.label, resumePath: game.moves.slice(0, ply) }));
+            }}
             onSetCategory={(categoryId) => dispatch({
               type: 'setGameCategory', playerId: player.id, gameId: game.id, categoryId,
             })}
