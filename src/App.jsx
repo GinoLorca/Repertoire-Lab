@@ -833,6 +833,9 @@ function AppInner() {
   // Asked for by the bell (lib/openPlayer.js): go to the screen, and the
   // roster there opens the card.
   const navToRef = useRef(null);
+  // Set by AnalysisView: over to the analysis board from its Board Editor,
+  // taking the editor's position along (Analysis pressed up top, below).
+  const analysisToEngineRef = useRef(null);
   useEffect(() => {
     const on = (e) => navToRef.current?.(e.detail);
     window.addEventListener('repertoire-open-screen', on);
@@ -864,6 +867,12 @@ function AppInner() {
     return () => window.removeEventListener('repertoire-open-line', on);
   }, []);
   const navTo = (v, subTab = null) => {
+    // Analysis while on its Board Editor: the analysis board, with what's set
+    // up on the editor (as its Engine tab does).
+    if (v === 'analysis' && view === 'analysis' && sub === 'editor' && !subTab && analysisToEngineRef.current) {
+      analysisToEngineRef.current();
+      return;
+    }
     // (Analysis from Studio is the analysis board, a board away.)
     if (v === view && (!subTab || subTab === sub) && !(v === 'analysis' && sub === 'studio')) return;
     go(() => {
@@ -1137,6 +1146,7 @@ function AppInner() {
             onSetupChange={setSetupNav}
             editorScope={editorScope}
             onEditorScopeChange={setEditorScope}
+            toEngineRef={inStudio ? null : analysisToEngineRef}
           />
         )}
       </ErrorBoundary>

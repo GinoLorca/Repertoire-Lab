@@ -26,6 +26,9 @@ import {
 import {
   START_MAP, fenToBoardMap, fenMeta, boardMapToFen, PRESETS, PRESET_SLUGS, SLUG_OF_PRESET,
 } from '../lib/boardEditor';
+
+// The editor as it opens: the game's starting position, White to move.
+const START_FEN = boardMapToFen(START_MAP, 'w', { K: true, Q: true, k: true, q: true }, 0, 1);
 import { piecesFor } from '../lib/pieces';
 import { boardPieces } from '../lib/theme';
 import { shortcutMap, PENS, defaultPen } from '../lib/shortcuts';
@@ -114,9 +117,13 @@ const EDITOR_DND_PROPS = {
 // teach from their lessons ("Lessons" on their page in Coaches Corner), or
 // null for your own — and `onScopeChange` reports it, so switching to Engine
 // and back comes back to the same student.
+// `onCalc` takes the same position as Send to analysis, for the Capture
+// Calculator there (`calcKey`: its key, for the button's title); `snapRef` is
+// set to a function giving that position, so leaving the editor for the
+// analysis board can take it along.
 export default function BoardEditor({
   onSendToAnalysis, boardWidth, positionId = null, onPositionChange, setupSlug = null, onSetupChange,
-  initialScope = null, onScopeChange,
+  initialScope = null, onScopeChange, onCalc = null, calcKey = '', snapRef = null,
 }) {
   const { state, dispatch } = useStore();
   // The set-up on the board when iOS closed the app (or it updated) — pieces,
@@ -305,6 +312,17 @@ export default function BoardEditor({
     () => boardMapToFen(map, sideToMove, castling, halfmove, fullmove),
     [map, sideToMove, castling, halfmove, fullmove],
   );
+
+  // What Send to analysis takes: the set-up, the moves played on it and the
+  // marks (which belong to the board as it stands — after any recorded moves
+  // — so they travel with that position's FEN, not the base). `pristine`: an
+  // untouched starting position, nothing played or drawn — not worth wiping
+  // the analysis board's line for when the editor is left.
+  const snapshot = () => ({
+    baseFen: baseSnapshot, moves: recordedMoves, marks, marksFen: fen,
+    pristine: fen === START_FEN && recordedMoves.length === 0 && !hasMarks,
+  });
+  if (snapRef) snapRef.current = snapshot;
 
   // A whole new position: the pieces, and whatever was drawn on it (nothing,
   // for a preset or a pasted FEN — the marks belonged to the old set-up).
@@ -1559,13 +1577,21 @@ export default function BoardEditor({
             </span>
           )}
           <span style={{ flex: 1 }} />
+          {onCalc && (
+            <button
+              type="button"
+              className="small calc-toggle"
+              // To the analysis board with the calculator on: the count from
+              // this set-up, through any moves recorded on it.
+              title={`Capture Calculator${calcKey ? ` (${calcKey})` : ''}: count the material through a run of captures from this position, on the analysis board`}
+              onClick={() => onCalc(snapshot())}
+            >
+              Capture Calculator
+            </button>
+          )}
           <button
             className="small primary"
-            // The marks belong to the board as it stands — after any recorded
-            // moves — so they travel with that position's FEN, not the base.
-            onClick={() => onSendToAnalysis({
-              baseFen: baseSnapshot, moves: recordedMoves, marks, marksFen: fen,
-            })}
+            onClick={() => onSendToAnalysis(snapshot())}
           >
             <MonitorIcon size={14} /> Send to analysis
           </button>

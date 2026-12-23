@@ -181,6 +181,9 @@ function treeFor(line) {
 export default function AnalysisView({
   initialLine, initialLab, coachMode, mode: routeMode, onModeChange, positionId, onPositionChange,
   setupSlug, onSetupChange, editorScope = null, onEditorScopeChange, onBoard, onReset,
+  // Set here to "over to the analysis board" (pickTab('engine')): Analysis in
+  // the bar at the top, pressed on the Board Editor (App's navTo).
+  toEngineRef = null,
 }) {
   const { state, dispatch, saveNow } = useStore();
   // Nothing explicit was asked for — a blank "Analysis" open or a Coaches
@@ -421,6 +424,10 @@ export default function AnalysisView({
   const [calc, setCalc] = useState(null);
   calcOnRef.current = Boolean(calc);
   const [calcHidden, setCalcHidden] = useState(readHideCount); // "Hide the count", this device only
+  // The Board Editor's position as Send to analysis would take it (set by
+  // components/BoardEditor while it's open): read when the editor is left
+  // for the analysis board, and by the calculator's key there.
+  const editorSnapRef = useRef(null);
   const calcCountHidden = Boolean(calc && calcHidden);   // ...and while it's on, the material bars too
   const [saving, setSaving] = useState(false); // "save to Games" dialog
   const [resetOpen, setResetOpen] = useState(false); // "Start a fresh board?"
@@ -920,7 +927,13 @@ export default function AnalysisView({
         case 'highlightYellow': pickAlternative(2); break;
         case 'backToMainLine': setHead(lastMainLineAncestor(tree, head)); break;
         // Once per press: a held V's key-repeat would flick it on and off.
-        case 'captureCalc': if (mode === 'engine' && !e.repeat) toggleCalc(); break;
+        case 'captureCalc':
+          if (e.repeat) break;
+          if (mode === 'engine') toggleCalc();
+          // On the Board Editor: its position over to the analysis board,
+          // with the calculator on there (the editor's own button).
+          else if (mode === 'editor') { const snap = editorSnapRef.current?.(); if (snap) sendFromEditor(snap, { calc: true }); }
+          break;
         default: break;
       } };
       const tok = keyToken(e);
@@ -1817,6 +1830,40 @@ export default function AnalysisView({
     setPicked(null);
     setPendingPromotion(null);
   };
+  // The Board Editor's position onto the analysis board: its set-up, the
+  // moves played on it and what's drawn on it (Send to analysis, and leaving
+  // the editor for the Engine tab). With `calc`, the Capture Calculator comes
+  // on there too (the editor's Capture Calculator button, or its key): from
+  // the set-up position, through the moves played on it — so the count
+  // stands where the editor's board stood, and every move of it is already on
+  // the board's tree (nothing to Keep).
+  const sendFromEditor = ({
+    baseFen: f, moves: m, marks, marksFen,
+  }, { calc: withCalc = false } = {}) => {
+    setMode('engine');
+    // The editor's buttons are under its tall board, so the page was scrolled
+    // down to them: back to the top, where the analysis board is.
+    requestAnimationFrame(() => window.scrollTo({ top: 0 }));
+    setBaseFen(f);
+    loadMoves(m ?? []);
+    // Whatever was drawn on the position comes with it. loadMoves
+    // starts the annotations clean; this lands after it in the same
+    // batch. Keyed by the FEN as chess.js writes it, which is how
+    // this view looks marks up — the editor's own spelling of the
+    // same position can differ in the castling and en passant fields.
+    if (marks && (marks.arrows?.length || Object.keys(marks.squares ?? {}).length)) {
+      setAnnotations({ [newGameAt(marksFen ?? f).fen()]: { arrows: marks.arrows ?? [], squares: marks.squares ?? {} } });
+    }
+    if (withCalc) {
+      // At the root, where loadMoves puts the board; its baseFen the same
+      // string as the board's, or the calculator would turn itself off.
+      let c = calcStart({ anchorId: 'root', anchorFen: newGameAt(f).fen(), baseFen: f, startLabel: null, marks: {} });
+      for (const san of m ?? []) c = calcPlay(c, san);
+      setCalc(c);
+      setPicked(null);
+      setPendingPromotion(null);
+    }
+  };
   // The step keys and buttons: through the calculator's moves while it's on.
   // One step on from the end of them, while they're still the board's own
   // line, plays that line's next move into them — so → from the start counts
@@ -2513,9 +2560,17 @@ export default function AnalysisView({
   const screenTab = coachMode ? 'studio' : mode;
   const pickTab = (tab) => {
     if (tab === screenTab) return;
-    if (coachMode || tab === 'studio' || tab === 'review') onBoard?.(tab); // over to the other board
-    else setMode(tab);
+    if (coachMode || tab === 'studio' || tab === 'review') { onBoard?.(tab); return; } // over to the other board
+    // From the Board Editor to the analysis board: what's set up there comes
+    // along, as Send to analysis takes it — unless the editor is still on an
+    // untouched starting position, which would only wipe the board's line.
+    if (mode === 'editor' && tab === 'engine') {
+      const snap = editorSnapRef.current?.();
+      if (snap && !snap.pristine) { sendFromEditor(snap); return; }
+    }
+    setMode(tab);
   };
+  if (toEngineRef) toEngineRef.current = () => pickTab('engine');
   const modeTabs = (
     <div className="mode-tabs">
       {TABS.map(([tab, label, title]) => (
@@ -2559,21 +2614,11 @@ export default function AnalysisView({
           // Whose saved positions are open — yours, or a student's lessons.
           initialScope={editorScope}
           onScopeChange={onEditorScopeChange}
-          onSendToAnalysis={({
-            baseFen: f, moves: m, marks, marksFen,
-          }) => {
-            setMode('engine');
-            setBaseFen(f);
-            loadMoves(m ?? []);
-            // Whatever was drawn on the position comes with it. loadMoves
-            // starts the annotations clean; this lands after it in the same
-            // batch. Keyed by the FEN as chess.js writes it, which is how
-            // this view looks marks up — the editor's own spelling of the
-            // same position can differ in the castling and en passant fields.
-            if (marks && (marks.arrows?.length || Object.keys(marks.squares ?? {}).length)) {
-              setAnnotations({ [newGameAt(marksFen ?? f).fen()]: { arrows: marks.arrows ?? [], squares: marks.squares ?? {} } });
-            }
-          }}
+          onSendToAnalysis={(snap) => sendFromEditor(snap)}
+          // The Capture Calculator, on the analysis board, from this position.
+          onCalc={(snap) => sendFromEditor(snap, { calc: true })}
+          calcKey={keyName('captureCalc')}
+          snapRef={editorSnapRef}
         />
       </div>
     );
