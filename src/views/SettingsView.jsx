@@ -5,7 +5,9 @@ import AccountSection from './AccountSection';
 import DataSection from './DataSection';
 import LarryDuetSection from './LarryDuetSection';
 import { useDuet } from '../components/DuetProvider';
-import { resolveTheme, themeForHour, backgroundFor, boardPieces } from '../lib/theme';
+import {
+  resolveTheme, themeForHour, backgroundFor, boardPieces, squareOutlinesOn, applySquareOutlines,
+} from '../lib/theme';
 import { SKINS, SKIN_CHOICES, CUSTOM_SKIN, skinId } from '../lib/skins';
 import { processBackground } from '../lib/background';
 import { piecesFor, DEFAULT_PIECE_LIGHT, DEFAULT_PIECE_DARK } from '../lib/pieces';
@@ -346,6 +348,10 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
     // entry the old key is dead weight, and it's the largest thing in here.
     ...(currentSkin === 'custom' ? { background: null } : {}),
   });
+  // The outlines switch, painted as it's pressed (lib/theme.js paints it with
+  // the rest of the look too, whenever that's painted).
+  const outlines = squareOutlinesOn(s);
+  useEffect(() => { applySquareOutlines({ squareOutlines: outlines }); }, [outlines]);
   const speed = s.trainerSpeed ?? 'fast';
   const arrowProfile = profileOf(s);
   const bgFileRef = useRef(null);
@@ -454,6 +460,15 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
             )}
           </p>
         )}
+
+        <Toggle
+          label="Black outlines on the squares"
+          hint={currentSkin === 'bauhaus'
+            ? 'Bauhaus always has them, as part of its design. Turn this on to have them on every other theme too.'
+            : 'A thin black line around every square, on every theme’s full-size boards and in Game Review. Bauhaus always has them.'}
+          on={outlines}
+          onChange={(v) => set({ squareOutlines: v })}
+        />
 
         <div className="settings-row" style={{ marginTop: 18 }}>
           <span><strong>Background picture for {skinName}</strong></span>

@@ -42,6 +42,9 @@ export const DEFAULT_SETTINGS = {
   arrowThird: true, // …the third
   engineAuto: true, // start Stockfish as soon as the analysis board opens
   bookMoves: true, // your own lines shown above the engine's on the board
+  // (squareOutlines — black outlines on the full-size boards' squares, on any
+  // theme; Settings, Appearance — has no default on purpose, like
+  // positionFolderOrders above: absent reads as off.)
   // (holdDrawFromPieces — touch screens: a finger rested on a piece draws an
   // arrow from it, on the analysis board and Browse as a tree — has no default
   // on purpose, like positionFolderOrders above: absent reads as on.)

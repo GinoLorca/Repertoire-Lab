@@ -24,7 +24,7 @@
 // label): one setting for the boards of both.
 import { useEffect } from 'react';
 import { useStore } from '../store';
-import { boardColors } from './theme';
+import { boardColors, squareOutlinesOn } from './theme';
 import { profileOf } from './arrowProfiles';
 import { drawnByTrees } from './pieceStyles';
 
@@ -47,6 +47,9 @@ export function currentLook(settings) {
     // (switched off in Settings) always picks it up — the analysis board's
     // own switch, so Game Review's board answers a finger the same way.
     holdDraw: settings?.holdDrawFromPieces !== false,
+    // Black outlines on the squares (Settings → Appearance): on, its full-size boards have them too; off, whatever
+    // its own Square outlines row says.
+    squareLines: squareOutlinesOn(settings),
     // the set, by its name (lib/pieceStyles pieceStyleOf, as applySkin paints it)
     pieces,
     // Stained Glass's weather as it is here, already decided (lib/glassLight.js writes it on <html> as data-sg-wx:

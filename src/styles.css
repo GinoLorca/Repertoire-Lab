@@ -2477,6 +2477,16 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
   box-shadow: 0 0 0 3px var(--board-rule);
 }
 
+/* --- Black outlines on the squares, for any theme (Settings → Appearance;
+       lib/theme.js applySquareOutlines): Bauhaus's own rule, drawn inside each
+       square the same way, without its frame. Only the full-size boards have
+       [data-square]; the thumbnails (.mini-board) are left alone. :where()
+       keeps it below every theme's own rule, Bauhaus's included. --- */
+:where(:root[data-sq-lines="black"]) [data-square] {
+  outline: 1px solid #0a0a0a;
+  outline-offset: -1px;
+}
+
 /* --- Hustler: quarried black-and-white marble, not painted squares — an SVG
        vein texture (feTurbulence bending straight lines into branching cracks)
        stretched to fill each square exactly, so it never tiles visibly at any

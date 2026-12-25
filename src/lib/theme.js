@@ -55,6 +55,8 @@ export function applyTheme(theme) {
 // Custom removes them all instead, which is why it looks like the app always
 // has: there is nothing between the stylesheet and the page.
 //
+// The squares' black outlines go on with it (applySquareOutlines, below).
+//
 // The piece set goes on <html> too, with every theme and Custom: data-pset
 // names the set the boards draw (lib/pieceStyles' pieceStyleOf), for rules
 // about a square rather than the drawing (those key on the piece's own
@@ -74,6 +76,7 @@ export function applySkin(settings, theme) {
   // skinArtOff) shows the pattern underneath instead.
   root.classList.toggle('skin-pattern', !!(skin && settings?.skinArtOff?.[skin.id]));
   root.dataset.pset = pieceStyleOf(settings);
+  applySquareOutlines(settings);
   // Q3's switch, its shadow half: with Chess Arcade's inks for the Default
   // set, its shadow too (styles.css, the @pieces block).
   if (DEFAULT_SET_INKS === 'ca') root.dataset.pinks = 'ca';
@@ -96,6 +99,18 @@ export function applySkin(settings, theme) {
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && palette['--bg']) meta.setAttribute('content', palette['--bg']);
+}
+
+// Black outlines on the squares (Settings → Appearance), on any theme:
+// data-sq-lines on <html>, drawn by styles.css on the full-size boards only.
+// Bauhaus rules its squares itself, whatever this says. On its own as well as
+// in applySkin, so Settings can paint the switch the moment it's pressed.
+export const squareOutlinesOn = (settings) => settings?.squareOutlines === true;
+export function applySquareOutlines(settings) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (squareOutlinesOn(settings)) root.dataset.sqLines = 'black';
+  else root.removeAttribute('data-sq-lines');
 }
 
 // What the boards should actually be painted in. A skin brings its own board

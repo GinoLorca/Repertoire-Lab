@@ -88901,11 +88901,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       // Repertoire Lab draws it (look); the Piece outline row only ever changed this frame
       '#settings-overlay .field:has(#piece-style-row)', '#custom-piece-stroke-field',
       // Stained Glass's weather: Repertoire Lab's own (Settings → Themes → Weather), handed over already decided (look)
-      '#settings-overlay #sg-wx-field'];
+      '#settings-overlay #sg-wx-field',
+      // Square outlines: only while Repertoire Lab's own black ones are on (look), which it couldn't change
+      'html.rl-embed.rl-sq-lines #settings-overlay .field:has(#sq-stroke-row)'];
     const css = document.createElement('style');
     css.textContent = HIDE.map((s)=> (s.indexOf('html')===0 ? s : 'html.rl-embed '+s)).join(', ')+' { display:none !important; }'
       + ' #rl-menu { position:fixed; right:16px; bottom:16px; z-index:40; display:flex; flex-direction:row-reverse; gap:8px; align-items:center; }'
       + ' #rl-save-pill.rl-done { color:var(--good); border-color:var(--good); }'
+      // Repertoire Lab's black outlines (look), the line its own boards draw, on the full-size boards and not the
+      // thumbnails; at .sq's own weight, as Chess Arcade's Square outlines are, so a square's own marks still win.
+      + ' :where(html.rl-sq-lines :is(.board, .ghp-board)) .sq { outline:1px solid #0a0a0a; }'
       // Highlighted side lines (yellow, neon green, blue): a highlighter pen rather than a solid box: about 70%,
       // soft edges that fade in and out unevenly, a slightly lopsided stroke — as if marked by hand.
       + ' html.rl-embed .hv-movelist .hv-var.hv-hl > .hv-var-line, html.rl-embed .hv-movelist .hv-nest.hv-hl {'
@@ -89414,6 +89419,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         // shows that sky and never asks Open-Meteo itself. A change of weather alone is not saved: it repaints the light.
         const WX = ['clear','partly','cloudy','rain','snow'];
         const wx = skin==='glass' && WX.indexOf(o.weather)>=0 ? o.weather : null;
+        // Black outlines on the squares (Repertoire Lab's Settings, Appearance): over whatever Square outlines this copy
+        // has picked, which is left as it is and comes back when they're off. A class alone: nothing to redraw or save.
+        document.documentElement.classList.toggle('rl-sq-lines', o.squareLines===true);
         const sig = skin+'|'+theme+'|'+JSON.stringify(colors)+'|'+hold+'|'+(pieces || '');
         if(sig===lookSig){
           if(!wx || lookPrefs.sgWeather===wx) return false;
