@@ -58,7 +58,7 @@ import { pgnTextToEntries } from '../lib/pgnImport';
 import { BADGES, BADGE_BY_ID } from '../lib/badges';
 import MoveBadge from '../components/MoveBadge';
 import MoveTree from '../components/MoveTree';
-import MoveNote from '../components/MoveNote';
+import MoveNote, { useCommentCue, CommentEdge, CommentLogo } from '../components/MoveNote';
 import MiniBoard from '../components/MiniBoard';
 import {
   parseMarks, withMarks, drawingOf, marksOfDrawing, START,
@@ -3252,7 +3252,7 @@ export default function AnalysisView({
         note, like the Game Review card below. */}
     {currentNote && !(calc && calcAt > 0) && (
       <div className="side-note">
-        <MoveNote key={currentNote.index} {...currentNote} startFen={baseFen} onMoveClick={highlightNoteSquare} />
+        <MoveNote key={currentNote.index} {...currentNote} lit={head} startFen={baseFen} onMoveClick={highlightNoteSquare} />
       </div>
     )}
     {/* What Game Review says on this move: its comment, its badge, CLAMP
@@ -3261,7 +3261,7 @@ export default function AnalysisView({
       // To be read, a move nothing is said about has no card (it's only
       // there, empty, as somewhere to write).
       && !(toRead && !reviewHere.note && !reviewHere.badge && !reviewHere.clamp.length && !reviewHere.tactics.length) && (
-      <div className="side-note review-move-note">
+      <ReviewCard lit={reviewHere.note ? head : null}>
         <div className="review-move-head">
           <span>Game Review</span>
           {reviewHere.badge && BADGE_BY_ID[reviewHere.badge] && (
@@ -3319,7 +3319,7 @@ export default function AnalysisView({
             </span>
           </div>
         ))}
-      </div>
+      </ReviewCard>
     )}
     {/* Larry-Duet's suggestions on this move, for the coach alone until
         accepted; all of them at once, and its whole written review. */}
@@ -4722,6 +4722,18 @@ function SaveLineToChapter({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// What Game Review says on a move. With a comment on it (`lit` names it) the
+// box has the light and the logo of a comment coming up, and its sound.
+function ReviewCard({ lit, children }) {
+  const cue = useCommentCue(lit);
+  return (
+    <div className={`side-note review-move-note${lit != null ? ' comment-lit' : ''}`}>
+      {lit != null && <><CommentEdge cue={cue} /><CommentLogo cue={cue} /></>}
+      {children}
     </div>
   );
 }

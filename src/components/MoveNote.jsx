@@ -1,9 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CommentIcon } from './Icons';
 import MoveBadge from './MoveBadge';
 import { useStore } from '../store';
 import { parseMarks, START } from '../lib/marks';
 import { moveNumberLabel } from '../lib/startPos';
+import { playEventSound } from '../lib/sound';
+import { cameUp, soundComment, stopCommentSound } from '../lib/commentCue';
 
 // "4." for White's move, "4…" for Black's, from a 0-based move index —
 // counted from where the line starts (a set-up position may be move 12).
@@ -125,6 +127,35 @@ function AnnotatedText({ text, onMoveClick }) {
   return nodes;
 }
 
+// A comment coming up, noticed without looking up from the board: Chess
+// Arcade's effect, with Repertoire Lab's logo. `id` names the comment on show
+// (null: none). Each time another comes up it's a new `n`, which the light
+// below is keyed by — so it flashes again — and its sound plays.
+export function useCommentCue(id) {
+  const { state } = useStore();
+  const was = useRef(null);
+  const [n, setN] = useState(0);
+  const { soundEnabled, commentSound } = state.settings;
+  useEffect(() => {
+    const up = cameUp(was.current, id);
+    was.current = id;
+    if (!up) return undefined;
+    setN((k) => k + 1);
+    soundComment(() => playEventSound('comment'), { soundOn: soundEnabled ?? true, setting: commentSound });
+    // stepped off it, or left, before it sounded
+    return stopCommentSound;
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return n;
+}
+
+// The light along the edges of a comment's box, brightest at the edge and
+// seeping in under the words, and the logo in its corner with light passing
+// across it. The box is .comment-lit (styles.css). `cue`: useCommentCue's.
+export const CommentEdge = ({ cue }) => <i key={cue} className="cl-edge" aria-hidden="true"><b /></i>;
+export const CommentLogo = ({ cue }) => (
+  <span key={cue} className="cl-logo" aria-hidden="true"><i className="g" /><i className="m" /><i className="r"><b /></i></span>
+);
+
 // The author's note on a move, shown as its own block with the move it belongs
 // to. A course's comments are the teaching — they shouldn't be a tooltip.
 //
@@ -141,20 +172,24 @@ function AnnotatedText({ text, onMoveClick }) {
 // judgement the board itself is showing on the square, repeated here in
 // words. `onMoveClick(square)` fires when a move reference inside the text
 // is clicked — the caller decides what "point at this square" means for its
-// own board.
+// own board. `lit` names this note for the logo, the light and the sound of a
+// comment coming up; without one it has none (a note carried on from some
+// moves back, dimmed).
 export default function MoveNote({
-  text, san, index, stale, highlight, float, badgeId, onMoveClick, startFen,
+  text, san, index, stale, highlight, float, badgeId, onMoveClick, startFen, lit = null,
 }) {
   const { state } = useStore();
+  const cue = useCommentCue(parseMarks(text).text ? lit : null);
   const showBadges = state.settings.showMoveListBadges !== false;
   // A note from a Lichess or Chessable export carries its arrows as
   // [%cal …] codes — for Study's board to draw, not for anyone to read.
   const readable = parseMarks(text).text;
   if (!readable) return null;
   return (
-    <div className={`move-note${stale ? ' stale' : ''}${highlight ? ' called-out' : ''}${float ? ' floating' : ''}`}>
+    <div className={`move-note${stale ? ' stale' : ''}${highlight ? ' called-out' : ''}${float ? ' floating' : ''}${lit != null ? ' comment-lit' : ''}`}>
+      {lit != null && <CommentEdge cue={cue} />}
       <span className="mn-move">
-        <CommentIcon size={13} />
+        {lit != null ? <CommentLogo cue={cue} /> : <CommentIcon size={13} />}
         {index != null && <strong>{label(index, startFen)}{san}</strong>}
         {showBadges && badgeId && <MoveBadge id={badgeId} size={14} />}
       </span>

@@ -1950,8 +1950,11 @@ export default function PracticeView({ scope, onScopeChange, onExit, onAnalyze }
             const note = noteFor(current.variation.comments, moves, ply);
             const fromClock = timedOutPly != null && note?.index === timedOutPly;
             if (phase !== 'teach' && !fromClock) return null;
+            // Its light stays on through the reply, while it's being read, and
+            // goes out with your next move.
+            const lit = note && note.index >= ply - 2 ? `${current.variation.id}:${note.index}` : null;
             return note ? (
-              <MoveNote {...note} startFen={startFenOf(current.variation)} highlight={fromClock} onMoveClick={highlightNoteSquare} />
+              <MoveNote {...note} lit={lit} startFen={startFenOf(current.variation)} highlight={fromClock} onMoveClick={highlightNoteSquare} />
             ) : null;
           })()}
           <div className={`practice-moves-played${ply === 0 ? ' empty' : ''}`}>

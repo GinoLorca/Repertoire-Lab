@@ -159,6 +159,8 @@ export const SOUND_EVENTS = [
   { key: 'complete', label: 'Line complete', hint: 'You finished a variation' },
   // Game Review's cue, on the analysis board too (lib/tacticCue).
   { key: 'tactic', label: 'Tactic', hint: 'A move marked with a tactic in Game Review, stepped onto on the analysis board' },
+  // Chess Arcade's, for a comment coming up (lib/commentCue).
+  { key: 'comment', label: 'Comment', hint: 'A move’s comment coming up, on the analysis board and while learning a line' },
 ];
 
 // Shipped with the app — no upload required. castle/correct/wrong have no
@@ -173,6 +175,8 @@ export const DEFAULT_SOUNDS = {
   // Chess Arcade's own Tactics cue: a soft two-note chime (A5 then E6), the
   // one sound for every theme there, and so here.
   tactic: '/sounds/tactic.mp3',
+  // …and its comment sound, the same file.
+  comment: '/sounds/comment.mp3',
 };
 
 // The sound sets that came over with the Chess Arcade themes. A theme that

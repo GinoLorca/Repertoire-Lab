@@ -4970,6 +4970,64 @@ input[type="date"] {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
+/* A comment coming up (components/MoveNote): Chess Arcade's effect, in the
+   logo's own blue and coral. Light turns slowly along the box's edges and
+   seeps in under the words; the logo in the corner breathes as a streak of
+   light passes across it. Another comment starts with one stronger flash. */
+@property --cl-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.comment-lit { position: relative; --cl: url("/icons/logo.svg"); --cl-a: #7486ff; --cl-b: #ff7d5c; }
+.comment-lit > * { position: relative; z-index: 1; }
+.comment-lit > .cl-edge {
+  position: absolute; inset: -11px; z-index: 0; pointer-events: none;
+  --m: #000 0 11px, rgba(0,0,0,.52) 16px, rgba(0,0,0,.3) 27px, rgba(0,0,0,.17) 45px, rgba(0,0,0,.09) 75px, rgba(0,0,0,.06) 50%, rgba(0,0,0,.09) calc(100% - 75px), rgba(0,0,0,.17) calc(100% - 45px), rgba(0,0,0,.3) calc(100% - 27px), rgba(0,0,0,.52) calc(100% - 16px), #000 calc(100% - 11px);
+  -webkit-mask: linear-gradient(90deg, var(--m)), linear-gradient(var(--m));
+  mask: linear-gradient(90deg, var(--m)), linear-gradient(var(--m));
+}
+.cl-edge b {
+  position: absolute; inset: 6px; border-radius: 16px; filter: blur(5px) saturate(1.2); opacity: .28; --cl-ang: 40deg;
+  background: conic-gradient(from var(--cl-ang), #7486ff, #c0c8ff, #ff7d5c, #ba82ae, #ffc0ae, #7486ff);
+  animation: cl-turn 9s linear infinite, cl-edge-hit 1.9s ease-out .07s backwards, cl-breathe 5.2s ease-in-out 1.97s infinite;
+}
+.cl-logo { position: relative; flex: 0 0 auto; width: 32px; height: 32px; margin: -2px 5px -2px -2px; isolation: isolate; pointer-events: none; display: inline-block; }
+.cl-logo > * { position: absolute; inset: 0; }
+.cl-logo .g {
+  inset: -22px; border-radius: 50%;
+  background: radial-gradient(closest-side, #a6b1ff 12%, rgba(116,134,255,.78) 34%, rgba(255,125,92,.5) 58%, rgba(255,125,92,.2) 78%, transparent 97%);
+  animation: cl-glow-hit 1.3s linear backwards, cl-glow 2.6s ease-in-out 1.3s infinite; will-change: opacity, transform;
+}
+.cl-logo .m {
+  background: var(--cl) center / contain no-repeat;
+  animation: cl-pop 1.3s linear backwards, cl-body 2.6s ease-in-out 1.3s infinite;
+}
+.cl-logo .r { overflow: hidden; -webkit-mask: var(--cl) center / contain no-repeat; mask: var(--cl) center / contain no-repeat; }
+.cl-logo .r b {
+  position: absolute; inset: -45%; opacity: .9; transform: translateX(-62%);
+  background: linear-gradient(112deg, transparent 41%, rgba(255,255,255,.2) 45%, rgba(255,255,255,.97) 48.6%, rgba(255,226,160,.8) 50.4%, rgba(255,146,184,.62) 52.4%, rgba(120,206,255,.7) 54.8%, rgba(255,255,255,.12) 57.5%, transparent 60%);
+  animation: cl-light 2.6s cubic-bezier(.42,0,.58,1) infinite alternate; will-change: transform;
+}
+/* On the analysis board's cards the logo sits in the corner, the heading beside it. */
+.review-move-note.comment-lit { padding: 10px 12px; }
+.review-move-note.comment-lit > .cl-logo { position: absolute; left: 10px; top: 8px; margin: 0; }
+.review-move-note.comment-lit > .review-move-head { min-height: 32px; padding-left: 42px; }
+@keyframes cl-turn { from { --cl-ang: 0deg; } to { --cl-ang: 360deg; } }
+@keyframes cl-breathe { 0%, 100% { opacity: .2; } 50% { opacity: .36; } }
+@keyframes cl-edge-hit { 0% { opacity: 0; } 14% { opacity: .62; } 40% { opacity: .42; } 100% { opacity: .2; } }
+@keyframes cl-glow { 0%, 100% { opacity: .34; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes cl-body { 0%, 100% { filter: brightness(.97); transform: scale(1); } 50% { filter: brightness(1.07); transform: scale(1.05); } }
+@keyframes cl-light { from { transform: translateX(-62%); } to { transform: translateX(62%); } }
+@keyframes cl-glow-hit {
+  0% { opacity: .15; transform: scale(.5); } 3% { opacity: 1; transform: scale(1.85); } 14% { opacity: .8; transform: scale(1.35); } 19% { opacity: .55; transform: scale(1.15); }
+  20.8% { opacity: .95; transform: scale(1.35); } 22.5% { opacity: .6; transform: scale(1.15); } 24% { opacity: 1; transform: scale(1.5); } 25.6% { opacity: .62; transform: scale(1.2); } 26.6% { opacity: .9; transform: scale(1.35); }
+  40% { opacity: .7; transform: scale(1.1); } 100% { opacity: .34; transform: scale(.8); }
+}
+@keyframes cl-pop {
+  0% { transform: scale(.8); filter: brightness(1); } 3% { transform: scale(1.22); filter: brightness(1.75); } 12% { transform: scale(1.08); filter: brightness(1.2); } 20% { filter: brightness(1.05); }
+  20.8% { filter: brightness(1.4); } 22.5% { filter: brightness(1.08); } 24% { filter: brightness(1.5); } 25.6% { filter: brightness(1.08); } 26.6% { filter: brightness(1.35); } 100% { transform: scale(1); filter: brightness(.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-edge b, .cl-logo .g, .cl-logo .m, .cl-logo .r b { animation: none; }
+  .cl-logo .g { opacity: .85; } .cl-logo .r b { transform: none; opacity: .45; }
+}
 /* NOTE_HIGHLIGHT_STYLE's animation (legalMoves.js) — the glow a square gets
    when a move reference in a note is clicked. Starts strong so it's easy to
    spot even mid-glance at the board, then settles rather than just vanishing. */

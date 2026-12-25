@@ -89078,6 +89078,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       + ' .rl-sg-foot { position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; font-size:12px; color:var(--ink-soft); }'
       + ' .rl-sg-foot > .rl-sg-t { flex:1 1 100%; color:var(--ink); font-size:14px; }'
       + ' @media (pointer:coarse){ .rl-sg-btn { min-height:40px; padding:3px 14px; } .rl-sg-btn.rl-sg-no { min-width:40px; padding:3px 6px; } .rl-sg-line { min-height:32px; } }'
+      // a comment coming up: Chess Arcade's glow, streak and flash, with Repertoire Lab's logo in its own blue and coral
+      // (a golden rule keeps its gold light); the light on the D-pad has no place on this logo
+      + ' html.rl-embed #hv-com-card:not(.is-golden) { --glass-a:#7486ff; --glass-b:#ff7d5c; }'
+      + ' html.rl-embed .hv-cc-logo { --cl:url("/icons/logo.svg") !important; --cc-logo:url("/icons/logo.svg") !important; }'
+      + ' html.rl-embed .hv-cc-logo .m { background-size:contain; }'
+      + ' html.rl-embed .hv-cc-logo .r { -webkit-mask-size:contain; mask-size:contain; }'
+      + ' html.rl-embed .hv-cc-logo .l { display:none; }'
       // with the whole window, the way back to Game History keeps its place, unseen: the layout is Chess Arcade's to the pixel
       + ' html.rl-embed.rl-chrome #view-play-history .back-link { visibility:hidden !important; pointer-events:none !important; }'
       // The wheel (or a swipe) over this frame goes on to Repertoire Lab's page. Chess Arcade forbids that for its own

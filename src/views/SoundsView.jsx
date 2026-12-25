@@ -129,6 +129,23 @@ export default function SoundsSection({ bare }) {
         </label>
         <button className="small" onClick={() => playEventSound('tactic')}>▶ Test</button>
       </div>
+      {/* A comment coming up (lib/commentCue): its own switch too. */}
+      <div className="tactic-sound-row">
+        <label>
+          <input
+            type="checkbox"
+            checked={state.settings.commentSound !== false}
+            onChange={(e) => dispatch({ type: 'setSettings', settings: { commentSound: e.target.checked } })}
+          />
+          <span>
+            <strong>Comment sound</strong>
+            <span className="muted-note">
+              {' '}Plays when a move’s comment comes up, on the analysis board and while you learn a line. Game Review has its own switch, in its settings.
+            </span>
+          </span>
+        </label>
+        <button className="small" onClick={() => playEventSound('comment')}>▶ Test</button>
+      </div>
 
       <p style={{ color: 'var(--muted)' }}>
         Replace any sound with your own audio file — MP3, M4A, WAV or OGG, under 1.5 MB each.
