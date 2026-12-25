@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore, uid } from '../store';
 import { ocrImage, textToLine } from '../lib/ocr';
-import { transcribeImages, prepareImage, testKey, friendlyError, isHeic } from '../lib/vision';
+import {
+  transcribeImages, prepareImage, testKey, friendlyError, isHeic, readerFor, rawTokensFrom,
+} from '../lib/vision';
 import { movetextToLines, validateLine, splitPgnGames, variationToPgn, downloadText } from '../lib/pgn';
 import MoveText from '../components/MoveText';
 import ScanProgress from '../components/ScanProgress';
@@ -60,17 +62,6 @@ function splitVariationChunks(text) {
     name: titleFrom(text.slice(i === 0 ? 0 : indices[i - 1], start)),
     text: text.slice(start, indices[i + 1] ?? text.length),
   }));
-}
-
-// Raw move tokens exactly as transcribed — keeps ?? and misread moves so the
-// verify screen can show what the model actually saw, not a cleaned-up guess.
-function rawTokensFrom(text) {
-  const body = text.includes('::') ? text.slice(text.indexOf('::') + 2) : text;
-  return body
-    .replace(/(\d+)\s*\.+\s*/g, ' ')
-    .split(/\s+/)
-    .map((t) => t.trim())
-    .filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(t));
 }
 
 function parseCardText(card) {
@@ -146,9 +137,7 @@ export default function ImportView({ onDone, onAnalyze, onVerify, resumePhoto, o
 
   // Vision provider settings. Scoresheets default to Claude because local OCR
   // cannot read handwriting; screenshots default to whatever the user picked.
-  const engine = tab === 'scoresheet'
-    ? (state.settings.scoresheetEngine ?? 'claude')
-    : (state.settings.ocrEngine ?? 'tesseract');
+  const { engine, needsKey } = readerFor(state.settings, tab === 'scoresheet' ? 'scoresheet' : 'screen');
   const setEngine = (value) => dispatch({
     type: 'setSettings',
     settings: tab === 'scoresheet' ? { scoresheetEngine: value } : { ocrEngine: value },
@@ -161,7 +150,6 @@ export default function ImportView({ onDone, onAnalyze, onVerify, resumePhoto, o
     settings: engine === 'gemini' ? { geminiKey: value } : { anthropicKey: value },
   });
   const enhanceContrast = state.settings.enhanceContrast ?? true;
-  const needsKey = engine !== 'tesseract';
 
   const replacePendingForCard = (cardId, entries) => {
     setPending((p) => [...p.filter((e) => e.cardId !== cardId), ...entries]);
@@ -173,6 +161,9 @@ export default function ImportView({ onDone, onAnalyze, onVerify, resumePhoto, o
   const processImages = async (card, files, rotate = 0) => {
     const controller = new AbortController();
     abortRefs.current[card.id] = controller;
+    // By the card, not the tab: "Scan this photo" starts reading while this
+    // page is still on Screenshots, and that sent handwriting to local OCR.
+    const { engine, apiKey, needsKey } = readerFor(state.settings, card.mode);
     setCards((cs) => cs.map((c) => (
       c.id === card.id ? { ...c, status: 'processing', startedAt: Date.now() } : c)));
     try {
@@ -221,6 +212,10 @@ export default function ImportView({ onDone, onAnalyze, onVerify, resumePhoto, o
           name: best?.name || card.label || 'Scoresheet game',
           moves: raw.length > 0 ? raw : (best?.moves ?? []),
           photos: previewUrls,
+          // The photos themselves, to read again there with another beside them.
+          files,
+          rotate,
+          readBy: engine,
           // Handwriting gets the line-by-line review against the photo.
           handwritten: true,
           // Set when this card came from a photo archived earlier on a
@@ -646,6 +641,11 @@ export default function ImportView({ onDone, onAnalyze, onVerify, resumePhoto, o
                   <>
                     <div className="status-line"><span className="status-bad">✗ {card.error}</span></div>
                     <div style={{ display: 'flex', gap: 8 }}>
+                      {!card.files?.some(isHeic) && (
+                        <button className="small" onClick={() => processImages(card, card.files, card.rotate ?? 0)}>
+                          Try again
+                        </button>
+                      )}
                       <button
                         className="small ghost danger"
                         onClick={() => {

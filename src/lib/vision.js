@@ -5,7 +5,31 @@ import Anthropic from '@anthropic-ai/sdk';
 // Providers: Claude (best quality) and Google Gemini (has a free tier).
 // ---------------------------------------------------------------------------
 
-const PROMPTS = {
+// Which reader a photo goes to, by what it is (mode: 'scoresheet', or a
+// screenshot) — never by which tab happens to be open. Scoresheets go to
+// Claude unless another was picked: local OCR can't read handwriting.
+export function readerFor(settings, mode) {
+  const engine = mode === 'scoresheet'
+    ? (settings.scoresheetEngine ?? 'claude')
+    : (settings.ocrEngine ?? 'tesseract');
+  const needsKey = engine !== 'tesseract';
+  const apiKey = !needsKey ? '' : (engine === 'gemini' ? settings.geminiKey : settings.anthropicKey) ?? '';
+  return { engine, apiKey, needsKey };
+}
+export const READER_NAMES = { claude: 'Claude vision', gemini: 'Gemini', tesseract: 'local OCR' };
+
+// Raw move tokens exactly as transcribed — keeps ?? and misread moves so the
+// verify screen can show what the model actually saw, not a cleaned-up guess.
+export function rawTokensFrom(text) {
+  const body = text.includes('::') ? text.slice(text.indexOf('::') + 2) : text;
+  return body
+    .replace(/(\d+)\s*\.+\s*/g, ' ')
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(t));
+}
+
+export const PROMPTS = {
   screen: `This screenshot shows one or more chess variations written in algebraic notation (from a chess course or opening repertoire app).
 
 Transcribe every variation you can see. For each one, output exactly one line in this format:
@@ -14,11 +38,13 @@ NAME :: MOVES
 
 where NAME is the variation's title if one is visible (otherwise write "Variation"), and MOVES is the complete move sequence in standard algebraic notation with move numbers, e.g. "1.e4 c6 2.d4 d5 3.f3 dxe4". Include every move shown, both the greyed-out and highlighted ones. Output only these lines — no commentary, no markdown.`,
 
-  scoresheet: `These images are photos of a handwritten chess scoresheet from an over-the-board game. If there is more than one image, they are consecutive pages/halves of the SAME game — transcribe them as one continuous game in order.
+  scoresheet: `These images are photos of a handwritten chess scoresheet from an over-the-board game. If there is more than one image, they are pages or parts of the SAME game — transcribe them as one continuous game. They may overlap, or not be in order: the move numbers printed on the sheet decide, and a move seen in two images is written once.
 
 The photo may be rotated, tilted, shadowed, or creased. Mentally rotate and straighten it as needed before reading.
 
-LAYOUT. A scoresheet is a numbered table with a White column and a Black column. Most sheets have TWO side-by-side blocks: moves 1–20 on the left, 21–40 on the right. Read the ENTIRE left block first (row 1, 2, 3 … 20), then continue with the right block (21, 22 … 40). Never interleave the blocks, never skip a move number, never re-order moves. Row N gives White's move N and Black's move N.
+LAYOUT. A scoresheet is a numbered table with a White column and a Black column. Sheets are split into side-by-side blocks, and a scorebook runs across two facing pages. How many rows a block has varies from sheet to sheet (1–20 then 21–40; 1–30 then 31–60; 31–50 then 51–60), so go by the move numbers PRINTED beside the rows, never by a count you expect: read the ENTIRE block that starts at move 1 from top to bottom, then the whole block whose first number comes next, and so on until the last filled-in row. Never interleave the blocks, never skip a move number, never re-order moves. Row N gives White's move N and Black's move N.
+
+PARTS OUT OF THE PICTURE. If a column or some rows are cut off at the edge of the photo, or covered, write ?? for each move you cannot see, so that every other move keeps its own number and side. Never fill such a gap with moves you made up.
 
 OUTPUT. Exactly one line, in this format:
 
@@ -92,9 +118,11 @@ function enhance(ctx, w, h) {
 
 // Returns { data: base64 (no prefix), mediaType, width, height, previewUrl }
 // rotate: 0 | 90 | 180 | 270 (clockwise) — scoresheet photos are often sideways.
-export async function prepareImage(file, { enhanceContrast = false, rotate = 0 } = {}) {
+export async function prepareImage(file, {
+  enhanceContrast = false, rotate = 0, maxEdge = MAX_EDGE, quality = 0.92,
+} = {}) {
   const img = await loadImage(file);
-  const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+  const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
   const w = Math.round(img.naturalWidth * scale);
   const h = Math.round(img.naturalHeight * scale);
   const turned = rotate === 90 || rotate === 270;
@@ -114,7 +142,7 @@ export async function prepareImage(file, { enhanceContrast = false, rotate = 0 }
   }
   if (enhanceContrast) enhance(ctx, canvas.width, canvas.height);
 
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const dataUrl = canvas.toDataURL('image/jpeg', quality);
   return {
     data: dataUrl.slice(dataUrl.indexOf(',') + 1),
     mediaType: 'image/jpeg',
@@ -151,8 +179,8 @@ async function callClaude(apiKey, images, prompt, kind, { signal, onProgress } =
     // max_tokens covers thinking AND the answer, and reading handwriting is
     // nearly all thinking. Trimming this budget doesn't make the read quicker,
     // it makes it run out mid-thought and return nothing at all — so a dense
-    // 40-move sheet gets plenty of headroom.
-    max_tokens: kind === 'scoresheet' ? 12000 : 16000,
+    // 60-move sheet gets plenty of headroom.
+    max_tokens: kind === 'scoresheet' ? 20000 : 16000,
     // Printed screenshots are an easy read; handwriting needs real reasoning.
     // Medium leaves room to reason about legality without spending minutes on it.
     output_config: { effort: kind === 'scoresheet' ? 'medium' : 'low' },

@@ -6,6 +6,11 @@ import { buildPositionIndex, bookMovesAt } from '../lib/repertoire';
 import { useViewportWidth } from '../components/useViewportWidth';
 import { BookIcon, AlertIcon } from '../components/Icons';
 import SheetVerify from '../components/SheetVerify';
+import ScanProgress from '../components/ScanProgress';
+import { ocrImage } from '../lib/ocr';
+import {
+  transcribeImages, prepareImage, friendlyError, readerFor, rawTokensFrom, READER_NAMES,
+} from '../lib/vision';
 
 // One editable cell of the scoresheet-style table.
 function MoveCell({ row, index, selected, onSelect, onChange }) {
@@ -83,6 +88,154 @@ function MoveCell({ row, index, selected, onSelect, onChange }) {
   );
 }
 
+// The photos of the sheet being checked, and reading them again: turned, with
+// another beside them, or taken anew. What was read before can be put back.
+function useSheetPages({ draft, settings, moves, onMoves }) {
+  const [pages, setPages] = useState(() => (draft.photos ?? []).map((url, i) => ({
+    url, file: draft.files?.[i] ?? null, rotate: draft.rotate ?? 0,
+  })));
+  const [readBy, setReadBy] = useState(draft.readBy ?? null);
+  // Changed since they were read: a photo added, taken out or taken anew.
+  const [changed, setChanged] = useState(false);
+  const [busy, setBusy] = useState(null); // 'photo' | { startedAt, phase, chars, engine }
+  const [note, setNote] = useState(null); // { bad, text, before? }
+  const abort = useRef(null);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; abort.current?.abort(); }; }, []);
+  const [, tick] = useState(0);
+  const reading = Boolean(busy) && busy !== 'photo';
+  useEffect(() => {
+    if (!reading) return undefined;
+    const t = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [reading]);
+
+  const reader = readerFor(settings, 'scoresheet');
+  const enhanceContrast = reader.needsKey && (settings.enhanceContrast ?? true);
+  // One photo as it's shown, and read.
+  const ready = async (file, rotate) => ({ file, rotate, url: (await prepareImage(file, { enhanceContrast, rotate })).previewUrl });
+  // …and as the game keeps it (the size lib/scoresheet stores one at).
+  const kept = async (file, rotate) => (await prepareImage(file, { rotate, maxEdge: 1600, quality: 0.85 })).previewUrl;
+  const change = async (work) => {
+    setBusy('photo');
+    setNote(null);
+    try {
+      const next = await work();
+      if (alive.current) setPages(next);
+    } catch (err) {
+      if (alive.current) setNote({ bad: true, text: String(err?.message ?? err) });
+    } finally {
+      if (alive.current) setBusy(null);
+    }
+  };
+  const onAdd = (files) => change(async () => {
+    const more = [];
+    for (const f of files) more.push(await ready(f, 0));
+    setChanged(true);
+    return [...pages, ...more];
+  });
+  const onRetake = (i, file) => change(async () => {
+    const page = { ...await ready(file, 0), keep: await kept(file, 0) };
+    setChanged(true);
+    return pages.map((p, k) => (k === i ? page : p));
+  });
+  const onRotate = (i) => change(async () => {
+    const p = pages[i];
+    const rotate = (p.rotate + 90) % 360;
+    const page = { ...await ready(p.file, rotate), ...(p.keep ? { keep: await kept(p.file, rotate) } : {}) };
+    return pages.map((q, k) => (k === i ? page : q));
+  });
+  const onRemove = (i) => { setChanged(true); setNote(null); setPages(pages.filter((_, k) => k !== i)); };
+
+  const readAgain = async () => {
+    const { engine, apiKey, needsKey } = reader;
+    if (needsKey && !apiKey.trim()) {
+      setNote({ bad: true, text: `Add your ${engine === 'gemini' ? 'Google AI Studio' : 'Anthropic'} API key in Import, under Scoresheet photos, to read this with ${READER_NAMES[engine]}.` });
+      return;
+    }
+    const controller = new AbortController();
+    abort.current = controller;
+    setNote(null);
+    setBusy({ startedAt: Date.now(), engine, chars: 0 });
+    try {
+      let text;
+      if (needsKey) {
+        const images = [];
+        for (const p of pages) images.push(await prepareImage(p.file, { enhanceContrast, rotate: p.rotate }));
+        const games = await transcribeImages({
+          provider: engine, apiKey, images, kind: 'scoresheet', signal: controller.signal,
+          onProgress: (p) => { if (alive.current) setBusy((b) => (b && b !== 'photo' ? { ...b, ...p } : b)); },
+        });
+        text = games.map((g) => `${g.name} :: ${g.movetext}`).join('\n');
+      } else {
+        const parts = [];
+        for (const p of pages) parts.push(await ocrImage(p.file));
+        text = parts.join('\n');
+      }
+      if (!alive.current || controller.signal.aborted) return;
+      const read = rawTokensFrom(text);
+      if (!read.length) throw new Error('No moves could be read. Try a sharper photo, or turn it the right way up first.');
+      setNote({ text: `Read again: ${read.length} moves.`, before: { moves, readBy, changed } });
+      setReadBy(engine);
+      setChanged(false);
+      onMoves(read);
+    } catch (err) {
+      if (!alive.current || controller.signal.aborted) return;
+      const part = err.partialText ? rawTokensFrom(err.partialText) : [];
+      if (part.length) {
+        setNote({ bad: true, text: err.message, before: { moves, readBy, changed } });
+        setReadBy(engine);
+        onMoves(part);
+      } else setNote({ bad: true, text: friendlyError(err, engine) });
+    } finally {
+      if (alive.current && abort.current === controller) setBusy(null);
+    }
+  };
+  const cancel = () => { abort.current?.abort(); setBusy(null); setNote({ text: 'Stopped. The moves are as they were.' }); };
+  const putBack = () => {
+    onMoves(note.before.moves);
+    setReadBy(note.before.readBy);
+    setChanged(note.before.changed);
+    setNote(null);
+  };
+  const canRead = pages.length > 0 && pages.every((p) => p.file);
+  return {
+    photos: pages.map((p) => p.url),
+    keep: pages[0]?.keep ?? null, // the first photo taken anew: the game's own, once saved
+    controls: canRead ? { onAdd, onRetake, onRotate, onRemove, busy: Boolean(busy) } : null,
+    panel: canRead ? (
+      <div className="sv-reader" aria-live="polite">
+        {reading ? (
+          <>
+            <ScanProgress startedAt={busy.startedAt} expectedMs={90000} phase={busy.phase} chars={busy.chars ?? 0} label="Reading the scoresheet" />
+            <span>Reading {pages.length > 1 ? `${pages.length === 2 ? 'both' : `all ${pages.length}`} photos` : 'the photo'} with {READER_NAMES[busy.engine]}. A full sheet can take up to four minutes.</span>
+            <button className="small" onClick={cancel}>Cancel</button>
+          </>
+        ) : (
+          <>
+            {readBy && (
+              <span className={readBy === 'tesseract' ? 'warn' : ''}>
+                Read by {READER_NAMES[readBy]}{readBy === 'tesseract' ? ', which can’t read handwriting' : ''}.
+              </span>
+            )}
+            <button className={`small${changed || readBy === 'tesseract' ? ' primary' : ''}`} disabled={Boolean(busy)} onClick={readAgain}>
+              Read {pages.length > 2 ? `all ${pages.length} photos` : pages.length > 1 ? 'both photos' : 'it'} again with {READER_NAMES[reader.engine]}
+            </button>
+          </>
+        )}
+        {note && (
+          <span className={note.bad ? 'warn' : ''}>
+            {note.text}
+            {note.before && <> <button className="small ghost" onClick={putBack}>Put the earlier moves back</button></>}
+          </span>
+        )}
+        {draft.resumeGame && pages[0]?.keep && <span className="muted-note">Saving puts the new photo on the game in place of the old one.</span>}
+        {draft.resumeGame && pages.length > 1 && <span className="muted-note">The game keeps photo 1; the others are only for reading.</span>}
+      </div>
+    ) : null,
+  };
+}
+
 export default function VerifyView({ draft, onCancel, onAnalyze, onSaved }) {
   const { state, dispatch } = useStore();
   const [moves, setMoves] = useState(draft.moves);
@@ -100,6 +253,17 @@ export default function VerifyView({ draft, onCancel, onAnalyze, onSaved }) {
 
   const positionIndex = useMemo(() => buildPositionIndex(state.openings), [state.openings]);
   const rows = useMemo(() => validateSequence(moves), [moves]);
+  // Moves read again: from their first problem, as when the sheet opened.
+  const sheet = useSheetPages({
+    draft,
+    settings: state.settings,
+    moves,
+    onMoves: (next) => {
+      setMoves(next);
+      const bad = validateSequence(next).findIndex((r) => r.status === 'illegal' || r.status === 'unknown');
+      setSelected(bad >= 0 ? bad : Math.max(0, next.length - 1));
+    },
+  });
   const stats = useMemo(() => summarize(rows), [rows]);
   const sheetRows = useMemo(() => toScoresheetRows(rows), [rows]);
 
@@ -159,7 +323,7 @@ export default function VerifyView({ draft, onCancel, onAnalyze, onSaved }) {
         type: 'updateGame',
         playerId: resumeGame.playerId,
         gameId: resumeGame.gameId,
-        game: { name, moves: verifiedMoves },
+        game: { name, moves: verifiedMoves, ...(sheet.keep ? { meta: { photo: sheet.keep } } : {}) },
       });
       onSaved();
       return;
@@ -245,7 +409,9 @@ export default function VerifyView({ draft, onCancel, onAnalyze, onSaved }) {
 
       {sheetMode ? (
         <SheetVerify
-          photos={draft.photos}
+          photos={sheet.photos}
+          pages={sheet.controls}
+          reader={sheet.panel}
           moves={moves}
           onChangeMove={changeMove}
           selected={selected}
