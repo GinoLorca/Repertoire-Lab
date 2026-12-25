@@ -9,7 +9,8 @@
 // — asked at, the moves' hash then, prioritised at —, r (asked again this many
 // times since it was turned down) and, once a delivery came: x, t, c, d (the
 // packet added, when, its chapter, the prints of its suggestions the coach
-// accepted: lib/duet/suggest), y (every one of them accepted), u, ut (one
+// accepted: lib/duet/suggest), y (every one of them accepted), n (the prints
+// of those the coach dismissed), u, ut (one
 // undone), f, fc, ft (one refused), w (marks waiting for room)), so the
 // coach's devices agree and nothing of it reaches a student.
 
@@ -128,6 +129,7 @@ export function duetGamesOf(settings) {
     if (typeof v.fc === 'string' && /^[a-z]{2,8}$/.test(v.fc)) m.fc = v.fc;
     if (v.w === 'long' || v.w === 'full') m.w = v.w;
     if (v.y === 1) m.y = 1;
+    if (typeof v.n === 'string' && /^(?:[0-9a-f]{5}){1,400}$/.test(v.n)) m.n = v.n;
     out[id] = m;
   }
   return out;
@@ -135,6 +137,8 @@ export function duetGamesOf(settings) {
 
 // What the coach accepted of the delivery that's on (its suggestions' prints), as a list.
 export const printsOf = (mark) => (mark?.d ?? '').match(/[0-9a-f]{5}/g) ?? [];
+// …and what the coach dismissed of it.
+export const dismissedOf = (mark) => (mark?.n ?? '').match(/[0-9a-f]{5}/g) ?? [];
 
 // The library's games that can go, newest first: [{ id, game, player, moves, side, dt }].
 export function libraryGames(players) {
@@ -198,7 +202,7 @@ export function withAsked(marks, sent, at, { pri = false } = {}) {
   for (const g of sent) {
     const was = out[g.id] ?? {};
     const keep = {};
-    for (const k of ['x', 't', 'c', 'd', 'y', 'u', 'ut', 'f', 'fc', 'ft', 'w']) if (was[k] !== undefined) keep[k] = was[k];
+    for (const k of ['x', 't', 'c', 'd', 'y', 'n', 'u', 'ut', 'f', 'fc', 'ft', 'w']) if (was[k] !== undefined) keep[k] = was[k];
     out[g.id] = { ...keep, a: at, s: g.moves.s, ...(pri ? { p: at } : {}) };
   }
   return out;

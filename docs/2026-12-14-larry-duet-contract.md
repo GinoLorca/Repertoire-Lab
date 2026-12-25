@@ -210,16 +210,21 @@ their data.
   arrows and squares together, a CLAMP letter with its squares, a tactic, or a
   side line with its comments — or *Accept all* for the whole game. The
   written review has an Accept of its own and is never part of *Accept all*.
+- **Dismissing** is one suggestion at a time: it goes from the coach's screens
+  on all their devices, *Accept all* passes it over, and it is written nowhere
+  but the coach's own account settings. The coach can bring back what they
+  dismissed on a game.
 - What is accepted is written into the game's review as the coach's own work,
   add-only: a badge, letter, tactic or arrow of the coach's in the same place
   stays as it is (and nothing is suggested there), and a comment goes after
   the coach's words. A game's review holds 10,000 characters; what doesn't fit
   stays a suggestion, and the coach is told.
-- What was taken in, accepted, refused, or hidden is kept in the coach's own
+- What was taken in, accepted, dismissed, refused, or hidden is kept in the coach's own
   account settings, which no student reads: a suggestion accepted and later
   reworded or deleted isn't made again. Hide takes the suggestions off all the
   coach's devices until the coach asks again; what was accepted stays. A new
-  delivery starts the suggestions over, less what the review already has.
+  delivery starts the suggestions over, less what the review already has: what
+  was dismissed of the one before counts no more.
 - A student's app has no Larry-Duet screen, line, suggestion or setting, and never
   talks to Lichess about it.
 

@@ -195,12 +195,14 @@ const BRIDGE = String.raw`
       + ' .rl-sg-btn { flex:0 0 auto; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }'
       + ' .rl-sg-btn:hover { border-color:var(--brass); }'
       + ' .rl-sg-btn:focus-visible, .rl-sg-line:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }'
+      + ' .rl-sg-btn.rl-sg-no { padding:3px 8px; border-color:transparent; background:none; color:var(--ink-soft); }'
+      + ' .rl-sg-btn.rl-sg-no:hover { color:var(--ink); border-color:var(--line); }'
       + ' .rl-sg-btn.is-main { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }'
       + ' .rl-sg-rv { max-height:320px; overflow-y:auto; margin-top:8px; padding-right:6px; }'
       + ' .rl-sg-rv p { margin:0 0 8px; white-space:pre-line; }'
       + ' .rl-sg-foot { position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; font-size:12px; color:var(--ink-soft); }'
       + ' .rl-sg-foot > .rl-sg-t { flex:1 1 100%; color:var(--ink); font-size:14px; }'
-      + ' @media (pointer:coarse){ .rl-sg-btn { min-height:40px; padding:3px 14px; } .rl-sg-line { min-height:32px; } }'
+      + ' @media (pointer:coarse){ .rl-sg-btn { min-height:40px; padding:3px 14px; } .rl-sg-btn.rl-sg-no { min-width:40px; padding:3px 6px; } .rl-sg-line { min-height:32px; } }'
       // with the whole window, the way back to Game History keeps its place, unseen: the layout is Chess Arcade's to the pixel
       + ' html.rl-embed.rl-chrome #view-play-history .back-link { visibility:hidden !important; pointer-events:none !important; }'
       // The wheel (or a swipe) over this frame goes on to Repertoire Lab's page. Chess Arcade forbids that for its own
@@ -511,14 +513,15 @@ const BRIDGE = String.raw`
     // ---- Larry-Duet's suggestions (Repertoire Lab's lib/duet/suggest) on the game on the board: the coach's own devices
     // alone are ever handed any (suggest, below). They're drawn beside the review and are never in it: the game's record
     // is written from the board's own nodes (hvAnnText), which only wear a suggestion while one drawing runs. Accept says
-    // which to Repertoire Lab, which writes it into the game's record and loads that, as it does any other change to it.
+    // which to Repertoire Lab, which writes it into the game's record and loads that, as it does any other change to it;
+    // Dismiss says which too, and it's simply not among the next ones handed over.
     // SG: { gid, items:[{ id, kind, at, plies, title, text, badge?, letter?, color?, theirs?, arrows, squares, line? }],
-    // rv (the written review), review (it isn't accepted yet), gets (who sees what's accepted), done, undo }.
+    // rv (the written review), review (it isn't accepted yet), gets (who sees what's accepted), done, undo, no (how many are dismissed) }.
     let SG = null, sgSig = '', sgRead = false, sgKeep = null, sgDraw = false;
     const sgOn = ()=>{ const S = HV_STATE; return SG && S && S.game && String(S.game.id)===SG.gid && !historyOn() ? SG : null; };
     const sgPly = (n)=> !n ? -1 : n===HV_STATE.root ? 0 : n.main ? n.ply : -1;
     const sgAt = (n)=>{ const o = sgOn(), p = o ? sgPly(n) : -1; return p < 0 ? [] : o.items.filter((x)=> x.kind!=='line' && x.plies.indexOf(p)>=0); };
-    const sgAsk = (which)=>{
+    const sgAsk = (which, no)=>{
       if(!SG) return;
       if(HV_TAC_BOX){ hvSay('Finish marking the tactic first.'); return; }
       try{ hvMenuClose(); }catch(e){}
@@ -526,13 +529,19 @@ const BRIDGE = String.raw`
       // the game opens again with it: the move list stays where it was
       const pane = document.getElementById('hv-pane-moves');
       sgKeep = { p:pane ? pane.scrollTop : 0, y:window.scrollY, till:Date.now()+1500 };
-      tell('duet', { gid:SG.gid, which });
+      tell('duet', { gid:SG.gid, which, no:!!no });
     };
     const sgBtn = (label, title, fn, main)=>{
       const b = hvEl('button', 'rl-sg-btn'+(main ? ' is-main' : ''), label);
       b.type = 'button';
       if(title) b.title = title;
       b.addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation(); fn(b); });
+      return b;
+    };
+    const sgNo = (x, what)=>{
+      const b = sgBtn('\u2715', 'Dismiss '+what+' (you can bring it back)', ()=> sgAsk([x.id], true));
+      b.classList.add('rl-sg-no');
+      b.setAttribute('aria-label', 'Dismiss '+what);
       return b;
     };
     // the moves named in its words go to a scratch line, never kept with the game by looking at it
@@ -576,6 +585,7 @@ const BRIDGE = String.raw`
       sgLinks(t);
       row.appendChild(t);
       row.appendChild(sgBtn('Accept', 'Accept it into your review. '+SG.gets, ()=> sgAsk([x.id])));
+      row.appendChild(sgNo(x, 'this suggestion'));
       return row;
     };
     // under a move of the list: what it suggests there (a side line: under the move it would replace)
@@ -615,10 +625,11 @@ const BRIDGE = String.raw`
       if(o.done){ const d = hvEl('p', '', o.done); d.setAttribute('role', 'status'); bar.appendChild(d); }
       const acts = hvEl('div', 'rl-sg-acts');
       if(n) acts.appendChild(sgBtn('Accept all '+n, 'Accept every suggestion in this game into your review. '+o.gets, ()=> sgAsk('all'), true));
-      if(o.undo) acts.appendChild(sgBtn('Undo', 'Take back what you just accepted', ()=> sgAsk('undo')));
+      if(o.undo) acts.appendChild(sgBtn('Undo', 'Take back what you just did', ()=> sgAsk('undo')));
       const rd = sgBtn(sgRead ? 'Hide its written review' : 'Written review', '', ()=>{ sgRead = !sgRead; hvRenderMoveList(); });
       rd.setAttribute('aria-expanded', sgRead ? 'true' : 'false');
       acts.appendChild(rd);
+      if(o.no) acts.appendChild(sgBtn(o.no+' dismissed \u00b7 Bring back', 'Show what you dismissed on this game again', ()=> sgAsk('back')));
       bar.appendChild(acts);
       if(sgRead){
         const rv = hvEl('div', 'rl-sg-rv');
@@ -670,6 +681,7 @@ const BRIDGE = String.raw`
         f.appendChild(hvEl('span', '', 'Larry-Duet suggests \u00b7 only you see this'));
         if(!wear){ const t = hvEl('span', 'rl-sg-t'); hvComText(t, c.text); sgLinks(t); f.appendChild(t); }
         f.appendChild(sgBtn('Accept', 'Accept it into your review. '+SG.gets, ()=> sgAsk([c.id])));
+        f.appendChild(sgNo(c, 'this comment'));
         el.appendChild(f);
       }
       return r;

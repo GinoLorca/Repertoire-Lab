@@ -7,7 +7,9 @@
 // Accepting is add-only (lib/duet/apply mergeMarks): nothing of the coach's is
 // changed or taken off. What was accepted is remembered by its print in the
 // coach's settings (settings.duetGames[id].d; y: every mark of it), so one the
-// coach has since reworded or deleted isn't suggested again.
+// coach has since reworded or deleted isn't suggested again. One dismissed is
+// remembered the same way (n): out of sight on the coach's devices, passed over
+// by Accept all, and never written anywhere else, until it's brought back.
 // Pure — tests/duetSuggest.test.mjs.
 
 import { Chess } from 'chess.js';
@@ -16,7 +18,7 @@ import {
 } from '../reviewOnBoard';
 import { fits } from '../reviewEdit';
 import { fnvHex } from './protocol';
-import { printsOf } from './sending';
+import { printsOf, dismissedOf } from './sending';
 import { mergeMarks, openRecord, withLayer } from './apply';
 
 const FIELDS = ['l', 'c', 'm', 'b', 'k', 'q', 'o', 't', 'h'];
@@ -63,14 +65,24 @@ export function itemsOf(P) {
   return out;
 }
 
-// The ones still to accept, for a game whose review's analysis is `an`: not
-// accepted before, and with something the review doesn't have (the coach's own
-// badge, letter or arrow in its place: nothing to suggest).
-export function openItems(P, an, mark) {
+// Those not accepted before, and with something the review doesn't have (the
+// coach's own badge, letter or arrow in its place: nothing to suggest).
+function unsettled(P, an, mark) {
   if (!P?.mk || mark?.y) return [];
   const done = new Set(printsOf(mark));
   const A = openRecord(an);
   return itemsOf(P).filter((x) => !done.has(x.id) && mergeMarks(A, x.mk).n > 0);
+}
+
+// The ones still to accept, for a game whose review's analysis is `an`; and
+// the ones dismissed, which Bring back would show again.
+export function openItems(P, an, mark) {
+  const no = new Set(dismissedOf(mark));
+  return unsettled(P, an, mark).filter((x) => !no.has(x.id));
+}
+export function dismissedItems(P, an, mark) {
+  const no = new Set(dismissedOf(mark));
+  return no.size ? unsettled(P, an, mark).filter((x) => no.has(x.id)) : [];
 }
 
 // Whether the written review is still to accept.
@@ -127,7 +139,8 @@ export function accept(records, P, mark, which) {
     went.push(x.id);
   }
   if (!went.length) return { records, mark: null, took: 0, left };
-  const every = went.length === open.length;
+  // (with some dismissed, each accepted one is remembered by name: those can still be brought back)
+  const every = went.length === open.length && !dismissedOf(mark).length;
   const d = every ? was.filter((x) => x === REVIEW) : [...was, ...went];
   return {
     records: { note: '', ...(records ?? {}), an },
@@ -137,13 +150,27 @@ export function accept(records, P, mark, which) {
   };
 }
 
+// ---------- Dismissing ----------
+
+// Suggestions the coach doesn't want: what to remember ({ n }), and how many
+// of `ids` it was. Null when none of them was open. Nothing of the game's
+// changes. { n: null } brings them all back.
+export function dismiss(records, P, mark, ids) {
+  const take = openItems(P, records?.an, mark).filter((x) => (ids ?? []).includes(x.id));
+  if (!take.length) return null;
+  return { mark: { n: [...dismissedOf(mark), ...take.map((x) => x.id)].join('') }, took: take.length };
+}
+
 // ---------- In words ----------
 
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
-// What a delivery holds, for the game's card: "14 comments · 9 arrows · 2 tactics".
-export function contentsOf(P) {
-  if (!P?.mk) return '';
+// What a delivery holds, for the game's card: "14 comments · 9 arrows · 2
+// tactics" — without what was dismissed of it (`mark`).
+export function contentsOf(whole, mark = null) {
+  if (!whole?.mk) return '';
+  const no = new Set(dismissedOf(mark));
+  const P = no.size ? packetOf(whole, itemsOf(whole).filter((x) => !no.has(x.id))) : whole;
   const D = P.mk;
   const n = (i) => D.m.reduce((s, x) => s + toks(x[i]).length, 0);
   return [
@@ -152,9 +179,10 @@ export function contentsOf(P) {
   ].filter(([k]) => k > 0).map(([k, w]) => many(k, w)).join(' · ');
 }
 
-// What accepting just did, for the screen that did it.
+// What accepting or dismissing just did, for the screen that did it.
 export function acceptedWords(last, student = '') {
   if (!last) return '';
+  if (last.which === 'dismiss') return `${many(last.took, 'suggestion')} dismissed.`;
   const sees = student ? `, which ${student} sees` : '';
   const got = !last.took ? '' : last.which === 'review' ? `Its written review is in your review now${sees}.`
     : `${many(last.took, 'suggestion')} added to your review${sees}.`;

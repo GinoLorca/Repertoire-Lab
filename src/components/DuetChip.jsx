@@ -36,7 +36,7 @@ export default function DuetChip({ game }) {
   // An analysis that's here: what it holds, and how much the coach has still to look over.
   const s = st.key === 'added' ? duet.suggestionsFor(game) : null;
   const all = s ? itemsOf(s.P).length : 0;
-  const holds = !s ? st.text : `Larry-Duet: ${contentsOf(s.P) || 'a written review'}${!all ? ''
+  const holds = !s ? st.text : `Larry-Duet: ${contentsOf(s.P, s.mark) || 'a written review'}${!all ? ''
     : !s.items.length ? ' — all looked over'
       : s.items.length === all ? ' — only you see them until you accept them'
         : ` — ${s.items.length} left to accept`}`;

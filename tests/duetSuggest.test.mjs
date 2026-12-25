@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  itemsOf, openItems, reviewOpen, packetOf, accept, contentsOf, describe, lineSan, REVIEW,
+  itemsOf, openItems, reviewOpen, packetOf, accept, dismiss, dismissedItems, acceptedWords, contentsOf, describe, lineSan, REVIEW,
 } from '../src/lib/duet/suggest.js';
-import { duetGamesOf } from '../src/lib/duet/sending.js';
+import { duetGamesOf, withAsked } from '../src/lib/duet/sending.js';
 import { withLayer } from '../src/lib/duet/apply.js';
 
 const GAME = { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6'] };
@@ -130,4 +130,44 @@ test('a suggestion in words', () => {
   assert.equal(lineSan(GAME, 6, ['a1a8']), '');
   assert.equal(contentsOf(P), '3 comments · 2 arrows · 1 square · 2 badges · 2 CLAMP letters · 1 tactic · 2 side lines');
   assert.equal(contentsOf(null), '');
+});
+
+test('one dismissed: gone from what is shown, nothing written, and Accept all passes it over', () => {
+  const r = dismiss(null, P, {}, [id('comment', 5), id('letter', 5)]);
+  assert.deepEqual([r.took, r.records, r.mark.n], [2, undefined, id('letter', 5) + id('comment', 5)], 'only what to remember');
+  const open = openItems(P, '', r.mark);
+  assert.equal(open.length, 8);
+  const shown = packetOf(P, open);
+  assert.deepEqual([shown.mk.k, shown.mk.q], [[], []], 'a letter goes with its squares');
+  assert.ok(!JSON.stringify(shown.mk).includes('The bishop'));
+  assert.equal(dismissedItems(P, '', r.mark).length, 2);
+  assert.equal(contentsOf(P, r.mark), '2 comments · 2 arrows · 1 square · 2 badges · 1 CLAMP letter · 1 tactic · 2 side lines');
+  assert.equal(accept(null, P, r.mark, [id('comment', 5)]), null, 'nor accepted while it is dismissed');
+  const all = accept(null, P, r.mark, 'all');
+  assert.deepEqual([all.took, all.mark.y], [8, null]);
+  assert.ok(!all.records.an.includes('The bishop') && !an(all).k);
+  const mark = { ...r.mark, ...all.mark };
+  assert.deepEqual(openItems(P, all.records.an, mark), [], 'all looked over');
+  // …and both can still be brought back, the accepted ones staying accepted
+  assert.deepEqual(kinds(openItems(P, all.records.an, { ...mark, n: null })), ['5letter', '5comment']);
+  assert.deepEqual(kinds(openItems(P, '', { ...mark, n: null })), ['5letter', '5comment'], 'even with the review cleared');
+  // dismissed again: nothing; another: beside the first
+  assert.equal(dismiss(null, P, r.mark, [id('comment', 5)]), null);
+  assert.equal(dismiss(null, P, r.mark, [id('badge', 8)]).mark.n, r.mark.n + id('badge', 8));
+  assert.equal(acceptedWords({ which: 'dismiss', took: 1, left: 0 }, 'Cam'), '1 suggestion dismissed.');
+});
+
+test('a dismissed one the coach marked themselves since: not counted as dismissed', () => {
+  const n = id('badge', 8);
+  assert.equal(dismissedItems(P, '', { n }).length, 1);
+  assert.equal(dismissedItems(P, JSON.stringify({ v: 1, b: [[8, 'x']] }), { n }).length, 0);
+});
+
+test('what was dismissed is kept in the settings, and through an Ask again until the new analysis comes', () => {
+  const n = id('badge', 8);
+  const base = { a: 5, s: '0123abcd', x: 10, t: 6 };
+  const kept = (v) => duetGamesOf({ duetGames: { r_k3x9q0: { ...base, n: v } } }).r_k3x9q0.n;
+  assert.equal(kept(n), n);
+  for (const bad of ['', 'xyz', n + '1', 5, null]) assert.equal(kept(bad), undefined);
+  assert.equal(withAsked({ r_k3x9q0: { ...base, n } }, [{ id: 'r_k3x9q0', moves: { s: '0123abcd' } }], 9).r_k3x9q0.n, n);
 });

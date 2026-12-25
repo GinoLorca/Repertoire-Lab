@@ -11,7 +11,9 @@ import {
   libraryGames, toSend, updateSeen, requestFor, requestPgn, duetGamesOf, statusOf, againCount, askMiss, DESK_ROOM, SETTLE_MS,
 } from '../lib/duet/sending';
 import { readPacket, doorCheck, SAY } from '../lib/duet/door';
-import { openItems, reviewOpen, packetOf, accept as acceptInto } from '../lib/duet/suggest';
+import {
+  openItems, dismissedItems, reviewOpen, packetOf, accept as acceptInto, dismiss as dismissOf,
+} from '../lib/duet/suggest';
 import { recordsFor } from '../lib/gameReviewBridge';
 
 // Larry-Duet, for the whole app (docs/2026-12-14-larry-duet-contract.md): a
@@ -241,7 +243,7 @@ export function DuetProvider({ children }) {
       }
       if (known && P.x !== x) continue;
       await keep(a, id, P);
-      if (!known) setMark(id, { ...base, x: P.x, t: now, c: `${studyId}/${chapterId}`, d: null, y: null, w: null, r: null });
+      if (!known) setMark(id, { ...base, x: P.x, t: now, c: `${studyId}/${chapterId}`, d: null, y: null, n: null, w: null, r: null });
     }
   };
 
@@ -345,7 +347,7 @@ export function DuetProvider({ children }) {
       return v.P;
     };
     // What of it is still a suggestion (lib/duet/suggest): beside the game's
-    // review as it is now, without what the coach accepted. Kept by the game,
+    // review as it is now, without what the coach accepted or dismissed. Kept by the game,
     // which is a new object whenever anything on it changes.
     const suggestionsFor = (game) => {
       const P = deliveryOf(game);
@@ -353,13 +355,13 @@ export function DuetProvider({ children }) {
       const g = byGameId.get(game.id);
       const mark = marks[g.id];
       const was = suggested.current.get(g.game);
-      if (was && was.P === P && was.kind === g.player.kind && was.d === mark.d && was.y === mark.y) return was.v;
+      if (was && was.P === P && was.kind === g.player.kind && was.d === mark.d && was.y === mark.y && was.n === mark.n) return was.v;
       const records = recordsFor(g.game, g.player);
       const items = openItems(P, records?.an, mark);
       const v = {
-        P, mark, records, items, review: reviewOpen(P, records, mark), packet: packetOf(P, items),
+        P, mark, records, items, dismissed: dismissedItems(P, records?.an, mark).length, review: reviewOpen(P, records, mark), packet: packetOf(P, items),
       };
-      suggested.current.set(g.game, { P, kind: g.player.kind, d: mark.d, y: mark.y, v });
+      suggested.current.set(g.game, { P, kind: g.player.kind, d: mark.d, y: mark.y, n: mark.n, v });
       return v;
     };
     // The analysis to show with a game: what of it isn't in its review yet.
@@ -385,7 +387,7 @@ export function DuetProvider({ children }) {
       undo,
       layerOf,
       suggestionsFor,
-      // What the coach has accepted of it, remembered (lib/duet/suggest accept's mark).
+      // What the coach has accepted or dismissed of it, remembered (lib/duet/suggest's marks).
       remember: (game, mark) => {
         const g = byGameId.get(game?.id);
         if (g) dispatch({ type: 'setDuetGames', games: { [g.id]: mark } });
@@ -415,39 +417,59 @@ export function DuetProvider({ children }) {
 //   write(records) — keeps them, as the screen keeps the coach's own changes
 //                    (and sends them to a linked student); false: it couldn't;
 //                    else the records as kept, where the screen lays them out anew
-// accept('all' | 'review' | [ids]) → { took, left } or null. The last one can
-// be undone until something else is changed on the game: undo is null then.
+// accept('all' | 'review' | [ids]) → { took, left } or null; dismiss([ids]);
+// bringBack() (all those dismissed). The last one accepted or dismissed can be
+// undone until something else is changed on the game: undo is null then.
 export function useSuggestions(game, { read, write }) {
   const duet = useDuet();
   const s = duet?.suggestionsFor?.(game) ?? null;
   const [last, setLast] = useState(null);
   const text = (r) => `${r?.an ?? ''}|${r?.lr ?? ''}`;
+  // What's remembered, with what was pressed since the last draw: two quick
+  // presses each count.
+  const ahead = useRef(null);
   if (!s) return null;
+  const markNow = () => (ahead.current?.from === s.mark ? ahead.current.mark : s.mark);
+  const remember = (patch) => {
+    ahead.current = { from: s.mark, mark: { ...markNow(), ...patch } };
+    duet.remember(game, patch);
+  };
+  const dismiss = (ids) => {
+    const mark = markNow();
+    const records = read();
+    const r = dismissOf(records, s.P, mark, ids);
+    if (!r) return;
+    remember(r.mark);
+    setLast({ game: game.id, after: text(records), was: { n: mark.n ?? null }, which: 'dismiss', took: r.took, left: 0 });
+  };
+  const bringBack = () => { remember({ n: null }); setLast(null); };
   const accept = (which) => {
+    const mark = markNow();
     const before = read();
-    const r = acceptInto(before, s.P, s.mark, which);
+    const r = acceptInto(before, s.P, mark, which);
     if (!r) return null;
     let kept = r.records;
     if (r.took) {
       const w = write(r.records);
       if (w === false) return { took: 0, left: r.took + r.left };
       if (w && typeof w === 'object') kept = w;
-      duet.remember(game, r.mark);
+      remember(r.mark);
     }
     setLast({
-      game: game.id, before, after: text(kept), was: { d: s.mark.d ?? null, y: s.mark.y ?? null }, which, took: r.took, left: r.left,
+      game: game.id, before, after: text(kept), was: { d: mark.d ?? null, y: mark.y ?? null }, which, took: r.took, left: r.left,
     });
     return { took: r.took, left: r.left };
   };
   const here = last && last.game === game.id && last.after === text(s.records) ? last : null;
   const undo = here?.took ? () => {
+    if (here.which === 'dismiss') { remember(here.was); setLast(null); return; }
     if (text(read()) !== here.after) { setLast(null); return; } // changed this moment: the change stays
     if (write(here.before ?? { note: '', an: '' }) === false) return;
-    duet.remember(game, here.was);
+    remember(here.was);
     setLast(null);
   } : null;
   return {
-    ...s, accept, undo, last: here ? { which: here.which, took: here.took, left: here.left } : null,
+    ...s, accept, dismiss, bringBack, undo, last: here ? { which: here.which, took: here.took, left: here.left } : null,
   };
 }
 

@@ -224,13 +224,15 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
     gets: suggestTo ? `${suggestTo} will see it.` : 'It goes into this game’s review.',
     done: acceptedWords(suggestions.last, suggestTo),
     undo: Boolean(suggestions.undo),
+    no: suggestions.dismissed,
   } : null), [suggestions, saved, side, suggestTo]);
   const onDuet = useRef(null);
   onDuet.current = (d) => {
     if (!suggestions || d.gid !== caId) return;
     if (d.which === 'undo') suggestions.undo?.();
+    else if (d.which === 'back') suggestions.bringBack();
     else if (d.which === 'all' || d.which === 'review') suggestions.accept(d.which);
-    else if (Array.isArray(d.which)) suggestions.accept(d.which.filter((x) => /^[0-9a-f]{5}$/.test(x)));
+    else if (Array.isArray(d.which)) suggestions[d.no ? 'dismiss' : 'accept'](d.which.filter((x) => /^[0-9a-f]{5}$/.test(x)));
   };
 
   useEffect(() => {
@@ -245,7 +247,7 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
       if (d.type === 'tap') setMenuOpen(false);
       if (d.type === 'node') setPlies(Number(d.plies) || 0);
       if (d.type === 'save') saveRef.current();
-      // Accept, Accept all or Undo on Larry-Duet's suggestions.
+      // Accept, Accept all, Dismiss, Bring back or Undo on Larry-Duet's suggestions.
       if (d.type === 'duet') onDuet.current(d);
       // "Find games with this position / this pawn structure": the player's
       // own Positions, searched.

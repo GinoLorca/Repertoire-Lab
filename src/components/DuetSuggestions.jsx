@@ -4,9 +4,9 @@ import { BADGE_BY_ID } from '../lib/badges';
 import { acceptedWords } from '../lib/duet/suggest';
 
 // Larry-Duet's card on the analysis board: what it suggests on the move on
-// the board, each with Accept, then Accept all for the whole game and its
-// written review. The coach's alone; an accepted one is in the game's review,
-// and leaves the card.
+// the board, each with Accept and ✕ (dismiss), then Accept all for the whole
+// game and its written review. The coach's alone; an accepted one is in the
+// game's review, and leaves the card; a dismissed one just leaves it.
 //   s: useSuggestions (components/DuetProvider); here: this move's, in words
 //   (lib/duet/suggest describe); student: who sees the review, '' for no one.
 export default function DuetSuggestions({ s, here, student }) {
@@ -17,7 +17,7 @@ export default function DuetSuggestions({ s, here, student }) {
   return (
     <div className="side-note review-move-note duet-move-note">
       <div className="review-move-head">
-        <span>Larry-Duet <span className="muted-note">{n || s.review ? '· only you see this until you accept it' : '· all accepted'}</span></span>
+        <span>Larry-Duet <span className="muted-note">{n ? '· only you see this until you accept it' : s.review ? '· all looked over but its written review' : '· all looked over'}</span></span>
       </div>
       {here.map((x) => (
         <div key={x.id} className="review-move-row duet-suggestion">
@@ -29,6 +29,9 @@ export default function DuetSuggestions({ s, here, student }) {
           </span>
           <button type="button" className="small duet-accept" onClick={() => s.accept([x.id])} title={`Accept it into your review. ${gets}.`}>
             Accept
+          </button>
+          <button type="button" className="small ghost duet-no" onClick={() => s.dismiss([x.id])} aria-label="Dismiss this suggestion" title="Dismiss this suggestion (you can bring it back)">
+            ✕
           </button>
         </div>
       ))}
@@ -48,6 +51,11 @@ export default function DuetSuggestions({ s, here, student }) {
         <button type="button" className="small ghost duet-full-btn" aria-expanded={reading} onClick={() => setReading((v) => !v)}>
           {reading ? 'Hide its written review' : 'Read its written review'}
         </button>
+        {s.dismissed > 0 && (
+          <button type="button" className="small ghost duet-back" onClick={s.bringBack} title="Show what you dismissed on this game again">
+            {s.dismissed} dismissed · Bring back
+          </button>
+        )}
       </div>
       {reading && (
         <>
