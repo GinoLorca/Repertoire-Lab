@@ -123,6 +123,7 @@ export function cleanCheckIn(o) {
       .map((x) => x.slice(0, 4)),
     pr: st === 'paused' && /^[a-z-]{1,16}$/.test(String(o.pr || '')) ? String(o.pr) : '',
     pu: isInt(o.pu, 0, 1e14) ? o.pu : 0,
+    lv: isInt(o.lv, 1, 999) ? o.lv : 0, // it reads what a student already knows (levelLine)
   };
   return h;
 }
@@ -151,6 +152,14 @@ export function readRequest(ch) {
 
 export function requestLine(r) {
   return `rl-request v=1 id=${r.id} at=${r.at} pk=${r.pk ?? 'deep'} me=${r.me} n=${r.n} s=${r.s} dt=${r.dt || 0} pri=${r.pri ? 1 : 0} by=${r.by} h=${requestHash({ ...r, pk: r.pk ?? 'deep' })} end=1`;
+}
+
+// What the student already knows (lib/duet/level), for a Mac that reads it
+// (its check-in's lv): a marker of its own beside the request line, which
+// stays exactly as it is. '' when there's nothing to say.
+export function levelLine(level) {
+  const t = encodeURIComponent(String(level ?? '').trim());
+  return t ? `rl-level v=1 h=${fnvHex(t)} t=${t} end=1` : '';
 }
 
 // ---------- The desk, read ----------

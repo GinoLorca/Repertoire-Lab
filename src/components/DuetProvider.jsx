@@ -16,8 +16,11 @@ import {
   openItems, dismissedItems, reviewOpen, packetOf, accept as acceptInto, dismiss as dismissOf,
 } from '../lib/duet/suggest';
 import {
-  unsigned, unnamed, tidy, gameNames,
+  unsigned, unnamed, tidy, gameNames, withoutName,
 } from '../lib/duet/noName';
+import { forgetRewrites } from '../lib/duet/rewrites';
+import { peopleIn } from '../lib/duet/rewrite';
+import { levelOf, levelToSend } from '../lib/duet/level';
 import { recordsFor } from '../lib/gameReviewBridge';
 
 // Larry-Duet, for the whole app (docs/2026-12-14-larry-duet-contract.md): a
@@ -109,7 +112,7 @@ export function DuetProvider({ children }) {
       setLook((l) => (l?.err ? { err: l.err } : null));
       studies.current = { user: '', desk: null, reviews: [], at: 0 };
       setLayers(new Map());
-      if (wasUser.current && !readAuth()) { const s = packets(); if (s) clear(s).catch(() => {}); }
+      if (wasUser.current && !readAuth()) { const s = packets(); forgetRewrites(); if (s) clear(s).catch(() => {}); }
       wasUser.current = '';
       return;
     }
@@ -189,8 +192,14 @@ export function DuetProvider({ children }) {
 
   const setMark = (id, entry) => dispatch({ type: 'setDuetGames', games: { [id]: entry } });
 
-  // Requests written into the desk, marked as asked (`again`: a game's count of asks since it was turned down).
-  const send = async (li, deskId, list, { pri = false, again = null } = {}) => {
+  // What a student already knows, in the coach's words, sent with their games
+  // to a Mac whose check-in says it reads it; never with the student's name.
+  const levelFor = (g, hb) => (hb?.lv >= 1 && g.player.kind === 'student'
+    ? levelToSend(levelOf(stateRef.current.settings, g.player.id), peopleIn(g.game, g.player, g.side).student) : '');
+
+  // Requests written into the desk, marked as asked (`again`: a game's count of
+  // asks since it was turned down; `hb`: the Mac's check-in).
+  const send = async (li, deskId, list, { pri = false, again = null, hb = null } = {}) => {
     const a = readAuth();
     const by = fnvHex(`${a?.token ?? ''}${navigator.userAgent}`).slice(0, 6);
     const sent = [];
@@ -199,7 +208,7 @@ export function DuetProvider({ children }) {
       at = Math.max(Date.now(), at + 1);
       const req = requestFor(g, { at, by, pri });
       try {
-        await li.addChapter(deskId, requestPgn({ ...g, req }));
+        await li.addChapter(deskId, requestPgn({ ...g, req, level: levelFor(g, hb) }));
       } catch (e) {
         if (sent.length) break;
         throw e;
@@ -300,7 +309,7 @@ export function DuetProvider({ children }) {
       await receive(li, a, desk);
       if (desk.pz?.on === 1) return; // reviews paused: nothing sent
       const due = toSend({ games: gamesRef.current, marks: duetGamesOf(stateRef.current.settings), desk, seen: seen.current, now });
-      if (due.length) await send(li, deskId, due);
+      if (due.length) await send(li, deskId, due, { hb: desk.hb });
     } catch (e) {
       failed(e);
     } finally {
@@ -326,7 +335,7 @@ export function DuetProvider({ children }) {
       if (!deskId) return miss('desk');
       const marksNow = duetGamesOf(stateRef.current.settings);
       const again = againCount(g, marksNow[g.id], statusOf(g, marksNow, lookRef.current).key);
-      if (!(await send(li, deskId, [g], { pri, again }))) return miss(null);
+      if (!(await send(li, deskId, [g], { pri, again, hb: lookRef.current?.hb }))) return miss(null);
       setMisses((m) => { if (!m.has(game.id)) return m; const n = new Map(m); n.delete(game.id); return n; });
       return true;
     } catch (e) {
@@ -382,10 +391,11 @@ export function DuetProvider({ children }) {
       const mark = marks[g.id];
       const was = suggested.current.get(g.game);
       if (was && was.P === P && was.kind === g.player.kind && was.d === mark.d && was.y === mark.y && was.n === mark.n) return was.v;
-      const records = unnamed(recordsFor(g.game, g.player), gameNames(g.game, g.player));
+      const names = gameNames(g.game, g.player);
+      const records = unnamed(recordsFor(g.game, g.player), names);
       const items = openItems(P, records?.an, mark);
       const v = {
-        P, mark, records, items, dismissed: dismissedItems(P, records?.an, mark).length, review: reviewOpen(P, records, mark), packet: packetOf(P, items),
+        P, mark, names, records, items, dismissed: dismissedItems(P, records?.an, mark).length, review: reviewOpen(P, records, mark), packet: packetOf(P, items),
       };
       suggested.current.set(g.game, { P, kind: g.player.kind, d: mark.d, y: mark.y, n: mark.n, v });
       return v;
@@ -443,7 +453,8 @@ export function DuetProvider({ children }) {
 //   write(records) — keeps them, as the screen keeps the coach's own changes
 //                    (and sends them to a linked student); false: it couldn't;
 //                    else the records as kept, where the screen lays them out anew
-// accept('all' | 'review' | [ids]) → { took, left } or null; dismiss([ids]);
+// accept('all' | 'review' | [ids]) → { took, left } or null; accept('review',
+// { text }): a version of it rewritten for the student; dismiss([ids]);
 // bringBack() (all those dismissed). The last one accepted or dismissed can be
 // undone until something else is changed on the game: undo is null then.
 export function useSuggestions(game, { read, write }) {
@@ -469,10 +480,10 @@ export function useSuggestions(game, { read, write }) {
     setLast({ game: game.id, after: text(records), was: { n: mark.n ?? null }, which: 'dismiss', took: r.took, left: 0 });
   };
   const bringBack = () => { remember({ n: null }); setLast(null); };
-  const accept = (which) => {
+  const accept = (which, { text: own = null } = {}) => {
     const mark = markNow();
     const before = read();
-    const r = acceptInto(before, s.P, mark, which);
+    const r = acceptInto(before, s.P, mark, which, own == null ? {} : { text: withoutName(own, s.names, { title: true }) });
     if (!r) return null;
     let kept = r.records;
     if (r.took) {
@@ -482,7 +493,7 @@ export function useSuggestions(game, { read, write }) {
       remember(r.mark);
     }
     setLast({
-      game: game.id, before, after: text(kept), was: { d: mark.d ?? null, y: mark.y ?? null }, which, took: r.took, left: r.left,
+      game: game.id, before, after: text(kept), was: { d: mark.d ?? null, y: mark.y ?? null }, which, took: r.took, left: r.left, rewrite: own != null,
     });
     return { took: r.took, left: r.left };
   };
@@ -495,7 +506,7 @@ export function useSuggestions(game, { read, write }) {
     setLast(null);
   } : null;
   return {
-    ...s, accept, dismiss, bringBack, undo, last: here ? { which: here.which, took: here.took, left: here.left } : null,
+    ...s, accept, dismiss, bringBack, undo, last: here ? { which: here.which, took: here.took, left: here.left, rewrite: here.rewrite } : null,
   };
 }
 

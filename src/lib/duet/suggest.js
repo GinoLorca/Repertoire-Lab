@@ -18,7 +18,7 @@ import { Chess } from 'chess.js';
 import {
   BADGE_OF_CODE, CLAMP, PEN_HEX, TACTIC_NAMES, TACTIC_COLOR, tacticWords,
 } from '../reviewOnBoard';
-import { fits } from '../reviewEdit';
+import { fits, MAX_RECORD } from '../reviewEdit';
 import { fnvHex } from './protocol';
 import { printsOf, dismissedOf } from './sending';
 import { mergeMarks, openRecord, withLayer } from './apply';
@@ -33,6 +33,7 @@ const within = (r, L) => Array.isArray(r) && r.length <= L.length && r.every((v,
 
 export const printOf = (text) => fnvHex(text).slice(0, 5);
 export const REVIEW = printOf('r|'); // the written review's print
+export const REWRITTEN = printOf('r|rewritten'); // beside it, when what was accepted is a version rewritten for the student
 
 // ---------- The suggestions in a delivery ----------
 
@@ -57,7 +58,7 @@ export function itemsOf(P) {
   for (const L of D.l) add('line', L[0], { l: [L], c: D.c.filter((x) => within(x[0], L)), h: D.h.filter((x) => within(x[0], L)) });
   out.sort((a, b) => a.at - b.at || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
   // its print: what it is and what it says, as it was delivered; two alike by chance told apart
-  const used = new Set([REVIEW]);
+  const used = new Set([REVIEW, REWRITTEN]);
   for (const x of out) {
     let text = `${x.kind}|${JSON.stringify(FIELDS.map((f) => x.mk[f].map(asDelivered)))}`;
     while (used.has(printOf(text))) text += '+';
@@ -111,23 +112,84 @@ export function packetOf(P, items) {
   return { ...P, mk };
 }
 
-// ---------- Accepting ----------
+// ---------- The written review's place ----------
 
 const SEP = '\n\n---\n\n'; // between what the review's Written Review tab holds and Larry-Duet's
+
+const bare = (line) => line.replace(/^[\s#>*_-]+|[\s*_#]+$/g, '').toLowerCase();
+const titleOf = (text) => bare(text.trim().split('\n')[0]);
+const headingsOf = (text) => new Set(text.split('\n').filter((l) => /^\s*#{1,6}\s/.test(l)).map(bare));
+
+// Where the delivery's written review is on the Written Review tab: { from,
+// to, text } — text: as it reads there now, the coach's own changes included;
+// '' while it isn't there, and from and to are then the tab's end.
+export function reviewPlace(records, P, mark) {
+  const rv = String(P?.rv ?? '').trim();
+  const lr = String(records?.lr ?? '').replace(/\s+$/, '');
+  const at = rv ? lr.indexOf(rv) : -1;
+  if (at >= 0) return { from: at, to: at + rv.length, text: rv };
+  if (rv && lr && printsOf(mark).includes(REVIEW)) {
+    // Accepted, and reworded since: known by its title, or by two of its
+    // headings. (A review may have lines like ours between its own parts.)
+    const parts = [];
+    let from = 0;
+    for (const text of lr.split(SEP)) {
+      parts.push({ text, from, to: from + text.length });
+      from += text.length + SEP.length;
+    }
+    const theirs = headingsOf(rv);
+    const shared = (x) => [...headingsOf(x.text)].filter((h) => theirs.has(h)).length;
+    const titled = parts.filter((x) => titleOf(x.text) && titleOf(x.text) === titleOf(rv)).pop();
+    const some = parts.filter((x) => (!titled || x.from >= titled.from) && shared(x));
+    const first = titled ?? (some.reduce((n, x) => n + shared(x), 0) >= 2 ? some[0] : null);
+    if (first) {
+      const { to } = some[some.length - 1] ?? first;
+      return { from: first.from, to, text: lr.slice(first.from, to).trim() };
+    }
+  }
+  return { from: lr.length, to: lr.length, text: '' };
+}
+
+// Whether the written review accepted is a version rewritten for the student.
+export const rewriteIn = (mark) => printsOf(mark).includes(REWRITTEN);
+
+// The words to rewrite: as they read in the review now, or as delivered while
+// it isn't there, or when what's there was itself a rewrite.
+export function reviewSource(records, P, mark) {
+  const here = rewriteIn(mark) ? '' : reviewPlace(records, P, mark).text;
+  return here || String(P?.rv ?? '').trim();
+}
+
+// How many characters a version of it may have: a record holds 10,000, with
+// whatever else is on the tab.
+export function reviewRoom(records, P, mark) {
+  const lr = String(records?.lr ?? '').replace(/\s+$/, '');
+  const { from, to, text } = reviewPlace(records, P, mark);
+  return Math.max(0, MAX_RECORD - (lr.length - (to - from)) - (lr && !text ? SEP.length : 0));
+}
+
+// ---------- Accepting ----------
 
 // Suggestions into a game's review records ({ note, an, lr, … } or null).
 // `which`: their ids, 'all' of the marks, or 'review' (the written review).
 // { records, mark, took, left } — mark: what to remember ({ d, y }, null to
 // clear); left: how many didn't fit (a review holds 10,000 characters). Null
-// when there was nothing to accept.
-export function accept(records, P, mark, which) {
+// when there was nothing to accept. `text`: another version of the written
+// review, rewritten for the student: it goes where the review would, or in the
+// place of the one accepted before.
+export function accept(records, P, mark, which, { text = null } = {}) {
   const was = printsOf(mark);
   if (which === 'review') {
-    if (!reviewOpen(P, records, mark)) return null;
+    const own = typeof text === 'string';
+    const rv = String(own ? text : P?.rv ?? '').trim();
+    if (!rv || (!own && !reviewOpen(P, records, mark))) return null;
     const cur = String(records?.lr ?? '').replace(/\s+$/, '');
-    const lr = cur ? `${cur}${SEP}${P.rv.trim()}` : P.rv.trim();
+    const at = reviewPlace(records, P, mark);
+    const lr = at.text ? cur.slice(0, at.from) + rv + cur.slice(at.to) : cur ? `${cur}${SEP}${rv}` : rv;
+    if (lr === cur) return null;
     if (!fits(lr)) return { records, mark: null, took: 0, left: 1 };
-    return { records: { note: '', an: '', ...(records ?? {}), lr }, mark: { d: [...was, REVIEW].join('') }, took: 1, left: 0 };
+    const d = [...new Set([...was, REVIEW, ...(own ? [REWRITTEN] : [])])];
+    return { records: { note: '', an: '', ...(records ?? {}), lr }, mark: { d: d.join('') }, took: 1, left: 0 };
   }
   const open = openItems(P, records?.an, mark);
   const take = which === 'all' ? open : open.filter((x) => (which ?? []).includes(x.id));
@@ -144,7 +206,7 @@ export function accept(records, P, mark, which) {
   if (!went.length) return { records, mark: null, took: 0, left };
   // (with some dismissed, each accepted one is remembered by name: those can still be brought back)
   const every = went.length === open.length && !dismissedOf(mark).length;
-  const d = every ? was.filter((x) => x === REVIEW) : [...was, ...went];
+  const d = every ? was.filter((x) => x === REVIEW || x === REWRITTEN) : [...was, ...went];
   return {
     records: { note: '', ...(records ?? {}), an },
     mark: { d: d.join('') || null, y: every ? 1 : null },
@@ -187,7 +249,7 @@ export function acceptedWords(last, student = '') {
   if (!last) return '';
   if (last.which === 'dismiss') return `${many(last.took, 'suggestion')} dismissed.`;
   const sees = student ? `, which ${student} sees` : '';
-  const got = !last.took ? '' : last.which === 'review' ? `Its written review is in your review now${sees}.`
+  const got = !last.took ? '' : last.which === 'review' ? `${last.rewrite ? 'The rewritten' : 'Its written'} review is in your review now${sees}.`
     : `${many(last.took, 'suggestion')} added to your review${sees}.`;
   const not = last.left ? `${last.left === 1 ? 'One' : last.left} didn’t fit: a game’s review holds 10,000 characters.` : '';
   return [got, not].filter(Boolean).join(' ');

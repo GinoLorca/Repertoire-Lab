@@ -82,6 +82,24 @@ the game itself**, its moves as played, with one comment before them:
 | `by` | the asking device (6 characters), as Chess Arcade's |
 | `h` | FNV-1a of `id|at|pk|me|s` |
 
+*Added 2026-12-25, optional:* **what the student already knows**, in the
+coach's words, so the review is written for that reader. It is a second marker
+in the same comment, after the request line, which stays exactly as it is:
+
+```
+{ rl-request v=1 id=… h=9f8e7d6c end=1 rl-level v=1 h=5a6b7c8d t=First%20grader%2C%20has%20beaten%201000s%2C%20knows%20forks%20and%20pins end=1 }
+```
+
+`t` is the note, URL-encoded (`encodeURIComponent`), at most 200 characters
+before encoding; `h` is FNV-1a of `t` as it stands. Repertoire Lab adds it only
+when the Mac's check-in says it reads it (`lv`, section 5), only on a student's
+game, and only when the coach wrote one; a damaged one is to be left aside, and
+the game analysed as before. It never holds the student's name: where the coach
+used it, it reads "the student". It is the coach's private note: it is there to
+write from, and nothing of it is ever repeated in the review, a comment or a
+note (section 6, *Written for its reader*). A note the coach changes later
+sends no game again; the coach's Ask again does.
+
 Headers: `Event`, `Site` (`OTB`), `Date`, `Round`, `White`, `Black`,
 `WhiteElo`, `BlackElo`, `Result` — each only when Repertoire Lab has it.
 The names are the coach's own students; they stay in the coach's private study.
@@ -137,6 +155,9 @@ only:
   text talks about time on the clock), `outside` (it names something outside
   the game: an account, a site, another game), `edits` (Larry's text was
   changed more than Claude may). A check with no name here sends none.
+- *Added 2026-12-25, optional:* `lv`: `1` when the Mac reads what the student
+  already knows (section 3, `rl-level v=1`) and writes for that reader. Without
+  it Repertoire Lab sends no such note, and its requests are as they were.
 - `d`: the deliveries made, `[id, x, studyId, chapterId]`, so Repertoire Lab
   reads only the chapters that changed.
 - `st`, `g`, `since`, `pr`, `pu`, `pz` as for Chess Arcade. `nw` is not used:
@@ -189,6 +210,25 @@ JSON at most 9,000 characters.
 Repertoire Lab refuses a whole packet that fails any check, as Chess Arcade
 does, and says why on the game. A refused packet is never partly added.
 
+*Added 2026-12-25:* **Written for its reader.** With an `rl-level` note, the
+review (`rv`) and the comments (`mk.c`) are written for that student, to read
+on their own:
+
+- An idea gets its context the first time it comes up: what the move did on the
+  board, then the idea's name. "Moving your c-pawn opened a path to b7. White's
+  queen could go to f3 and attack your bishop and your b7-pawn together. That's
+  a double attack: one move, two threats."
+- Short sentences and everyday words, for the reader the note describes. What
+  the note says they know is used, not explained from nothing.
+- The same chess as without the note: the same moments, moves, lines and
+  engine numbers, passing the same checks, with the `**White:**` line and the
+  same limits.
+- The note itself is never quoted or hinted at (no "for a first grader").
+
+Without a note, reviews are written as before. In both, the title is
+"Game Analysis — …" and nothing says who or what wrote it (section 7, *No name
+on it*).
+
 ## 7. What Repertoire Lab does with a delivery
 
 For the Mac's information (no change on the Mac's side). Revised 2026-12-25:
@@ -224,6 +264,12 @@ their data.
   sentences about the game. (A player with such a name is a player.) Reviews
   accepted before this rule are corrected the same way, a linked student's
   copy included.
+- *Added 2026-12-25:* **Rewritten for the student.** The coach can have a
+  written review put in words for its reader in Repertoire Lab itself, by the
+  coach's own Claude key: for the games delivered before the note existed, or
+  whenever they want it plainer. It happens on the coach's device, only from
+  the coach's button, and is the coach's to read, change and accept, like the
+  original. The Mac has no part in it.
 - What is accepted is written into the game's review as the coach's own work,
   add-only: a badge, letter, tactic or arrow of the coach's in the same place
   stays as it is (and nothing is suggested there), and a comment goes after
@@ -242,5 +288,7 @@ their data.
 
 The request's marker is `rl-request v=1`. A later change to it is `v=2`, and
 the Mac answers only the versions it knows, leaving any other in the desk for
-a newer build. The packet's versions are Chess Arcade's (`dzp v=1` for a full
-analysis).
+a newer build. The note beside it is `rl-level v=1`, sent only to a Mac whose
+check-in has `lv` ≥ 1; a version the Mac doesn't know is left aside, and the
+request answered as before. The packet's versions are Chess Arcade's (`dzp v=1`
+for a full analysis).

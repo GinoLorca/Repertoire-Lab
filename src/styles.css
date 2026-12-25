@@ -7657,14 +7657,68 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .duet-suggestion { align-items: center; }
 .duet-suggestion > .mt-chip, .duet-suggestion > .move-badge { flex-shrink: 0; margin-top: 0; }
 .duet-says { flex: 1 1 0; min-width: 0; }
-.duet-accept, .duet-undo { flex-shrink: 0; padding: 3px 10px; min-height: 30px; }
+.duet-accept, .duet-undo, .duet-rewrite { flex-shrink: 0; padding: 3px 10px; min-height: 30px; }
 .duet-no { flex-shrink: 0; padding: 3px 7px; min-height: 30px; margin-left: -2px; }
 .duet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .duet-actions .duet-full-btn { margin-top: 0; }
 .duet-done { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-@media (pointer: coarse) { .duet-accept, .duet-undo, .duet-accept-all { min-height: 40px; } .duet-no { min-height: 40px; min-width: 40px; } }
+@media (pointer: coarse) { .duet-accept, .duet-undo, .duet-accept-all, .duet-rewrite, .duet-full-btn, .duet-back { min-height: 40px; } .duet-no { min-height: 40px; min-width: 40px; } }
 .duet-full-btn { align-self: flex-start; margin-top: 6px; }
 .duet-full { font-size: 13.5px; line-height: 1.45; margin-top: 6px; max-height: 420px; overflow-y: auto; }
+
+/* What a student already knows, for the coach alone (components/LevelNote). */
+.level-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin: 6px 0 0 -8px; }
+.level-note { margin-top: 8px; max-width: 640px; }
+.level-note label, .rw-field label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 5px; }
+.level-note label .muted-note, .rw-field label .muted-note { font-weight: 400; }
+.level-note p { margin: 6px 0 0; }
+.level-row { display: flex; gap: 8px; }
+.level-row input { flex: 1; min-width: 0; }
+
+/* A written review rewritten for a student (components/RewriteReview): over
+   everything, Game Review's full screen included. What there is to read
+   scrolls in its own box, so Accept is always in view. */
+.modal-overlay.rw-overlay { z-index: 210; }
+.modal.rw-box { max-width: 680px; max-height: 100%; overflow-y: auto; gap: 12px; }
+.modal.rw-box:focus { outline: none; }
+.rw-box > * { flex: none; } /* only the text gives way to a short screen */
+.rw-head { display: flex; align-items: center; gap: 10px; }
+.rw-head h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rw-close { flex: none; }
+.rw-field input { width: 100%; box-sizing: border-box; }
+.rw-field .setup-link { display: inline-block; margin-top: 6px; }
+.rw-says { margin: 0; font-size: 14px; line-height: 1.5; }
+.rw-box > .muted-note, .rw-error { margin: 0; }
+.rw-error { color: var(--red); font-size: 14px; }
+.rw-progress { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+.rw-bar { height: 6px; border-radius: 3px; background: var(--card-hover); overflow: hidden; }
+.rw-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.4s ease; }
+.rw-tabs { align-self: flex-start; }
+.rw-box > .rw-text {
+  flex: 1 1 auto; min-height: 220px; max-height: 60vh; overflow-y: auto; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--card);
+  font-size: 15px; line-height: 1.55;
+}
+textarea.rw-edit { width: 100%; height: 60vh; resize: none; font-family: inherit; color: var(--text); }
+.rw-left { font-size: 13.5px; }
+.rw-left summary { cursor: pointer; color: var(--amber); }
+.rw-left ul { margin: 8px 0 0; padding-left: 18px; max-height: 130px; overflow-y: auto; }
+.rw-left li + li { margin-top: 5px; }
+.modal .rw-actions { flex-wrap: wrap; }
+@media (pointer: coarse) {
+  .level-btn, .rw-close, .rw-tabs button, .rw-actions button, .level-row button { min-height: 40px; }
+  .rw-close { min-width: 40px; }
+  .level-row input, .rw-field input, textarea.rw-edit { font-size: 16px; } /* (smaller, and an iPhone zooms in on it) */
+  .rw-left summary { padding: 6px 0; }
+}
+@media (max-width: 600px) {
+  .modal-overlay.rw-overlay { padding: calc(10px + var(--safe-top)) 10px calc(10px + var(--safe-bottom)); }
+  .modal.rw-box { padding: 16px; }
+  .modal.rw-box.is-ready { height: 100%; }
+  .rw-box.is-ready > .rw-text { max-height: none; height: auto; }
+  .rw-actions button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .rw-bar i { transition: none; } }
 /* A game card's CLAMP letters and ?? (GameClamp): Chess Arcade's row under a game. */
 .game-clamp { margin: 2px 0 6px; }
 .game-clamp-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

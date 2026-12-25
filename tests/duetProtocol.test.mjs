@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DESK_NAME, REVIEWS_NAME, reviewsPart, isGameId, fnvHex, chaptersOf, markersOf, cleanCheckIn, readPause,
-  readRequest, requestLine, requestHash, readDesk, macLine, ago,
+  readRequest, requestLine, requestHash, levelLine, readDesk, macLine, ago,
 } from '../src/lib/duet/protocol.js';
 
 // A marker as the Mac writes it, in k parts.
@@ -113,6 +113,18 @@ test('requests: written and read back; a tampered or misnamed one is no request'
   assert.equal(requestHash(back), line.match(/ h=([0-9a-f]{8})/)[1]);
   assert.equal(readRequest({ name: 'rq-r_other1', body: `{ ${line} }` }), null, 'the chapter names another game');
   assert.equal(readRequest({ name: 'rq-r_k3x9q0', body: `{ ${line.replace('me=b', 'me=w')} }` }), null, 'tampered');
+});
+
+test('what a student knows: a marker of its own, and only a Mac that reads it says so', () => {
+  const line = levelLine('First grader, beat a 1000; “knows” forks & pins {really} \u265e');
+  const m = /^rl-level v=1 h=([0-9a-f]{8}) t=(\S+) end=1$/.exec(line);
+  assert.ok(m, line);
+  assert.equal(m[1], fnvHex(m[2]));
+  assert.equal(decodeURIComponent(m[2]), 'First grader, beat a 1000; “knows” forks & pins {really} \u265e');
+  assert.ok(!/[{}"\n[\]]/.test(line), 'nothing that would end the comment it stands in');
+  for (const none of ['', '  ', null, undefined]) assert.equal(levelLine(none), '');
+  assert.equal(cleanCheckIn({ ...HB, lv: 1 }).lv, 1);
+  for (const lv of [undefined, 0, '1', -1, 1.5]) assert.equal(cleanCheckIn({ ...HB, lv }).lv, 0);
 });
 
 test('the pause switch: only a whole, signed one', () => {

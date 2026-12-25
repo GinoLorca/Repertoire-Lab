@@ -57,6 +57,22 @@ test('the request: the game itself as PGN, with a request line the Mac can read 
   assert.ok(p2.includes('[White "?"]') && p2.includes('[Black "Ana R."]'));
 });
 
+test('the request with what the student knows: beside its line, which stays as it was', () => {
+  const g = libraryGames([{ ...ana, games: [game('g1', { meta: { color: 'white' } })] }])[0];
+  const req = requestFor(g, { at: 1765580000000, by: 'ab12cd' });
+  const plain = requestPgn({ ...g, req });
+  assert.ok(!plain.includes('rl-level'));
+  assert.equal(requestPgn({ ...g, req, level: '' }), plain, 'nothing to say: the very same request');
+  const told = requestPgn({ ...g, req, level: 'First grader, knows forks {and} pins' });
+  const m = / (rl-level v=1 h=[0-9a-f]{8} t=(\S+) end=1) \}/.exec(told);
+  assert.equal(decodeURIComponent(m[2]), 'First grader, knows forks {and} pins');
+  assert.equal(told.replace(` ${m[1]}`, ''), plain);
+  assert.equal((told.match(/[{}]/g) ?? []).length, 2, 'one comment, still');
+  // read back the same by a reader that knows nothing of it
+  const exported = told.replace('[ChapterName', '[ChapterURL "https://lichess.org/study/DeskDesk/Ch000001"]\n[ChapterName');
+  assert.equal(readRequest(chaptersOf(exported)[0]).s, g.moves.s);
+});
+
 test('the library: every card’s games that can go, newest first, by their Larry-Duet id', () => {
   const players = [
     { ...me, games: [game('old', { date: Date.UTC(2026, 0, 5) }), game('short', { moves: ['e4'] })] },

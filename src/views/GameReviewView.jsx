@@ -33,7 +33,8 @@ import { formatGameDate } from '../lib/gameDate';
 import { openPlayerCard } from '../lib/openPlayer';
 import { ARCADE_TABS, askFind } from '../lib/positionsTab';
 import { useSuggestions } from '../components/DuetProvider';
-import { describe as describeSuggestion, acceptedWords } from '../lib/duet/suggest';
+import RewriteReview, { useRewriteButton } from '../components/RewriteReview';
+import { describe as describeSuggestion, acceptedWords, rewriteIn } from '../lib/duet/suggest';
 import { unnamed, gameNames } from '../lib/duet/noName';
 
 // The analysis screen's tabs, as AnalysisView draws them (Game Review last).
@@ -223,6 +224,9 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
     },
   });
   const suggestTo = saved?.player?.kind === 'student' && saved.player.profile?.linkedUid ? saved.player.name : '';
+  // Its written review put in words for the student: a button beside it there, the rest in a box over this screen.
+  const rewrite = useRewriteButton(suggestions, saved?.player);
+  const [rewriting, setRewriting] = useState(null); // the game it was opened on
   const suggested = useMemo(() => (suggestions && saved ? {
     items: suggestions.items.map((x) => describeSuggestion(x, saved.game, side)),
     rv: suggestions.P.rv,
@@ -231,12 +235,16 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
     done: acceptedWords(suggestions.last, suggestTo),
     undo: Boolean(suggestions.undo),
     no: suggestions.dismissed,
-  } : null), [suggestions, saved, side, suggestTo]);
+    rw: rewrite?.label ?? '',
+    rwBusy: Boolean(rewrite?.busy),
+    within: `${rewriteIn(suggestions.mark) ? 'Its rewritten version is' : 'It’s'} in your review${suggestTo ? `, which ${suggestTo} sees` : ''}.`,
+  } : null), [suggestions, saved, side, suggestTo, rewrite?.label, rewrite?.busy]);
   const onDuet = useRef(null);
   onDuet.current = (d) => {
     if (!suggestions || d.gid !== caId) return;
     if (d.which === 'undo') suggestions.undo?.();
     else if (d.which === 'back') suggestions.bringBack();
+    else if (d.which === 'rewrite') setRewriting(rewrite ? caId : null);
     else if (d.which === 'all' || d.which === 'review') suggestions.accept(d.which);
     else if (Array.isArray(d.which)) suggestions[d.no ? 'dismiss' : 'accept'](d.which.filter((x) => /^[0-9a-f]{5}$/.test(x)));
   };
@@ -725,6 +733,10 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
           </div>
         )}
       </div>
+
+      {rewriting && rewriting === caId && suggestions && rewrite && (
+        <RewriteReview s={suggestions} game={saved.game} player={saved.player} onClose={() => setRewriting(null)} />
+      )}
 
       {saving && temp && (
         <SaveGame

@@ -203,6 +203,7 @@ const BRIDGE = String.raw`
       + ' .rl-sg-btn.rl-sg-no:hover { color:var(--ink); border-color:var(--line); }'
       + ' .rl-sg-btn.is-main { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }'
       + ' .rl-sg-rv { max-height:320px; overflow-y:auto; margin-top:8px; padding-right:6px; }'
+      + ' .rl-sg-rv + p { margin-top:9px; }'
       + ' .rl-sg-foot { position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; font-size:12px; color:var(--ink-soft); }'
       + ' .rl-sg-foot > .rl-sg-t { flex:1 1 100%; color:var(--ink); font-size:14px; }'
       + ' @media (pointer:coarse){ .rl-sg-btn { min-height:40px; padding:3px 14px; } .rl-sg-btn.rl-sg-no { min-width:40px; padding:3px 6px; } .rl-sg-line { min-height:32px; } }'
@@ -526,7 +527,9 @@ const BRIDGE = String.raw`
     // which to Repertoire Lab, which writes it into the game's record and loads that, as it does any other change to it;
     // Dismiss says which too, and it's simply not among the next ones handed over.
     // SG: { gid, items:[{ id, kind, at, plies, title, text, badge?, letter?, color?, theirs?, arrows, squares, line? }],
-    // rv (the written review), review (it isn't accepted yet), gets (who sees what's accepted), done, undo, no (how many are dismissed) }.
+    // rv (the written review), review (it isn't accepted yet), within (that it is, in words), gets (who sees what's accepted),
+    // rw (the label of the button that rewrites it for the student, '' for none; the box it opens is Repertoire Lab's), rwBusy
+    // (that's under way, or waiting to be read), done, undo, no (how many are dismissed) }.
     let SG = null, sgSig = '', sgRead = false, sgKeep = null, sgDraw = false;
     const sgOn = ()=>{ const S = HV_STATE; return SG && S && S.game && String(S.game.id)===SG.gid && !historyOn() ? SG : null; };
     const sgPly = (n)=> !n ? -1 : n===HV_STATE.root ? 0 : n.main ? n.ply : -1;
@@ -639,6 +642,8 @@ const BRIDGE = String.raw`
       const rd = sgBtn(sgRead ? 'Hide its written review' : 'Written review', '', ()=>{ sgRead = !sgRead; hvRenderMoveList(); });
       rd.setAttribute('aria-expanded', sgRead ? 'true' : 'false');
       acts.appendChild(rd);
+      const rw = o.rw ? sgBtn(o.rw, 'The written review in words this student knows. You read it before anything is accepted.', ()=> sgAsk('rewrite')) : null;
+      if(rw && o.rwBusy && !sgRead) acts.appendChild(rw);
       if(o.no) acts.appendChild(sgBtn(o.no+' dismissed \u00b7 Bring back', 'Show what you dismissed on this game again', ()=> sgAsk('back')));
       bar.appendChild(acts);
       if(sgRead){
@@ -646,8 +651,11 @@ const BRIDGE = String.raw`
         const rv = hvEl('div', 'rl-sg-rv hv-lr-text');
         hvLrBlocks(rv, String(o.rv || ''));
         bar.appendChild(rv);
-        if(o.review) bar.appendChild(sgBtn('Accept the written review', 'Accept it into your review. '+o.gets, ()=> sgAsk('review')));
-        else bar.appendChild(hvEl('p', '', 'It\u2019s in your review.'));
+        if(!o.review) bar.appendChild(hvEl('p', '', o.within || 'It\u2019s in your review.'));
+        const rvActs = hvEl('div', 'rl-sg-acts');
+        if(o.review) rvActs.appendChild(sgBtn('Accept the written review', 'Accept it into your review. '+o.gets, ()=> sgAsk('review')));
+        if(rw) rvActs.appendChild(rw);
+        if(rvActs.firstChild) bar.appendChild(rvActs);
       }
       return bar;
     };

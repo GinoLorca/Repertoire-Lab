@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   itemsOf, openItems, reviewOpen, packetOf, accept, dismiss, dismissedItems, acceptedWords, contentsOf, describe, lineSan, REVIEW,
+  REWRITTEN, reviewPlace, reviewSource, reviewRoom, rewriteIn,
 } from '../src/lib/duet/suggest.js';
 import { duetGamesOf, withAsked } from '../src/lib/duet/sending.js';
 import { withLayer } from '../src/lib/duet/apply.js';
@@ -197,4 +198,65 @@ test('the name taken out of a delivery changes nothing that was accepted or dism
   const w = accept(all.records, seen, all.mark, 'review');
   assert.equal(w.records.lr, `Game Analysis — Italian Game\n\n${RV}`);
   assert.ok(!reviewOpen(seen, w.records, w.mark));
+});
+
+// A version of the written review rewritten for the student (lib/duet/rewrite), read and accepted by the coach.
+const MINE = '**White:** Ana R.\n\nYour bishop looks at f7.';
+const take = (records, mark, text = MINE) => accept(records, P, mark, 'review', { text });
+
+test('a rewritten review goes where the written review would, and is remembered as one', () => {
+  const r = take(null, {});
+  assert.deepEqual([r.records.lr, r.took, r.left], [MINE, 1, 0]);
+  assert.equal(r.mark.d, REVIEW + REWRITTEN);
+  assert.ok(rewriteIn(r.mark) && !reviewOpen(P, r.records, r.mark), 'the original is not offered any more');
+  assert.equal(accept(r.records, P, r.mark, 'review'), null);
+  assert.equal(take({ lr: 'My own words.' }, {}).records.lr, `My own words.\n\n---\n\n${MINE}`);
+  // the marks accepted after it: both still remembered, in the settings too
+  const all = accept(r.records, P, r.mark, 'all');
+  assert.deepEqual([all.mark.d, all.mark.y], [REVIEW + REWRITTEN, 1]);
+  const kept = duetGamesOf({ duetGames: { r_k3x9q0: { a: 5, s: '0123abcd', x: 10, t: 6, ...r.mark } } }).r_k3x9q0;
+  assert.ok(rewriteIn(kept));
+  assert.ok(!itemsOf(P).some((x) => x.id === REWRITTEN));
+  assert.equal(acceptedWords({ which: 'review', took: 1, left: 0, rewrite: true }, 'Cam'), 'The rewritten review is in your review now, which Cam sees.');
+  assert.equal(take(null, {}, '  '), null, 'nothing written: nothing accepted');
+});
+
+test('one accepted before is replaced where it is, and nothing else on the tab changes', () => {
+  const lr = `My own words.\n\n---\n\n${RV}\n\n---\n\nMore of mine.`;
+  const r = take({ note: 'n', an: 'a', lr }, { d: REVIEW });
+  assert.equal(r.records.lr, `My own words.\n\n---\n\n${MINE}\n\n---\n\nMore of mine.`);
+  assert.deepEqual([r.records.note, r.records.an], ['n', 'a']);
+  assert.equal(take(r.records, r.mark), null, 'the same words again: nothing to do');
+  // and the rewrite replaced by another
+  assert.equal(take(r.records, r.mark, `${MINE} Look there first.`).records.lr, `My own words.\n\n---\n\n${MINE} Look there first.\n\n---\n\nMore of mine.`);
+});
+
+const LONG = {
+  ...P,
+  rv: 'Game Analysis — Italian\n\n**White:** Ana R.\n\n## Game Summary\n\nCalm.\n\n---\n\n## Homework\n\nForks.',
+};
+test('one the coach reworded since is found by its title or its headings, its own rules and all', () => {
+  const mine = 'Notes from our lesson.';
+  const edited = LONG.rv.replace('Calm.', 'Calm, and well played!');
+  const at = reviewPlace({ lr: `${mine}\n\n---\n\n${edited}\n\n---\n\nAsk about chess camp.` }, LONG, { d: REVIEW });
+  assert.equal(at.text, edited);
+  assert.equal(reviewSource({ lr: `${mine}\n\n---\n\n${edited}` }, LONG, { d: REVIEW }), edited, 'rewritten from the coach’s own version of it');
+  assert.equal(reviewSource({ lr: `${mine}\n\n---\n\n${edited}` }, LONG, { d: REVIEW + REWRITTEN }), LONG.rv, 'or from the original, once it was a rewrite');
+  assert.equal(reviewSource(null, LONG, {}), LONG.rv);
+  const retitled = edited.replace('Game Analysis — Italian', 'Our game');
+  assert.equal(reviewPlace({ lr: `${mine}\n\n---\n\n${retitled}` }, LONG, { d: REVIEW }).text, retitled, 'by two of its headings');
+  // not accepted, or taken out by the coach since: nothing of theirs is replaced
+  assert.equal(reviewPlace({ lr: `${mine}\n\n---\n\n${edited}` }, LONG, {}).text, '');
+  assert.equal(reviewPlace({ lr: mine }, LONG, { d: REVIEW }).text, '');
+  assert.equal(accept({ lr: mine }, LONG, { d: REVIEW }, 'review', { text: MINE }).records.lr, `${mine}\n\n---\n\n${MINE}`);
+});
+
+test('how much room a rewrite has: what a record holds, less the rest of the tab', () => {
+  const lr = 'x'.repeat(9000);
+  assert.equal(reviewRoom(null, P, {}), 10000);
+  const room = reviewRoom({ lr }, P, {});
+  assert.equal(room, 10000 - 9000 - '\n\n---\n\n'.length);
+  assert.equal(take({ lr }, {}, 'y'.repeat(room)).took, 1);
+  assert.deepEqual([take({ lr }, {}, 'y'.repeat(room + 1)).took, take({ lr }, {}, 'y'.repeat(room + 1)).mark], [0, null]);
+  assert.equal(reviewRoom({ lr: `Mine.\n\n---\n\n${RV}` }, P, { d: REVIEW }), 10000 - 'Mine.\n\n---\n\n'.length, 'in the place of the one there');
 });

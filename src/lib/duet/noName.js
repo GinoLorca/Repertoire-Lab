@@ -115,7 +115,7 @@ function cleanTitle(R, text) {
 }
 
 // A paragraph's sentences, each with the space after it. "7. Nf3", "12... Nc6" and "vs. Ana" don't end one.
-function sentences(s) {
+export function sentences(s) {
   const out = [];
   let at = 0;
   for (const m of s.matchAll(/([.!?…]{1,8}["'”’)\]*_]{0,6})(\s+)(?=["'“‘(*_]*(?:[A-Z0-9À-Þ]|[a-h](?:x[a-h])?[1-8]))/g)) {
@@ -207,6 +207,38 @@ function cleanLine(R, line, title) {
 const RULE = /^\s*([-*_])(?:\s*\1){2,}\s*$/; // --- between two reviews on one tab
 const levelOf = (s) => /^\s*(#{1,6})\s/.exec(s ?? '')?.[1].length ?? 0;
 
+// Lines with some of them gone ([{ s, gone?, rule? }]) closed up again: a
+// heading whose words are all gone goes with them, and so does the empty line
+// that stood beside what's gone.
+export function closeUp(was) {
+  const lines = was.map((l) => ({ ...l }));
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const level = lines[i].gone ? 0 : levelOf(lines[i].s);
+    if (!level) continue;
+    let left = false;
+    let lost = false;
+    for (let j = i + 1; j < lines.length && !lines[j].rule; j += 1) {
+      const l = lines[j].gone ? 0 : levelOf(lines[j].s);
+      if (l && l <= level) break;
+      if (lines[j].gone) lost = true;
+      else if (lines[j].s.trim()) left = true;
+    }
+    if (lost && !left) { lines[i].s = null; lines[i].gone = true; }
+  }
+  const out = [];
+  let dropped = false;
+  for (const l of lines) {
+    if (l.gone) { dropped = true; continue; }
+    const blank = !l.s.trim();
+    if (dropped && blank && (!out.length || !out[out.length - 1].trim())) continue;
+    out.push(l.s);
+    if (!blank) dropped = false;
+  }
+  while (out.length && (!out[0].trim() || RULE.test(out[0]))) out.shift();
+  while (out.length && (!out[out.length - 1].trim() || RULE.test(out[out.length - 1]))) out.pop();
+  return out;
+}
+
 // Whether a text still says it. `names`: the people in the game (gameNames).
 export function named(text, names = []) {
   const s = String(text ?? '');
@@ -228,32 +260,7 @@ export function withoutName(text, names = [], { title = false } = {}) {
     first = false;
     return { s, gone: s === null };
   });
-  // a heading whose words are all gone goes with them
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    const level = lines[i].gone ? 0 : levelOf(lines[i].s);
-    if (!level) continue;
-    let left = false;
-    let lost = false;
-    for (let j = i + 1; j < lines.length && !lines[j].rule; j += 1) {
-      const l = lines[j].gone ? 0 : levelOf(lines[j].s);
-      if (l && l <= level) break;
-      if (lines[j].gone) lost = true;
-      else if (lines[j].s.trim()) left = true;
-    }
-    if (lost && !left) { lines[i].s = null; lines[i].gone = true; }
-  }
-  // …and the empty line that stood beside what's gone
-  const out = [];
-  let dropped = false;
-  for (const l of lines) {
-    if (l.gone) { dropped = true; continue; }
-    const blank = !l.s.trim();
-    if (dropped && blank && (!out.length || !out[out.length - 1].trim())) continue;
-    out.push(l.s);
-    if (!blank) dropped = false;
-  }
-  while (out.length && (!out[0].trim() || RULE.test(out[0]))) out.shift();
-  while (out.length && (!out[out.length - 1].trim() || RULE.test(out[out.length - 1]))) out.pop();
+  const out = closeUp(lines);
   // nothing gets past this: a line that still says it isn't kept
   return out.filter((l) => !R.named.test(l)).join('\n');
 }

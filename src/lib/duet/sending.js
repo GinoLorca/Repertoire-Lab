@@ -19,7 +19,7 @@ import { arcadeId } from '../gameReviewBridge';
 import { isStandardStart } from '../startPos';
 import { isoDay, localMoment } from '../gameDate';
 import { sideFromNames } from '../pov';
-import { fnvHex, requestLine, isGameId } from './protocol';
+import { fnvHex, requestLine, levelLine, isGameId } from './protocol';
 
 export const MIN_PLIES = 4;
 export const MAX_PLIES = 600;
@@ -86,8 +86,9 @@ const tag = (v) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replac
 const pgnResult = (r) => (r === '1-0' || r === '0-1' ? r : r === '½-½' || r === '1/2-1/2' ? '1/2-1/2' : '*');
 const elo = (v) => (/^\d{2,4}$/.test(String(v ?? '').trim()) ? String(v).trim() : '');
 
-// The request's chapter: the game itself as PGN, the request line before its moves.
-export function requestPgn({ game, player, id, req, moves }) {
+// The request's chapter: the game itself as PGN, the request line before its
+// moves — and what the student already knows after it, where that's given.
+export function requestPgn({ game, player, id, req, moves, level = '' }) {
   const m = game?.meta ?? {};
   const me = req.me;
   const cardName = (player?.kind ?? 'self') === 'self' ? '' : player?.name;
@@ -109,7 +110,8 @@ export function requestPgn({ game, player, id, req, moves }) {
   ].map(([k, v]) => `[${k} "${tag(v)}"]`);
   const body = [];
   moves.san.forEach((san, i) => body.push(i % 2 === 0 ? `${i / 2 + 1}. ${san}` : san));
-  return `${head.join('\n')}\n\n{ ${requestLine(req)} } ${body.join(' ')} ${result}\n`;
+  const said = [requestLine(req), levelLine(level)].filter(Boolean).join(' ');
+  return `${head.join('\n')}\n\n{ ${said} } ${body.join(' ')} ${result}\n`;
 }
 
 // ---------- What was sent, as kept in settings ----------

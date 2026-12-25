@@ -45,6 +45,7 @@ import { parseDoc, docFromGame, docIsEmpty } from '../lib/analysisDoc';
 import { seedFor } from '../lib/studioSeed';
 import ReviewsInProgress from './ReviewsInProgress';
 import DuetChip from './DuetChip';
+import LevelNote from './LevelNote';
 import GameClamp from './GameClamp';
 import { useDuet } from './DuetProvider';
 import { formatGameDate } from '../lib/gameDate';
@@ -771,6 +772,7 @@ function PlayerPage({
       </div>
 
       <ProfileLine profile={player.profile} />
+      {player.kind === 'student' && <LevelNote player={player} />}
       {refreshError && <div className="muted-note"><AlertIcon size={13} /> {refreshError}</div>}
 
       {/* Anything about the link with their account that needs doing shows

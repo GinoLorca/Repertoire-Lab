@@ -22,6 +22,7 @@ import {
 import { kidArtwork, kidArtForStudents, isKidArt } from './lib/kidArtwork';
 import { cleanGameReview, sameGameReview } from './lib/analysisDoc';
 import { tidied } from './lib/duet/noName';
+import { withLevel } from './lib/duet/level';
 import { parseMarks, withText, withMarks } from './lib/marks';
 import { canonicalStartFen, fen4 } from './lib/startPos';
 import {
@@ -1317,6 +1318,7 @@ function reduce(state, action) {
       // every saved position syncs in (listsBytes in lib/savedPositions.js).
       return {
         ...state,
+        settings: withLevel(state.settings, action.playerId, ''), // their level note goes with the card
         players: state.players.filter((p) => p.id !== action.playerId),
         ...(action.dropPositions ? {
           savedPositions: (state.savedPositions ?? []).filter((p) => p.ownerId !== action.playerId),
@@ -1569,6 +1571,12 @@ function reduce(state, action) {
       };
     case 'setSettings':
       return { ...state, settings: { ...state.settings, ...action.settings } };
+    // What a student already knows, for their coach alone (lib/duet/level):
+    // in the coach's settings by the student's card, never on the card.
+    case 'setLevelNote': {
+      const settings = withLevel(state.settings, action.playerId, action.text);
+      return settings === state.settings ? state : { ...state, settings };
+    }
     // Larry-Duet's bookkeeping (components/DuetProvider, lib/duet/sending):
     // each game's entry merged in on its own — a key set to null goes — so
     // two writes close together never undo each other.

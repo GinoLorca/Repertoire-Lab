@@ -3331,6 +3331,8 @@ export default function AnalysisView({
         s={suggestions}
         here={suggestedAt[head] ?? []}
         student={reviewOwner?.kind === 'student' && reviewOwner.profile?.linkedUid ? reviewOwner.name : ''}
+        game={liveGame}
+        player={reviewOwner}
       />
     )}
     </>
