@@ -229,7 +229,15 @@ export function askMiss(e) {
 // ---------- Where a game stands ----------
 
 // The checks only the Mac makes; the rest have the door's own words (door.js SAY).
-const MAC_CHECKS = { links: 'a move in its text is not legal in this game', live: 'the game had not ended' };
+const MAC_CHECKS = {
+  links: 'a move in its text is not legal in this game',
+  live: 'the game had not ended',
+  eval: 'an engine number in its text doesn’t match',
+  board: 'something it says about the board isn’t right',
+  clock: 'it talks about time on the clock',
+  outside: 'it names something outside this game',
+  edits: 'Larry’s text was changed more than allowed',
+};
 // Which check it was, when the Mac says: " (it has too many marks)".
 function checkText(q, sayWords) {
   const w = q[3] === 'checks' && q[5] ? MAC_CHECKS[q[5]] ?? sayWords[q[5]] : null;

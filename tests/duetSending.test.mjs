@@ -172,9 +172,13 @@ test('which check it was, in words, from a Mac that says; one that doesn’t rea
   for (const odd of ['nosuch', 'constructor', 'x'.repeat(40), 7, null, '<b>']) assert.equal(text(odd), FAIL, String(odd));
   assert.equal(text('links', '<img src=x>'), `${FAIL} (a move in its text is not legal in this game)`);
   // every check the Mac may name has words
-  for (const c of ['size', 'form', 'acct', 'game', 'live', 'moves', 'ply', 'line', 'marks', 'codes', 'squares', 'count', 'text', 'html', 'links']) {
+  for (const c of ['size', 'form', 'acct', 'game', 'live', 'moves', 'ply', 'line', 'marks', 'codes', 'squares', 'count', 'text', 'html', 'links',
+    'eval', 'board', 'clock', 'outside', 'edits']) {
     assert.match(text(c), /checks \(.+\)$/, c);
   }
+  // the two reviews of 2026-12-24, as the card would have said it
+  assert.equal(text('eval', '49...Ke4'), `${FAIL} (an engine number in its text doesn’t match: 49...Ke4)`);
+  assert.equal(text('clock', '32.Rxf5'), `${FAIL} (it talks about time on the clock: 32.Rxf5)`);
   // only with that failure
   assert.equal(statusOf(g, mark, checkIn(g, 'failed', 2000, 'engine', 'deep', 'links'), WHY, SAY).text, 'Larry-Duet couldn’t: Stockfish stopped');
 });

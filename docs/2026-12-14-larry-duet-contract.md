@@ -131,6 +131,12 @@ only:
   the check was about one, is the move as written (`23...Qxe4`; letters,
   digits, spaces and `.+#=-`, at most 24), else left out. The game's card says
   it in words. A row without them reads as before.
+  The Mac makes more checks than the door; these five name them: `eval` (an
+  engine number in the text, an evaluation or a mate's length, is not the
+  engine's), `board` (something said about the board is not so), `clock` (the
+  text talks about time on the clock), `outside` (it names something outside
+  the game: an account, a site, another game), `edits` (Larry's text was
+  changed more than Claude may). A check with no name here sends none.
 - `d`: the deliveries made, `[id, x, studyId, chapterId]`, so Repertoire Lab
   reads only the chapters that changed.
 - `st`, `g`, `since`, `pr`, `pu`, `pz` as for Chess Arcade. `nw` is not used:
