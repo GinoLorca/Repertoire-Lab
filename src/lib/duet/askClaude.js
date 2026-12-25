@@ -7,7 +7,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 const MODEL = 'claude-opus-5-6';
-const CEILING_MS = 5 * 60e3; // a long review, thought about first, takes a minute or two
+const CEILING_MS = 10 * 60e3; // (an answer cut off near its end is paid for all the same; Stop is there meanwhile)
 
 export class AskError extends Error {
   constructor(say, code = '') { super(say); this.code = code; } // code: 'key' (the key itself), 'cancelled'

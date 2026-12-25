@@ -157,7 +157,7 @@ export default function RewriteReview({
           <div className="rw-progress" role="status">
             <span>{job.part ? 'Claude is writing…' : 'Claude is reading the review…'}</span>
             <div className="rw-bar"><i style={{ width: `${Math.round((job.part || 0.03) * 100)}%` }} /></div>
-            <span className="muted-note">Usually a minute or two. You can close this: it carries on, and waits for you beside the written review.</span>
+            <span className="muted-note">This can take a few minutes. You can close this: it carries on, and waits for you beside the written review.</span>
           </div>
         )}
 

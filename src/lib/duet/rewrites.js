@@ -68,7 +68,7 @@ export async function startRewrite(key, x, { ask, apiKey }) {
     const now = Date.now();
     if (!mine() || now - told < 300) return;
     told = now;
-    put(key, { ...jobs.get(key), part: Math.min(0.97, n / Math.max(400, ask.size * 1.2)) });
+    put(key, { ...jobs.get(key), part: Math.min(0.97, n / Math.max(400, ask.aim * 1.1)) });
   };
   let next = null;
   try {

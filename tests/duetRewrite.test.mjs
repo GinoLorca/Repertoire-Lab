@@ -59,7 +59,7 @@ test('what is asked: the review, its notes and the game, for that reader, and no
   const sent = a.user.slice(a.user.indexOf('<review>'));
   assert.ok(sent.startsWith('<review>\n## Game Summary') && !sent.includes('Result'), 'the title and facts are not to be rewritten');
   assert.deepEqual(a.tags, { student: 'Cam', opponent: 'Ana' }, 'each as the review itself writes them');
-  assert.match(a.system, /never past \d+ characters/);
+  assert.match(a.system, /the review has about \d+ characters\. Aim for about \d+, and never go past \d+\./);
   // a note the coach dismissed, and marks without words, are not sent
   const no = itemsOf(P).find((x) => x.kind === 'comment' && x.at === 10).id;
   const b = ask({ mark: { n: no } });
@@ -69,6 +69,13 @@ test('what is asked: the review, its notes and the game, for that reader, and no
   assert.match(ask({ level: '' }).user, /^<reader>A young student/);
   // how much room there is
   assert.ok(Number(/past (\d+)/.exec(ask({ room: 3000 }).system)[1]) < 3000 - HEAD.length);
+  // how long to aim for: half as long again, and always within that room
+  const lengths = (x) => [/has about (\d+)/, /Aim for about (\d+)/, /past (\d+)/].map((re) => Number(re.exec(x.system)[1]));
+  for (const x of [a, ask({ room: 3000 }), ask({ room: 900 }), ask({ review: `${HEAD}\n\n## Game Summary\n\n${'Your knight took a pawn. '.repeat(360)}` })]) {
+    const [size, aim, max] = lengths(x);
+    assert.ok(aim < max && aim <= Math.max(400, size * 1.5) + 50, `${size} → ${aim} of ${max}`);
+    assert.equal(x.aim, aim);
+  }
 });
 
 test('a review’s head: its title and facts, whichever way they’re written', () => {

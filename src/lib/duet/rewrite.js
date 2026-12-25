@@ -218,7 +218,7 @@ export function peopleIn(game, player, side) {
 const NOTES_MAX = 5000;
 const KINDS = ['comment', 'letter', 'tactic', 'line']; // of a delivery's marks, those with words
 
-const SYSTEM = (max, headed) => `You rewrite a chess coach's written review of one game, so that the student who played it can read it alone and learn from it.
+const SYSTEM = ({ size, aim, max, headed }) => `You rewrite a chess coach's written review of one game, so that the student who played it can read it alone and learn from it.
 
 The reader
 The <reader> line says what this student already knows. Take what it names as known, and explain anything beyond it the first time it comes up. Choose words and sentence lengths for that reader. They can think about chess: be plain and warm, never babyish, and don't pad with praise.
@@ -241,7 +241,7 @@ An example of the style, from another game
 Review: 9...Ne4 dropped the d6-pawn, since the knight was its only defender.
 Rewritten: On move 9 your knight jumped to e4 (9...Ne4). But it had a job: it was the only piece guarding your pawn on d6. When the guard leaves, the pawn is free to take, and that is how you lost it.
 
-Length: about the original's. Explaining an idea may take it a little longer, but never past ${max} characters.
+Length: the review has about ${size} characters. Aim for about ${aim}, and never go past ${max}. The room for explaining comes from saying each thing once: where the review tells of a moment twice, in its summary and again under its own heading, give it one plain sentence in the summary and explain it under the heading.
 
 Reply with the rewritten review only, starting with its ${headed ? 'first heading' : 'first line'}.`;
 
@@ -250,7 +250,7 @@ Reply with the rewritten review only, starting with its ${headed ? 'first headin
 // note the coach dismissed isn't sent); `side`: the student's, 'w' or 'b';
 // `level`: the coach's note; `player`: the student's card; `room`: how many
 // characters the new version may have.
-// { system, user, head, room, known, tags: { student?, opponent? }, people, headed, size }
+// { system, user, head, room, known, tags: { student?, opponent? }, people, headed, size, aim }
 export function askFor({
   review, P = null, mark = null, game, side, level, player = null, room = 10000,
 }) {
@@ -278,6 +278,8 @@ export function askFor({
   const moves = sans.map((san, i) => (i % 2 ? san : `${i / 2 + 1}. ${san}`)).join(' ');
   const headed = /^\s*#{1,6}\s/.test(body);
   const max = Math.max(400, Math.floor(((room - (head ? head.length + 2 : 0)) * 0.92) / 50) * 50);
+  // (explaining takes room, but a page twice as long is a page less read)
+  const aim = Math.round(Math.min(Math.max(400, body.length * 1.5), max * 0.85) / 50) * 50;
   const hidden = hide(body); // (first: the names as the review itself writes them)
   const tags = Object.fromEntries(Object.entries(seen).filter(([, m]) => m.size)
     .map(([tag, m]) => [tag, [...m].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0]]));
@@ -296,7 +298,8 @@ export function askFor({
   learn(known, [head, body, ...notes].join('\n'));
   learnGame(known, game, items.filter((x) => x.kind === 'line').map((x) => x.mk.l[0]));
   return {
-    system: SYSTEM(max, headed), user, head, room, known, tags, people: [...who.student, ...who.opponent], headed, size: body.length,
+    system: SYSTEM({ size: Math.ceil(body.length / 50) * 50, aim, max, headed }),
+    user, head, room, known, tags, people: [...who.student, ...who.opponent], headed, size: body.length, aim,
   };
 }
 
