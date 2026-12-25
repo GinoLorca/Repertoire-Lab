@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useDuet } from './DuetProvider';
+import { contentsOf, itemsOf } from '../lib/duet/suggest';
 
 // When the Mac gave up on it: the time today, the day too before that.
 function whenOf(ms) {
@@ -32,6 +33,13 @@ export default function DuetChip({ game }) {
   }
   const button = st.key === 'soon' ? 'Send now'
     : ['failed', 'undone', 'refused'].includes(st.key) ? 'Ask again' : st.key === 'added' ? 'Hide' : null;
+  // An analysis that's here: what it holds, and how much the coach has still to look over.
+  const s = st.key === 'added' ? duet.suggestionsFor(game) : null;
+  const all = s ? itemsOf(s.P).length : 0;
+  const holds = !s ? st.text : `Larry-Duet: ${contentsOf(s.P) || 'a written review'}${!all ? ''
+    : !s.items.length ? ' — all looked over'
+      : s.items.length === all ? ' — only you see them until you accept them'
+        : ` — ${s.items.length} left to accept`}`;
   const press = async () => {
     if (st.key === 'added' && !window.confirm('Hide Larry-Duet’s analysis of this game on all your devices? Ask again brings a new one.')) return;
     setBusy(true);
@@ -40,11 +48,11 @@ export default function DuetChip({ game }) {
   return (
     <span className={`duet-chip duet-${st.key}`}>
       <span className="duet-dot" aria-hidden="true" />
-      <span className="duet-text" style={BESIDE_DOT}>{st.text}{st.at ? ` · ${whenOf(st.at)}` : ''}</span>
+      <span className="duet-text" style={BESIDE_DOT}>{holds}{st.at ? ` · ${whenOf(st.at)}` : ''}</span>
       {button && (
         <button type="button" className="small ghost duet-btn" onClick={press} disabled={busy}
           title={st.key === 'soon' ? 'Send this game to your Mac for Larry-Duet’s full analysis now'
-            : st.key === 'added' ? 'Hide Larry-Duet’s analysis of this game (on all your devices)' : 'Ask your Mac for Larry-Duet’s full analysis of this game again'}
+            : st.key === 'added' ? 'Hide Larry-Duet’s suggestions on this game (on all your devices). What you accepted stays in your review.' : 'Ask your Mac for Larry-Duet’s full analysis of this game again'}
         >
           {busy ? (st.key === 'added' ? 'Hiding…' : 'Sending…') : button}
         </button>

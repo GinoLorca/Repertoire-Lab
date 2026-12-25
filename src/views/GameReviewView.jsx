@@ -32,6 +32,8 @@ import { UploadIcon, DownloadIcon, FolderIcon } from '../components/Icons';
 import { formatGameDate } from '../lib/gameDate';
 import { openPlayerCard } from '../lib/openPlayer';
 import { ARCADE_TABS, askFind } from '../lib/positionsTab';
+import { useSuggestions } from '../components/DuetProvider';
+import { describe as describeSuggestion, acceptedWords } from '../lib/duet/suggest';
 
 // The analysis screen's tabs, as AnalysisView draws them (Game Review last).
 const TABS = [
@@ -197,6 +199,40 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
   const pullRef = useRef(pull);
   pullRef.current = pull;
 
+  // Larry-Duet's suggestions on the game, on the coach's own devices: handed
+  // to the review to show beside it (never as part of what it saves), and what
+  // the coach accepts there written into the game's records, which the review
+  // then opens with — kept, and sent to a linked student, like any change.
+  const suggestions = useSuggestions(saved?.game ?? null, {
+    read: () => { const a = api(); a?.flush(); return a && caId ? cleanRecords(a.records(caId)) : null; },
+    write: (rec) => {
+      const a = api();
+      if (!a || !caId || a.current() !== caId) return false;
+      a.load(caId, rec);
+      // Chess Arcade keeps a record in its own layout: settled into it now, or
+      // the next one loaded would look to it like another device's version.
+      a.flush();
+      pull();
+      return cleanRecords(a.records(caId)) ?? { note: '', an: '' };
+    },
+  });
+  const suggestTo = saved?.player?.kind === 'student' && saved.player.profile?.linkedUid ? saved.player.name : '';
+  const suggested = useMemo(() => (suggestions && saved ? {
+    items: suggestions.items.map((x) => describeSuggestion(x, saved.game, side)),
+    rv: suggestions.P.rv,
+    review: suggestions.review,
+    gets: suggestTo ? `${suggestTo} will see it.` : 'It goes into this game’s review.',
+    done: acceptedWords(suggestions.last, suggestTo),
+    undo: Boolean(suggestions.undo),
+  } : null), [suggestions, saved, side, suggestTo]);
+  const onDuet = useRef(null);
+  onDuet.current = (d) => {
+    if (!suggestions || d.gid !== caId) return;
+    if (d.which === 'undo') suggestions.undo?.();
+    else if (d.which === 'all' || d.which === 'review') suggestions.accept(d.which);
+    else if (Array.isArray(d.which)) suggestions.accept(d.which.filter((x) => /^[0-9a-f]{5}$/.test(x)));
+  };
+
   useEffect(() => {
     const onMessage = (e) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return;
@@ -209,6 +245,8 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
       if (d.type === 'tap') setMenuOpen(false);
       if (d.type === 'node') setPlies(Number(d.plies) || 0);
       if (d.type === 'save') saveRef.current();
+      // Accept, Accept all or Undo on Larry-Duet's suggestions.
+      if (d.type === 'duet') onDuet.current(d);
       // "Find games with this position / this pawn structure": the player's
       // own Positions, searched.
       if (d.type === 'findPosition') {
@@ -290,6 +328,12 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
     a.load(caId, records ?? {});
     a.open(game, openOpts ?? {});
   }, [ready, openKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // …and Larry-Duet's suggestions on it, once it's open; none on any other device.
+  const suggestSig = JSON.stringify(suggested);
+  useEffect(() => {
+    if (ready && caId) api()?.suggest?.(caId, suggested);
+  }, [ready, caId, suggestSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A coach's review that comes in (or is taken away) while the game is open:
   // Clear analysis goes, or is back.

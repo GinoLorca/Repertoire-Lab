@@ -87,6 +87,10 @@ const USES = [
   'hrSave', 'hrLoad', 'hrSig', 'hrEncScore', 'hrDecScore', 'hrValidEntry', 'hrReadStore', 'hrJob',
   'hrRenderAll', 'hvRedraw', 'HR_BY_ID', 'HR_BY_CODE', 'GH_FILTERS', 'PIECE_SETS', 'HRS_VER', 'OJ_RS', 'OJ_VER',
   'ctModel', 'ctRender', 'sgLight', 'sgWxUi',
+  // the suggestions Larry-Duet has on the game (suggest, in the bridge)
+  'HV_TAC_BOX', 'dzBar', 'hvBoardEl', 'hvCalcEnd', 'hvCalcOn', 'hvComCard', 'hvComText', 'hvEl', 'hvGoNode', 'hvHlDraw',
+  'hvMenuClose', 'hvMvGo', 'hvNodeLabel', 'hvPeekTo', 'hvPlay', 'hvRenderMoveList', 'hvRevealBoard', 'hvSay', 'marksHv',
+  'nbAlgIdx', 'renderMarks',
 ];
 // …and the ones only a player's Positions uses (the bridge's POSITIONS part). Chess Arcade has had Positions as a tab of
 // its own, with pawn structures, since 2026-11; a copy from before it is never asked for these, nor for Positions
@@ -96,7 +100,8 @@ const USES_POSITIONS = [
   'psOpen', 'pxAfter', 'pxBackText',
 ];
 // …and the parts of its page it reaches for (or hides: a renamed one would show again).
-const USES_IDS = ['home-fab', 'view-history', 'gh-oj', 'piece-style-row', 'custom-piece-stroke-field', 'sg-wx-field'];
+const USES_IDS = ['home-fab', 'view-history', 'gh-oj', 'piece-style-row', 'custom-piece-stroke-field', 'sg-wx-field',
+  'hv-movelist', 'hv-pane-moves', 'hv-com-card'];
 
 // Inside the app's own closure, so it can reach the review's functions and
 // its notes store by name. Everything it touches is listed here, in one
@@ -173,6 +178,29 @@ const BRIDGE = String.raw`
       // what Positions brings to the top of the screen (Find games by pawns and its answer, the library, your games in a
       // structure): below Repertoire Lab's own bar, which stays there
       + ' html.rl-history :is(#ghp-setup, #ghp-results, #ps-lib, #ps-mine) { scroll-margin-top:84px; }'
+      // Larry-Duet's suggestions (suggest): a bar over the move list, and under a move a block of what it suggests there,
+      // each with its Accept — dashed, so it never reads as part of the review yet
+      + ' .rl-sg-bar, .rl-sg { grid-column:1 / -1; font-family:"Libre Franklin",system-ui,-apple-system,sans-serif; font-size:12.5px; line-height:1.45; color:var(--ink); }'
+      + ' .rl-sg-bar { margin:0 0 8px; padding:8px 10px; border:1px solid var(--line); border-left:3px solid var(--brass); border-radius:8px; background:var(--surface-2); }'
+      + ' .rl-sg-bar p { margin:0; }'
+      + ' .rl-sg-acts { display:flex; flex-wrap:wrap; gap:6px 8px; margin-top:7px; }'
+      + ' .rl-sg { margin:2px 0 8px 12px; padding:5px 8px; border:1px dashed var(--ink-soft); border-radius:8px; }'
+      + ' .rl-sg-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; color:var(--ink-soft); font-size:11.5px; }'
+      + ' .rl-sg-row { display:flex; align-items:flex-start; gap:7px; padding:4px 0; }'
+      + ' .rl-sg-row + .rl-sg-row { border-top:1px solid var(--line); }'
+      + ' .rl-sg-row > .hv-badge, .rl-sg-row > .hv-clamp-m, .rl-sg-sign { flex:0 0 auto; margin:1px 0 0; }'
+      + ' .rl-sg-sign { min-width:16px; text-align:center; font-weight:700; color:var(--ink-soft); }'
+      + ' .rl-sg-t { flex:1 1 0; min-width:0; overflow-wrap:anywhere; }'
+      + ' .rl-sg-line { background:none; border:0; padding:0; font:inherit; font-weight:700; color:var(--ink); text-align:left; text-decoration:underline dotted; text-underline-offset:3px; cursor:pointer; }'
+      + ' .rl-sg-btn { flex:0 0 auto; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }'
+      + ' .rl-sg-btn:hover { border-color:var(--brass); }'
+      + ' .rl-sg-btn:focus-visible, .rl-sg-line:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }'
+      + ' .rl-sg-btn.is-main { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }'
+      + ' .rl-sg-rv { max-height:320px; overflow-y:auto; margin-top:8px; padding-right:6px; }'
+      + ' .rl-sg-rv p { margin:0 0 8px; white-space:pre-line; }'
+      + ' .rl-sg-foot { position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; font-size:12px; color:var(--ink-soft); }'
+      + ' .rl-sg-foot > .rl-sg-t { flex:1 1 100%; color:var(--ink); font-size:14px; }'
+      + ' @media (pointer:coarse){ .rl-sg-btn { min-height:40px; padding:3px 14px; } .rl-sg-line { min-height:32px; } }'
       // with the whole window, the way back to Game History keeps its place, unseen: the layout is Chess Arcade's to the pixel
       + ' html.rl-embed.rl-chrome #view-play-history .back-link { visibility:hidden !important; pointer-events:none !important; }'
       // The wheel (or a swipe) over this frame goes on to Repertoire Lab's page. Chess Arcade forbids that for its own
@@ -480,8 +508,208 @@ const BRIDGE = String.raw`
         return noteWas.apply(this, arguments);
       };
     }
+    // ---- Larry-Duet's suggestions (Repertoire Lab's lib/duet/suggest) on the game on the board: the coach's own devices
+    // alone are ever handed any (suggest, below). They're drawn beside the review and are never in it: the game's record
+    // is written from the board's own nodes (hvAnnText), which only wear a suggestion while one drawing runs. Accept says
+    // which to Repertoire Lab, which writes it into the game's record and loads that, as it does any other change to it.
+    // SG: { gid, items:[{ id, kind, at, plies, title, text, badge?, letter?, color?, theirs?, arrows, squares, line? }],
+    // rv (the written review), review (it isn't accepted yet), gets (who sees what's accepted), done, undo }.
+    let SG = null, sgSig = '', sgRead = false, sgKeep = null, sgDraw = false;
+    const sgOn = ()=>{ const S = HV_STATE; return SG && S && S.game && String(S.game.id)===SG.gid && !historyOn() ? SG : null; };
+    const sgPly = (n)=> !n ? -1 : n===HV_STATE.root ? 0 : n.main ? n.ply : -1;
+    const sgAt = (n)=>{ const o = sgOn(), p = o ? sgPly(n) : -1; return p < 0 ? [] : o.items.filter((x)=> x.kind!=='line' && x.plies.indexOf(p)>=0); };
+    const sgAsk = (which)=>{
+      if(!SG) return;
+      if(HV_TAC_BOX){ hvSay('Finish marking the tactic first.'); return; }
+      try{ hvMenuClose(); }catch(e){}
+      try{ if(hvCalcOn()) hvCalcEnd('done'); }catch(e){}
+      // the game opens again with it: the move list stays where it was
+      const pane = document.getElementById('hv-pane-moves');
+      sgKeep = { p:pane ? pane.scrollTop : 0, y:window.scrollY, till:Date.now()+1500 };
+      tell('duet', { gid:SG.gid, which });
+    };
+    const sgBtn = (label, title, fn, main)=>{
+      const b = hvEl('button', 'rl-sg-btn'+(main ? ' is-main' : ''), label);
+      b.type = 'button';
+      if(title) b.title = title;
+      b.addEventListener('click', (e)=>{ e.preventDefault(); e.stopPropagation(); fn(b); });
+      return b;
+    };
+    // the moves named in its words go to a scratch line, never kept with the game by looking at it
+    const sgLinks = (host)=> host.addEventListener('click', (e)=>{
+      const mv = e.target.closest('.hv-com-mv');
+      if(mv && mv._mv){ e.preventDefault(); e.stopImmediatePropagation(); hvMvGo(mv._mv, true); }
+    }, true);
+    const sgShowLine = (x)=>{
+      const S = HV_STATE, from = x.at ? S.main[x.at-1] : S.root;
+      let n = from, first = null;
+      for(const u of x.line){ n = n && hvPlay(n, u, true); if(!n) return; first = first || n; }
+      if(!first) return;
+      hvPeekTo = n;
+      try{ if(S.cur!==from) hvGoNode(from); hvGoNode(first, { sound:true }); } finally { hvPeekTo = null; }
+      hvRevealBoard();
+    };
+    const sgRow = (x)=>{
+      const row = hvEl('div', 'rl-sg-row'), t = hvEl('span', 'rl-sg-t');
+      const B = x.badge ? HR_BY_ID[x.badge] : null;
+      let sign = null;
+      if(B){ sign = hvEl('span', 'hv-badge hv-badge-'+B.id, B.symbol); sign.style.background = B.color; }
+      else if(x.letter){
+        sign = hvEl('span', 'hv-clamp-m'+(x.theirs ? ' is-theirs' : ''), x.letter);
+        if(x.theirs) sign.style.setProperty('--cw', x.color); else sign.style.background = x.color;
+      }
+      else sign = hvEl('span', 'rl-sg-sign', x.tactic ? 'T' : x.kind==='line' ? '\u21b3' : x.kind==='marks' ? '\u2197' : '\u270e');
+      if(x.tactic) sign.style.color = x.color;
+      sign.setAttribute('aria-hidden', 'true');
+      row.appendChild(sign);
+      if(x.kind==='line'){
+        const b = hvEl('button', 'rl-sg-line', x.title);
+        b.type = 'button';
+        b.title = 'Show this line on the board (nothing is saved)';
+        b.addEventListener('click', (e)=>{ e.stopPropagation(); sgShowLine(x); });
+        t.appendChild(b);
+      } else if(B || x.title) t.appendChild(hvEl('strong', '', B ? B.label : x.title));
+      if(x.text){
+        if(t.firstChild) t.appendChild(document.createTextNode(x.letter ? ': ' : ' \u2014 '));
+        if(x.kind==='comment' || x.kind==='line') hvComText(t, x.text); else t.appendChild(document.createTextNode(x.text));
+      }
+      sgLinks(t);
+      row.appendChild(t);
+      row.appendChild(sgBtn('Accept', 'Accept it into your review. '+SG.gets, ()=> sgAsk([x.id])));
+      return row;
+    };
+    // under a move of the list: what it suggests there (a side line: under the move it would replace)
+    const sgRows = ()=>{
+      const o = sgOn(), S = HV_STATE, el = document.getElementById('hv-movelist');
+      if(!o || !el || !o.items.length) return;
+      const by = new Map(), cells = new Map();
+      o.items.forEach((x)=>{ const p = x.kind==='line' ? x.at+1 : x.plies[0]; if(!by.has(p)) by.set(p, []); by.get(p).push(x); });
+      [...el.children].forEach((c)=>{ if(c.dataset.node && c.classList.contains('mv-san')) cells.set(c.dataset.node, c); });
+      [...by.keys()].sort((a, b)=> a - b).forEach((p)=>{
+        const n = p ? S.main[p-1] : S.root, cell = p ? (n ? cells.get(String(n.id)) : null) : el.querySelector('.mv-num');
+        if(!cell) return;
+        const box = hvEl('div', 'rl-sg'), head = hvEl('div', 'rl-sg-head'), go = hvEl('button', 'hv-com-go', hvNodeLabel(n));
+        go.type = 'button';
+        go.title = 'Go to '+hvNodeLabel(n);
+        go.addEventListener('click', (e)=>{ e.stopPropagation(); hvGoNode(n); hvRevealBoard(); });
+        head.appendChild(go);
+        head.appendChild(hvEl('span', '', 'Larry-Duet suggests'));
+        box.appendChild(head);
+        by.get(p).forEach((x)=> box.appendChild(sgRow(x)));
+        let at = p ? cell.nextElementSibling : cell;
+        while(p && at && !at.matches('.mv-num, .hv-var, .hv-trq-row, .hv-result-row')) at = at.nextElementSibling;
+        el.insertBefore(box, at);
+      });
+    };
+    // over the list: how many, all of them at once, its written review
+    const sgBar = ()=>{
+      const o = sgOn();
+      if(!o) return null;
+      const n = o.items.length, bar = hvEl('div', 'rl-sg-bar'), p = hvEl('p');
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', 'Larry-Duet');
+      p.appendChild(hvEl('strong', '', 'Larry-Duet'));
+      p.appendChild(document.createTextNode(n ? ' has '+n+' suggestion'+(n===1 ? '' : 's')+'. Only you see '+(n===1 ? 'it' : 'them')+' until you accept.'
+        : ': nothing left to look over on the board.'));
+      bar.appendChild(p);
+      if(o.done){ const d = hvEl('p', '', o.done); d.setAttribute('role', 'status'); bar.appendChild(d); }
+      const acts = hvEl('div', 'rl-sg-acts');
+      if(n) acts.appendChild(sgBtn('Accept all '+n, 'Accept every suggestion in this game into your review. '+o.gets, ()=> sgAsk('all'), true));
+      if(o.undo) acts.appendChild(sgBtn('Undo', 'Take back what you just accepted', ()=> sgAsk('undo')));
+      const rd = sgBtn(sgRead ? 'Hide its written review' : 'Written review', '', ()=>{ sgRead = !sgRead; hvRenderMoveList(); });
+      rd.setAttribute('aria-expanded', sgRead ? 'true' : 'false');
+      acts.appendChild(rd);
+      bar.appendChild(acts);
+      if(sgRead){
+        const rv = hvEl('div', 'rl-sg-rv');
+        String(o.rv || '').split(/\n{2,}/).forEach((para)=>{
+          const q = hvEl('p');
+          para.split(/(\*\*[^*\n]+\*\*)/).forEach((bit)=> q.appendChild(/^\*\*[^*\n]+\*\*$/.test(bit) ? hvEl('strong', '', bit.slice(2, -2)) : document.createTextNode(bit)));
+          rv.appendChild(q);
+        });
+        bar.appendChild(rv);
+        if(o.review) bar.appendChild(sgBtn('Accept the written review', 'Accept it into your review. '+o.gets, ()=> sgAsk('review')));
+        else bar.appendChild(hvEl('p', '', 'It\u2019s in your review.'));
+      }
+      return bar;
+    };
+    const barWas = dzBar;
+    dzBar = function(){ return sgBar() || barWas.apply(this, arguments); };
+    // its rows go in just before the list's own highlights are measured and drawn over it
+    const hlWas = hvHlDraw;
+    hvHlDraw = function(){
+      if(sgDraw){ sgDraw = false; try{ sgRows(); }catch(e){} }
+      return hlWas.apply(this, arguments);
+    };
+    const listWas = hvRenderMoveList;
+    hvRenderMoveList = function(){
+      sgDraw = !!sgOn();
+      const r = listWas.apply(this, arguments);
+      sgDraw = false;
+      if(sgKeep){
+        const pane = document.getElementById('hv-pane-moves');
+        if(Date.now() > sgKeep.till) sgKeep = null;
+        else { if(pane) pane.scrollTop = sgKeep.p; if(Math.abs(window.scrollY - sgKeep.y) > 1) window.scrollTo(0, sgKeep.y); }
+      }
+      return r;
+    };
+    // the comment card, on a move it comments: its words there as a comment's are, said to be a suggestion, with Accept
+    const cardWas = hvComCard;
+    hvComCard = function(){
+      const n = HV_STATE ? HV_STATE.cur : null, c = sgAt(n).find((x)=> x.kind==='comment'), had = !!n && 'comment' in n, own = n ? n.comment : undefined;
+      const wear = !!c && !(typeof own==='string' && own.trim());
+      let r;
+      if(wear) n.comment = c.text;
+      try{ r = cardWas.apply(this, arguments); }
+      finally { if(wear){ if(had) n.comment = own; else delete n.comment; } }
+      const el = document.getElementById('hv-com-card'), old = el.querySelector('.rl-sg-foot');
+      if(old) old.remove();
+      el.classList.toggle('rl-sg-on', wear);
+      if(c && !el.hidden){
+        const f = hvEl('div', 'rl-sg-foot');
+        f.appendChild(hvEl('span', '', 'Larry-Duet suggests \u00b7 only you see this'));
+        if(!wear){ const t = hvEl('span', 'rl-sg-t'); hvComText(t, c.text); sgLinks(t); f.appendChild(t); }
+        f.appendChild(sgBtn('Accept', 'Accept it into your review. '+SG.gets, ()=> sgAsk([c.id])));
+        el.appendChild(f);
+      }
+      return r;
+    };
+    document.getElementById('hv-com-card').addEventListener('click', (e)=>{
+      const mv = e.currentTarget.classList.contains('rl-sg-on') ? e.target.closest('.hv-com-mv') : null;
+      if(mv && mv._mv){ e.preventDefault(); e.stopImmediatePropagation(); hvMvGo(mv._mv, true); }
+    }, true);
+    // on the board: its arrows and squares under the game's own, its badge where the move has none of the coach's
+    const marksWas = renderMarks;
+    renderMarks = function(host, svgEl, marks, board, cols){
+      const L = host===hvBoardEl && marks===marksHv && HV_STATE ? sgAt(HV_STATE.cur) : [];
+      const ar = [], sq = {};
+      L.forEach((x)=>{
+        x.arrows.forEach((a)=>{ const f = nbAlgIdx(a[0]), t = nbAlgIdx(a[1]); if(!marks.arrows.some((y)=> y.from===f && y.to===t)) ar.push({ from:f, to:t, color:a[2] }); });
+        x.squares.forEach((s)=>{ sq[nbAlgIdx(s[0])] = s[1]; });
+      });
+      if(!ar.length && !Object.keys(sq).length) return marksWas.apply(this, arguments);
+      return marksWas.call(this, host, svgEl, Object.assign({}, marks, { arrows:marks.arrows.concat(ar), squares:Object.assign(sq, marks.squares) }), board, cols);
+    };
+    const boardWas2 = hvRenderBoard;
+    hvRenderBoard = function(){
+      const n = HV_STATE ? HV_STATE.cur : null, b = n && !n.badge && !n.noBadge ? sgAt(n).find((x)=> x.badge) : null;
+      if(!b) return boardWas2.apply(this, arguments);
+      const had = 'badge' in n, was = n.badge;
+      n.badge = b.badge;
+      try{ return boardWas2.apply(this, arguments); } finally { if(had) n.badge = was; else delete n.badge; }
+    };
     window.__rlReview = {
       v: 1,
+      // Larry-Duet's suggestions on a game (SG, above); null: none (a student's app is never handed any). Whether it changed.
+      suggest(gid, o){
+        const next = o && Array.isArray(o.items) ? Object.assign({}, o, { gid:String(gid) }) : null, sig = next ? JSON.stringify(next) : '';
+        if(sig===sgSig) return false;
+        if(!next || !SG || SG.gid!==next.gid) sgRead = false;
+        SG = next; sgSig = sig;
+        const S = HV_STATE;
+        if(S && S.game && String(S.game.id)===String(gid)) hvRedraw();
+        return true;
+      },
       // Everything Chess Arcade keeps for the game, as Repertoire Lab keeps it on the game: the note,
       // and each '<kind>-<game>' record (an: the analysis, lr: Larry's review, and any kind added later).
       records(gid){

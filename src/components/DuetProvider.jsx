@@ -11,9 +11,12 @@ import {
   libraryGames, toSend, updateSeen, requestFor, requestPgn, duetGamesOf, statusOf, againCount, askMiss, DESK_ROOM, SETTLE_MS,
 } from '../lib/duet/sending';
 import { readPacket, doorCheck, SAY } from '../lib/duet/door';
+import { openItems, reviewOpen, packetOf, accept as acceptInto } from '../lib/duet/suggest';
+import { recordsFor } from '../lib/gameReviewBridge';
 
 // Larry-Duet, for the whole app (docs/2026-12-14-larry-duet-contract.md): a
-// coach's feature, and only ever the coach's. Headless, mounted once; on a
+// coach's feature: a student sees what the coach accepted, as the coach's
+// review, and nothing else of it. Headless, mounted once; on a
 // student's device it does nothing and shows nothing.
 //
 // On the coach's device signed in to Lichess (Settings → Larry-Duet), every
@@ -22,11 +25,11 @@ import { readPacket, doorCheck, SAY } from '../lib/duet/door';
 //     by hand, and the library already there once, newest first, as many at
 //     a time as the desk has room for;
 //   · receiving — the Mac's deliveries, each checked at the door, then kept
-//     ON THIS DEVICE ONLY (IndexedDB, 'rl-duet'). Larry-Duet's analysis is
-//     never written into a game: a game's review reaches a linked student,
-//     and this must not. It's shown beside the game, read-only, on the
-//     coach's devices (useDuetLayer: the analysis board, a player's CLAMP
-//     and Tactics). Another of the coach's devices fetches it from Lichess.
+//     ON THIS DEVICE ONLY (IndexedDB, 'rl-duet'), and shown beside the game
+//     on the coach's devices as suggestions (useSuggestions: Game Review, the
+//     analysis board; useDuetLayer: a player's CLAMP and Tactics). Only what
+//     the coach accepts is written into the game's review, which reaches a
+//     linked student. Another of the coach's devices fetches it from Lichess.
 // What was sent, added, refused or undone is kept in the coach's settings
 // (settings.duetGames), which no student reads.
 //
@@ -67,6 +70,7 @@ export function DuetProvider({ children }) {
   const auth = coach ? signedIn : null;
   // The last look: { desk: bool, deskId, hb, rq, at } — or { err } after one that failed.
   const [look, setLook] = useState(null);
+  const suggested = useRef(new WeakMap()); // game -> its suggestions, as last worked out
   const lookRef = useRef(look);
   lookRef.current = look;
   const [looking, setLooking] = useState(false);
@@ -237,7 +241,7 @@ export function DuetProvider({ children }) {
       }
       if (known && P.x !== x) continue;
       await keep(a, id, P);
-      if (!known) setMark(id, { ...base, x: P.x, t: now, c: `${studyId}/${chapterId}`, d: null, w: null, r: null });
+      if (!known) setMark(id, { ...base, x: P.x, t: now, c: `${studyId}/${chapterId}`, d: null, y: null, w: null, r: null });
     }
   };
 
@@ -330,8 +334,8 @@ export function DuetProvider({ children }) {
 
   const value = useMemo(() => {
     const on = Boolean(auth && look?.desk);
-    // The analysis to show with a game: on, kept here, of these very moves.
-    const layerOf = (game) => {
+    // A game's whole analysis: on, kept here, of these very moves.
+    const deliveryOf = (game) => {
       if (!auth) return null;
       const g = byGameId.get(game?.id);
       const m = g ? marks[g.id] : null;
@@ -340,6 +344,26 @@ export function DuetProvider({ children }) {
       if (Math.max(m.ut ?? 0, m.ft ?? 0) > (m.t ?? 0)) return null; // undone or refused since
       return v.P;
     };
+    // What of it is still a suggestion (lib/duet/suggest): beside the game's
+    // review as it is now, without what the coach accepted. Kept by the game,
+    // which is a new object whenever anything on it changes.
+    const suggestionsFor = (game) => {
+      const P = deliveryOf(game);
+      if (!P) return null;
+      const g = byGameId.get(game.id);
+      const mark = marks[g.id];
+      const was = suggested.current.get(g.game);
+      if (was && was.P === P && was.kind === g.player.kind && was.d === mark.d && was.y === mark.y) return was.v;
+      const records = recordsFor(g.game, g.player);
+      const items = openItems(P, records?.an, mark);
+      const v = {
+        P, mark, records, items, review: reviewOpen(P, records, mark), packet: packetOf(P, items),
+      };
+      suggested.current.set(g.game, { P, kind: g.player.kind, d: mark.d, y: mark.y, v });
+      return v;
+    };
+    // The analysis to show with a game: what of it isn't in its review yet.
+    const layerOf = (game) => suggestionsFor(game)?.packet ?? null;
     const counts = { games: games.length, sent: 0, left: 0, on: 0 };
     for (const g of games) {
       const m = marks[g.id];
@@ -360,6 +384,12 @@ export function DuetProvider({ children }) {
       prioritize,
       undo,
       layerOf,
+      suggestionsFor,
+      // What the coach has accepted of it, remembered (lib/duet/suggest accept's mark).
+      remember: (game, mark) => {
+        const g = byGameId.get(game?.id);
+        if (g) dispatch({ type: 'setDuetGames', games: { [g.id]: mark } });
+      },
       // Where a game stands (null: not one that goes, or Larry-Duet isn't set up here).
       statusFor: (game) => {
         if (!on) return null;
@@ -373,13 +403,57 @@ export function DuetProvider({ children }) {
         return miss && !((g && marks[g.id]?.a) > miss.at) ? miss.text : null;
       },
     };
-  }, [coach, auth, look, looking, games, byGameId, marks, layers, misses, lookNow, ask, prioritize, undo]);
+  }, [coach, auth, look, looking, games, byGameId, marks, layers, misses, lookNow, ask, prioritize, undo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <DuetContext.Provider value={value}>{children}</DuetContext.Provider>;
 }
 
+// A game's suggestions, on a screen that can put them in its review (Game
+// Review, the analysis board): null where there are none to give (a student's
+// app, a device not signed in, a game without an analysis).
+//   read()  — the game's review records as they are there this moment
+//   write(records) — keeps them, as the screen keeps the coach's own changes
+//                    (and sends them to a linked student); false: it couldn't;
+//                    else the records as kept, where the screen lays them out anew
+// accept('all' | 'review' | [ids]) → { took, left } or null. The last one can
+// be undone until something else is changed on the game: undo is null then.
+export function useSuggestions(game, { read, write }) {
+  const duet = useDuet();
+  const s = duet?.suggestionsFor?.(game) ?? null;
+  const [last, setLast] = useState(null);
+  const text = (r) => `${r?.an ?? ''}|${r?.lr ?? ''}`;
+  if (!s) return null;
+  const accept = (which) => {
+    const before = read();
+    const r = acceptInto(before, s.P, s.mark, which);
+    if (!r) return null;
+    let kept = r.records;
+    if (r.took) {
+      const w = write(r.records);
+      if (w === false) return { took: 0, left: r.took + r.left };
+      if (w && typeof w === 'object') kept = w;
+      duet.remember(game, r.mark);
+    }
+    setLast({
+      game: game.id, before, after: text(kept), was: { d: s.mark.d ?? null, y: s.mark.y ?? null }, which, took: r.took, left: r.left,
+    });
+    return { took: r.took, left: r.left };
+  };
+  const here = last && last.game === game.id && last.after === text(s.records) ? last : null;
+  const undo = here?.took ? () => {
+    if (text(read()) !== here.after) { setLast(null); return; } // changed this moment: the change stays
+    if (write(here.before ?? { note: '', an: '' }) === false) return;
+    duet.remember(game, here.was);
+    setLast(null);
+  } : null;
+  return {
+    ...s, accept, undo, last: here ? { which: here.which, took: here.took, left: here.left } : null,
+  };
+}
+
 // A game's Larry-Duet analysis to show with it, on the coach's device: null
-// anywhere else (a student's app never has one).
+// anywhere else (a student's app never has one). Only what isn't in the
+// game's review yet: an accepted mark is the review's.
 export function useDuetLayer(game) {
   const duet = useDuet();
   return duet?.layerOf?.(game) ?? null;

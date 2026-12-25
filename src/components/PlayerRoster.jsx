@@ -1155,10 +1155,10 @@ function PlayerPage({
             onGameStudio={onGameStudio && (() => { duet?.prioritize(game); onGameStudio(lineFor(game, { subtitle: category.label })); })}
             onGameReview={onGameReview && (() => { duet?.prioritize(game); onGameReview(lineFor(game)); })}
             // A CLAMP letter's move (GameClamp): Game Review at the position before it, then the
-            // move played, as Chess Arcade's Go to move; Larry-Duet's on the analysis board.
+            // move played, as Chess Arcade's Go to move. No letter (one Larry-Duet suggests): at the move itself.
             onReviewAt={onGameReview && ((ply, ch) => {
               duet?.prioritize(game);
-              onGameReview({ ...lineFor(game), reviewOpts: { at: { ply: ply - 1 }, clamp: { ply, ch } } });
+              onGameReview({ ...lineFor(game), reviewOpts: ch ? { at: { ply: ply - 1 }, clamp: { ply, ch } } : { at: { ply } } });
             })}
             onAnalyzeAt={(ply) => {
               duet?.prioritize(game);

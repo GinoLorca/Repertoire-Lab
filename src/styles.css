@@ -7555,10 +7555,19 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 @media (prefers-reduced-motion: reduce) { .duet-chip.duet-working .duet-dot { animation: none; } }
 .duet-chip.duet-added .duet-dot { background: var(--green); }
 .duet-chip.duet-refused .duet-dot { background: var(--amber); }
-/* The analysis board's Larry-Duet card: the coach's alone (AnalysisView). */
-.duet-move-note { border-left: 3px solid var(--accent); padding-left: 12px; }
+/* The analysis board's Larry-Duet card, the coach's alone: each suggestion with its Accept (DuetSuggestions). */
+.duet-move-note { border-left: 3px solid var(--accent); padding: 10px 12px; }
+.duet-move-note .review-move-head .muted-note { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .duet-full p { margin: 0 0 8px; }
 .duet-line-chip { background: var(--card-hover); color: var(--text); }
+.duet-suggestion { align-items: center; }
+.duet-suggestion > .mt-chip, .duet-suggestion > .move-badge { flex-shrink: 0; margin-top: 0; }
+.duet-says { flex: 1 1 0; min-width: 0; }
+.duet-accept, .duet-undo { flex-shrink: 0; padding: 3px 10px; min-height: 30px; }
+.duet-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.duet-actions .duet-full-btn { margin-top: 0; }
+.duet-done { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+@media (pointer: coarse) { .duet-accept, .duet-undo, .duet-accept-all { min-height: 40px; } }
 .duet-full-btn { align-self: flex-start; margin-top: 6px; }
 .duet-full { white-space: pre-line; font-size: 13.5px; line-height: 1.45; margin-top: 6px; max-height: 420px; overflow-y: auto; }
 /* A game card's CLAMP letters and ?? (GameClamp): Chess Arcade's row under a game. */

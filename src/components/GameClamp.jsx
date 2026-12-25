@@ -12,8 +12,8 @@ import {
 // analysis board and in Game Review.
 //
 // Larry-Duet's marks count here on the coach's own devices (useDuetLayer;
-// never on a student's). Its moves open on the analysis board, the one place
-// its analysis shows; the rest open in Game Review at that move.
+// never on a student's), until they're accepted into the game's review. A move
+// opens in Game Review, where its suggestion is with its Accept.
 export default function GameClamp({
   game, player, onReviewAt, onAnalyzeAt,
 }) {
@@ -36,8 +36,8 @@ export default function GameClamp({
   const list = !K ? [] : K === BL_K ? c.blunders : c.letters[K.ch];
 
   const go = (x) => {
-    if (x.by === 'duet' || !onReviewAt) onAnalyzeAt?.(x.ply);
-    else onReviewAt(x.ply, K.ch);
+    if (!onReviewAt) onAnalyzeAt?.(x.ply);
+    else onReviewAt(x.ply, x.by === 'duet' ? null : K.ch); // (a suggested letter has no card there yet)
   };
   const whoMarked = (x) => (x.by === 'duet' ? 'Larry-Duet'
     : K === BL_K ? (x.by === 'review' ? 'engine review' : 'badge') : null);
@@ -106,9 +106,9 @@ export default function GameClamp({
                   <button
                     type="button"
                     className="small ghost gc-go"
-                    title={x.by === 'duet' || !onReviewAt
-                      ? 'Open this game on the analysis board at this move (Larry-Duet’s analysis shows there)'
-                      : 'Open this game in Game Review at this move'}
+                    title={!onReviewAt ? 'Open this game on the analysis board at this move'
+                      : x.by === 'duet' ? 'Open this game in Game Review at this move, with Larry-Duet’s suggestion'
+                        : 'Open this game in Game Review at this move'}
                     onClick={() => go(x)}
                   >
                     Go to move

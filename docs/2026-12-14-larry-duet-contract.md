@@ -20,7 +20,8 @@ Repertoire Lab and Chess Arcade are **separate environments**:
   Chess Arcade's ("Chess Arcade Larry-Duet", "Chess Arcade Larry-Duet
   reviews"), and Chess Arcade never reads Repertoire Lab's.
 - No game, review or mark is copied from one app to the other.
-- It is a coach's feature only: nothing of it ever reaches a student (section 7).
+- It is a coach's feature: what the Mac delivers is shown to the coach alone,
+  as suggestions, and a student sees only what the coach accepts (section 7).
 - A Repertoire Lab game is not on Lichess or Chess.com: **the request carries
   the whole game** (section 3). The Mac never looks for it anywhere else.
 
@@ -184,23 +185,36 @@ does, and says why on the game. A refused packet is never partly added.
 
 ## 7. What Repertoire Lab does with a delivery
 
-For the Mac's information (no change on the Mac's side). Revised 2026-12-15:
-**Larry-Duet is the coach's alone** — students have no access to it of any
-kind, in their app or in their data.
+For the Mac's information (no change on the Mac's side). Revised 2026-12-25:
+**everything delivered is a suggestion to the coach.** What the coach accepts
+becomes part of the coach's own review of the game, which a linked student
+sees; a student has no access to the rest of any kind, in their app or in
+their data.
 
 - A delivery that passes the door is kept **on the coach's devices only**
   (each device's own storage; another of the coach's devices fetches it from
-  the reviews study itself). It is never written into a game's review, which
-  reaches a linked student, nor into anything else that syncs to one.
-- The coach sees it beside the game, read only: a Larry-Duet card on the
-  analysis board (each move's comment, badge, CLAMP letters, tactics, the
-  side lines suggested from there, and the whole written review), its
-  arrows, squares, badges and letters on the board and in the move list, and
-  its letters and tactics in each player's CLAMP and Tactics pages.
-- What was taken in, refused, or hidden is kept in the coach's own account
-  settings, which no student reads. Hide takes it off all the coach's
-  devices until the coach asks again.
-- A student's app has no Larry-Duet screen, line or setting, and never
+  the reviews study itself). None of it is written into a game's review, which
+  reaches a linked student, nor into anything else that syncs to one, until
+  the coach accepts it.
+- The coach sees it beside the game: in Game Review (under each move of the
+  move list, on the board, and in the comment card), on the analysis board (a
+  Larry-Duet card, the board and the move list), and in each player's CLAMP
+  and Tactics pages. A game's card says how much of it there is.
+- **Accepting** is one suggestion at a time — a move's comment, its badge, its
+  arrows and squares together, a CLAMP letter with its squares, a tactic, or a
+  side line with its comments — or *Accept all* for the whole game. The
+  written review has an Accept of its own and is never part of *Accept all*.
+- What is accepted is written into the game's review as the coach's own work,
+  add-only: a badge, letter, tactic or arrow of the coach's in the same place
+  stays as it is (and nothing is suggested there), and a comment goes after
+  the coach's words. A game's review holds 10,000 characters; what doesn't fit
+  stays a suggestion, and the coach is told.
+- What was taken in, accepted, refused, or hidden is kept in the coach's own
+  account settings, which no student reads: a suggestion accepted and later
+  reworded or deleted isn't made again. Hide takes the suggestions off all the
+  coach's devices until the coach asks again; what was accepted stays. A new
+  delivery starts the suggestions over, less what the review already has.
+- A student's app has no Larry-Duet screen, line, suggestion or setting, and never
   talks to Lichess about it.
 
 ## 8. Versions

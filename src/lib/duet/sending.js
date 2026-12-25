@@ -8,9 +8,10 @@
 // sent is kept in the coach's settings (settings.duetGames: { id: { a, s, p }
 // — asked at, the moves' hash then, prioritised at —, r (asked again this many
 // times since it was turned down) and, once a delivery came: x, t, c, d (the
-// packet added, when, its chapter, what went in), u, ut (one undone), f, fc,
-// ft (one refused), w (marks waiting for room)), so the coach's devices agree
-// and nothing of it reaches a student.
+// packet added, when, its chapter, the prints of its suggestions the coach
+// accepted: lib/duet/suggest), y (every one of them accepted), u, ut (one
+// undone), f, fc, ft (one refused), w (marks waiting for room)), so the
+// coach's devices agree and nothing of it reaches a student.
 
 import { Chess } from 'chess.js';
 import { arcadeId } from '../gameReviewBridge';
@@ -126,12 +127,13 @@ export function duetGamesOf(settings) {
     if (typeof v.d === 'string' && /^(?:[0-9a-f]{5}){0,400}$/.test(v.d)) m.d = v.d;
     if (typeof v.fc === 'string' && /^[a-z]{2,8}$/.test(v.fc)) m.fc = v.fc;
     if (v.w === 'long' || v.w === 'full') m.w = v.w;
+    if (v.y === 1) m.y = 1;
     out[id] = m;
   }
   return out;
 }
 
-// What went in with the delivery that's on (its fingerprints), as a list.
+// What the coach accepted of the delivery that's on (its suggestions' prints), as a list.
 export const printsOf = (mark) => (mark?.d ?? '').match(/[0-9a-f]{5}/g) ?? [];
 
 // The library's games that can go, newest first: [{ id, game, player, moves, side, dt }].
@@ -196,7 +198,7 @@ export function withAsked(marks, sent, at, { pri = false } = {}) {
   for (const g of sent) {
     const was = out[g.id] ?? {};
     const keep = {};
-    for (const k of ['x', 't', 'c', 'd', 'u', 'ut', 'f', 'fc', 'ft', 'w']) if (was[k] !== undefined) keep[k] = was[k];
+    for (const k of ['x', 't', 'c', 'd', 'y', 'u', 'ut', 'f', 'fc', 'ft', 'w']) if (was[k] !== undefined) keep[k] = was[k];
     out[g.id] = { ...keep, a: at, s: g.moves.s, ...(pri ? { p: at } : {}) };
   }
   return out;
@@ -247,7 +249,7 @@ export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   // A delivery's fate, when that's the newest thing that happened (an ask after it starts over).
   const last = Math.max(mark?.t ?? 0, mark?.ut ?? 0, mark?.ft ?? 0);
   if (mark && last > mark.a) {
-    if (last === mark.t) return { key: 'added', text: 'Larry-Duet’s analysis is ready — only you see it' };
+    if (last === mark.t) return { key: 'added', text: 'Larry-Duet’s analysis is ready' };
     if (last === mark.ut) return { key: 'undone', text: 'Larry-Duet’s analysis is hidden on this game' };
     return { key: 'refused', text: `Larry-Duet’s analysis wasn’t added: ${sayWords[mark.fc] ?? 'it didn’t pass a check'}` };
   }
