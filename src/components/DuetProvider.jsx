@@ -8,7 +8,7 @@ import { readAuth, clearAuth, AUTH_EVENT } from '../lib/duet/lichessAuth';
 import { makeLichess, ourStudies } from '../lib/duet/lichessStudies';
 import { readDesk, fnvHex, markersOf, WHY } from '../lib/duet/protocol';
 import {
-  libraryGames, toSend, updateSeen, requestFor, requestPgn, duetGamesOf, statusOf, DESK_ROOM, SETTLE_MS,
+  libraryGames, toSend, updateSeen, requestFor, requestPgn, duetGamesOf, statusOf, againCount, askMiss, DESK_ROOM, SETTLE_MS,
 } from '../lib/duet/sending';
 import { readPacket, doorCheck, SAY } from '../lib/duet/door';
 
@@ -67,7 +67,11 @@ export function DuetProvider({ children }) {
   const auth = coach ? signedIn : null;
   // The last look: { desk: bool, deskId, hb, rq, at } — or { err } after one that failed.
   const [look, setLook] = useState(null);
+  const lookRef = useRef(look);
+  lookRef.current = look;
   const [looking, setLooking] = useState(false);
+  // Asks pressed on a card that never reached Lichess: game's own id -> { at, text }.
+  const [misses, setMisses] = useState(() => new Map());
   // Larry-Duet's analyses on this device: id -> { x, P }.
   const [layers, setLayers] = useState(() => new Map());
   const stateRef = useRef(state);
@@ -108,6 +112,9 @@ export function DuetProvider({ children }) {
       setLayers(m);
     }).catch(() => {});
   }, [auth?.user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Signed in (again): what couldn't be sent before says nothing about now.
+  useEffect(() => { if (auth?.token) setMisses((m) => (m.size ? new Map() : m)); }, [auth?.token]);
 
   // The library's games that can go, by their Larry-Duet id (only on a coach's signed-in device).
   const games = useMemo(() => (auth ? libraryGames(state.players) : []), [auth, state.players]);
@@ -151,8 +158,8 @@ export function DuetProvider({ children }) {
 
   const setMark = (id, entry) => dispatch({ type: 'setDuetGames', games: { [id]: entry } });
 
-  // Requests written into the desk, marked as asked.
-  const send = async (li, deskId, list, { pri = false } = {}) => {
+  // Requests written into the desk, marked as asked (`again`: a game's count of asks since it was turned down).
+  const send = async (li, deskId, list, { pri = false, again = null } = {}) => {
     const a = readAuth();
     const by = fnvHex(`${a?.token ?? ''}${navigator.userAgent}`).slice(0, 6);
     const sent = [];
@@ -170,7 +177,7 @@ export function DuetProvider({ children }) {
     }
     if (sent.length) {
       const all = {};
-      for (const { g, req } of sent) all[g.id] = { a: req.at, s: g.moves.s, p: pri ? req.at : null };
+      for (const { g, req } of sent) all[g.id] = { a: req.at, s: g.moves.s, p: pri ? req.at : null, r: again };
       dispatch({ type: 'setDuetGames', games: all });
       setLook((l) => {
         if (!l?.rq) return l;
@@ -230,7 +237,7 @@ export function DuetProvider({ children }) {
       }
       if (known && P.x !== x) continue;
       await keep(a, id, P);
-      if (!known) setMark(id, { ...base, x: P.x, t: now, c: `${studyId}/${chapterId}`, d: null, w: null });
+      if (!known) setMark(id, { ...base, x: P.x, t: now, c: `${studyId}/${chapterId}`, d: null, w: null, r: null });
     }
   };
 
@@ -271,18 +278,29 @@ export function DuetProvider({ children }) {
   }), [coach]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One game now — its button, or opened while it waits (pri: it goes first).
+  // A pressed one that doesn't get to Lichess says so on the game's card: the
+  // Mac's last answer stays there, and would read as its answer to this ask.
   const ask = useCallback((game, { pri = false } = {}) => queue(async () => {
+    const miss = (e) => {
+      if (!pri && game?.id) setMisses((m) => new Map(m).set(game.id, { at: Date.now(), text: askMiss(e) }));
+      return false;
+    };
     const a = readAuth();
     const g = gamesRef.current.find((x) => x.game.id === game?.id);
-    if (!a || !g) return false;
+    if (!a) return miss('signin');
+    if (!g) return miss('game');
     try {
       const li = makeLichess(a.token);
       const deskId = await deskOf(li, a);
-      if (!deskId) return false;
-      return (await send(li, deskId, [g], { pri })) > 0;
+      if (!deskId) return miss('desk');
+      const marksNow = duetGamesOf(stateRef.current.settings);
+      const again = againCount(g, marksNow[g.id], statusOf(g, marksNow, lookRef.current).key);
+      if (!(await send(li, deskId, [g], { pri, again }))) return miss(null);
+      setMisses((m) => { if (!m.has(game.id)) return m; const n = new Map(m); n.delete(game.id); return n; });
+      return true;
     } catch (e) {
       failed(e);
-      return false;
+      return miss(e);
     }
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -348,8 +366,14 @@ export function DuetProvider({ children }) {
         const g = byGameId.get(game?.id);
         return g ? statusOf(g, marks, look, WHY, SAY) : null;
       },
+      // Why the last ask pressed on it never left, in words; null once it's been asked since, from here or another device.
+      missFor: (game) => {
+        const miss = coach ? misses.get(game?.id) : null;
+        const g = miss ? byGameId.get(game.id) : null;
+        return miss && !((g && marks[g.id]?.a) > miss.at) ? miss.text : null;
+      },
     };
-  }, [coach, auth, look, looking, games, byGameId, marks, layers, lookNow, ask, prioritize, undo]);
+  }, [coach, auth, look, looking, games, byGameId, marks, layers, misses, lookNow, ask, prioritize, undo]);
 
   return <DuetContext.Provider value={value}>{children}</DuetContext.Provider>;
 }

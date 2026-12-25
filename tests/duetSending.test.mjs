@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   gameMoves, gameSide, gameDateMs, requestPgn, duetGamesOf, libraryGames, toSend, updateSeen, requestFor, withAsked, statusOf,
-  DESK_ROOM, SETTLE_MS,
+  againCount, askMiss, DESK_ROOM, SETTLE_MS,
 } from '../src/lib/duet/sending.js';
-import { readRequest, chaptersOf, fnvHex, WHY } from '../src/lib/duet/protocol.js';
+import { readRequest, chaptersOf, fnvHex, cleanCheckIn, WHY } from '../src/lib/duet/protocol.js';
+import { SAY } from '../src/lib/duet/door.js';
 import { arcadeId } from '../src/lib/gameReviewBridge.js';
 
 const ITAL = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6'];
@@ -124,4 +125,66 @@ test('where a game stands', () => {
   assert.equal(statusOf(g, { [g.id]: { a: 9e6, s: g.moves.s } }, desk([g.id, 'failed', 2000, 'engine', 'deep'])).key, 'sent');
   assert.equal(statusOf(g, { [g.id]: { a: 2001, s: g.moves.s } }, desk([g.id, 'failed', 2000, 'engine', 'deep'])).key, 'sent');
   assert.equal(statusOf(g, { [g.id]: { a: 1000, s: 'ffffffff' } }, desk(null)).key, 'changed');
+});
+
+// ---- Ask again, and what came of it (2026-12-25) ----
+
+const FAIL = 'Larry-Duet couldn’t: the review did not pass the Mac’s checks';
+const AGAIN = 'Larry-Duet tried again and couldn’t: the review did not pass the Mac’s checks';
+const checkIn = (g, ...row) => ({ hb: cleanCheckIn({ v: 1, at: 9e12, st: 'idle', cv: 1, q: [[g.id, ...row]], d: [] }), rq: new Map() });
+
+test('a failure says when, and a second one that the Mac tried again', () => {
+  const g = libraryGames([{ ...ana, games: [game('g1')] }])[0];
+  const s = g.moves.s;
+  const first = statusOf(g, { [g.id]: { a: 1000, s } }, checkIn(g, 'failed', 2000, 'checks', 'deep'), WHY, SAY);
+  assert.deepEqual(first, { key: 'failed', text: FAIL, at: 2000 });
+  // asked again: counted, and sent until the Mac answers this ask, whatever its old answer was
+  const r = againCount(g, { a: 1000, s }, first.key);
+  assert.equal(r, 1);
+  const asked = { [g.id]: { a: 3000, s, r } };
+  assert.deepEqual(statusOf(g, asked, checkIn(g, 'failed', 2000, 'checks', 'deep'), WHY, SAY), { key: 'sent', text: 'Larry-Duet: sent to your Mac again' });
+  assert.deepEqual(statusOf(g, asked, checkIn(g, 'failed', 4000, 'checks', 'deep'), WHY, SAY), { key: 'failed', text: AGAIN, at: 4000 });
+  assert.equal(againCount(g, asked[g.id], 'failed'), 2);
+});
+
+test('the count of asks: kept while it waits, none after a fresh start', () => {
+  const g = libraryGames([{ ...ana, games: [game('g1')] }])[0];
+  const mark = { a: 1000, s: g.moves.s, r: 2 };
+  assert.equal(againCount(g, mark, 'queued'), 2);
+  assert.equal(againCount(g, { a: 1000, s: g.moves.s }, 'sent'), null);
+  assert.equal(againCount(g, mark, 'undone'), null);
+  assert.equal(againCount(g, mark, 'soon'), null);
+  assert.equal(againCount(g, { ...mark, s: 'ffffffff' }, 'changed'), null);
+  assert.equal(againCount(g, { a: 1000, s: g.moves.s }, 'refused'), 1);
+  assert.equal(againCount(g, undefined, 'failed'), 1, 'asked from another device, its mark not here yet');
+  assert.equal(duetGamesOf({ duetGames: { [g.id]: mark } })[g.id].r, 2);
+  assert.equal(duetGamesOf({ duetGames: { [g.id]: { ...mark, r: 'x' } } })[g.id].r, undefined);
+});
+
+test('which check it was, in words, from a Mac that says; one that doesn’t reads as before', () => {
+  const g = libraryGames([{ ...ana, games: [game('g1')] }])[0];
+  const mark = { [g.id]: { a: 1000, s: g.moves.s } };
+  const text = (...more) => statusOf(g, mark, checkIn(g, 'failed', 2000, 'checks', 'deep', ...more), WHY, SAY).text;
+  assert.equal(text(), FAIL);
+  assert.equal(text('links', '23...Qxe4'), `${FAIL} (a move in its text is not legal in this game: 23...Qxe4)`);
+  assert.equal(text('count'), `${FAIL} (it has too many marks)`);
+  assert.equal(text('line', '9. O-O-O+'), `${FAIL} (a side line has an illegal move: 9. O-O-O+)`);
+  for (const odd of ['nosuch', 'constructor', 'x'.repeat(40), 7, null, '<b>']) assert.equal(text(odd), FAIL, String(odd));
+  assert.equal(text('links', '<img src=x>'), `${FAIL} (a move in its text is not legal in this game)`);
+  // every check the Mac may name has words
+  for (const c of ['size', 'form', 'acct', 'game', 'live', 'moves', 'ply', 'line', 'marks', 'codes', 'squares', 'count', 'text', 'html', 'links']) {
+    assert.match(text(c), /checks \(.+\)$/, c);
+  }
+  // only with that failure
+  assert.equal(statusOf(g, mark, checkIn(g, 'failed', 2000, 'engine', 'deep', 'links'), WHY, SAY).text, 'Larry-Duet couldn’t: Stockfish stopped');
+});
+
+test('an ask that never left says so, and what to do', () => {
+  assert.equal(askMiss(new TypeError('Failed to fetch')), 'Not sent: Lichess couldn’t be reached. Your Mac wasn’t asked. Try again in a moment.');
+  assert.match(askMiss({ status: 429 }), /asked to slow down.*couple of minutes/);
+  assert.match(askMiss({ status: 401 }), /sign-in on this device has expired.*Settings → Larry-Duet/);
+  assert.equal(askMiss('signin'), askMiss({ status: 401 }));
+  assert.match(askMiss({ status: 400 }), /error 400/);
+  assert.match(askMiss('desk'), /studies aren’t on your Lichess account/);
+  assert.match(askMiss('game'), /can’t use this game’s moves/);
 });

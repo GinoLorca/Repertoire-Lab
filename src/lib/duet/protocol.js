@@ -94,6 +94,12 @@ export const WHY = {
 };
 const QUEUE_STATES = ['asked', 'queued', 'working', 'failed', 'done'];
 const SID = /^\w{8}$/;
+// Which of its checks a review failed (after 'checks'): the check's code, and
+// the move it was about if there was one ("23...Qxe4"). From a Mac that says.
+const CHECK = /^[a-z]{2,8}$/;
+const CHECK_AT = /^[A-Za-z0-9 .+#=-]{1,24}$/;
+const checkOf = (x) => (x[1] === 'failed' && x[3] === 'checks' && typeof x[5] === 'string' && CHECK.test(x[5])
+  ? [x[5], typeof x[6] === 'string' && CHECK_AT.test(x[6]) ? x[6].trim() : ''] : []);
 
 // A check-in as the Mac writes it (cv ≥ 1: the line holds queued games too),
 // kept field by field, Repertoire Lab's games only; null when it isn't one.
@@ -111,7 +117,7 @@ export function cleanCheckIn(o) {
     cv: isInt(o.cv, 1, 999) ? o.cv : 0,
     q: rows(o.q, 200)
       .filter((x) => isGameId(x[0]) && QUEUE_STATES.includes(x[1]) && isInt(x[2], 0, 1e14))
-      .map((x) => [x[0], x[1], x[2], known(x[3]) ? x[3] : '', x[4] === 'deep' || x[4] === 'light' ? x[4] : '']),
+      .map((x) => [x[0], x[1], x[2], known(x[3]) ? x[3] : '', x[4] === 'deep' || x[4] === 'light' ? x[4] : '', ...checkOf(x)]),
     d: rows(o.d, 200)
       .filter((x) => isGameId(x[0]) && isInt(x[1], 1, 1e15) && SID.test(String(x[2])) && SID.test(String(x[3])))
       .map((x) => x.slice(0, 4)),

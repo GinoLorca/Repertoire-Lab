@@ -6,10 +6,11 @@
 // student's card — goes to the Mac once for Larry-Duet's full analysis: as
 // soon as it's added, and the library already there in one scan. What was
 // sent is kept in the coach's settings (settings.duetGames: { id: { a, s, p }
-// — asked at, the moves' hash then, prioritised at — and, once a delivery
-// came: x, t, c, d (the packet added, when, its chapter, what went in), u, ut
-// (one undone), f, fc, ft (one refused), w (marks waiting for room)), so the
-// coach's devices agree and nothing of it reaches a student.
+// — asked at, the moves' hash then, prioritised at —, r (asked again this many
+// times since it was turned down) and, once a delivery came: x, t, c, d (the
+// packet added, when, its chapter, what went in), u, ut (one undone), f, fc,
+// ft (one refused), w (marks waiting for room)), so the coach's devices agree
+// and nothing of it reaches a student.
 
 import { Chess } from 'chess.js';
 import { arcadeId } from '../gameReviewBridge';
@@ -120,7 +121,7 @@ export function duetGamesOf(settings) {
     if (!isGameId(id) || !v || typeof v !== 'object') continue;
     if (!isInt(v.a) || !/^[0-9a-f]{8}$/.test(String(v.s ?? ''))) continue;
     const m = { a: v.a, s: v.s };
-    for (const k of ['p', 'x', 't', 'u', 'ut', 'f', 'ft']) if (isInt(v[k])) m[k] = v[k];
+    for (const k of ['p', 'r', 'x', 't', 'u', 'ut', 'f', 'ft']) if (isInt(v[k])) m[k] = v[k];
     if (typeof v.c === 'string' && /^\w{8}\/\w{8}$/.test(v.c)) m.c = v.c;
     if (typeof v.d === 'string' && /^(?:[0-9a-f]{5}){0,400}$/.test(v.d)) m.d = v.d;
     if (typeof v.fc === 'string' && /^[a-z]{2,8}$/.test(v.fc)) m.fc = v.fc;
@@ -201,11 +202,42 @@ export function withAsked(marks, sent, at, { pri = false } = {}) {
   return out;
 }
 
+// How many times a game has been asked for again, once this ask goes: one more
+// after the Mac couldn't (or the door refused what it sent), as it was while
+// it's still waiting (moved up the line), none for a fresh start (its moves
+// changed, or an analysis that was hidden asked for anew). null: none.
+export function againCount(g, mark, key) {
+  if (key === 'failed' || key === 'refused') return (mark?.s === g.moves.s ? mark.r ?? 0 : 0) + 1;
+  if (mark?.s === g.moves.s && ['sent', 'queued', 'working'].includes(key)) return mark.r ?? null;
+  return null;
+}
+
+// Why an ask that was pressed never left, in words for the game's card: the
+// Mac knows nothing of it. `e`: 'signin' | 'desk' | 'game', or what Lichess's call threw.
+export function askMiss(e) {
+  const say = (why, then) => `Not sent: ${why}. ${then}`;
+  if (e === 'game') return say('Larry-Duet can’t use this game’s moves as they are', 'Your Mac wasn’t asked.');
+  if (e === 'desk') return say('the Larry-Duet studies aren’t on your Lichess account', 'Your Mac wasn’t asked.');
+  if (e === 'signin' || e?.status === 401) return say('your Lichess sign-in on this device has expired', 'Sign in again in Settings → Larry-Duet, then ask again.');
+  if (e?.status === 429) return say('Lichess asked to slow down', 'Your Mac wasn’t asked. Try again in a couple of minutes.');
+  if (e?.status) return say(`Lichess didn’t take it (error ${e.status})`, 'Your Mac wasn’t asked. Try again in a few minutes.');
+  return say('Lichess couldn’t be reached', 'Your Mac wasn’t asked. Try again in a moment.');
+}
+
 // ---------- Where a game stands ----------
+
+// The checks only the Mac makes; the rest have the door's own words (door.js SAY).
+const MAC_CHECKS = { links: 'a move in its text is not legal in this game', live: 'the game had not ended' };
+// Which check it was, when the Mac says: " (it has too many marks)".
+function checkText(q, sayWords) {
+  const w = q[3] === 'checks' && q[5] ? MAC_CHECKS[q[5]] ?? sayWords[q[5]] : null;
+  return w ? ` (${w}${q[6] ? `: ${q[6]}` : ''})` : '';
+}
 
 // { key, text } — key: 'none' (can't go), 'soon' (not sent yet), 'sent' (in the
 // desk), 'queued', 'working', 'failed', 'done' (the Mac finished; on its way),
-// 'changed' (asked with other moves: going again). `why`: the failure's words.
+// 'changed' (asked with other moves: going again). `why`: the failure's words;
+// a failure has `at` too, when the Mac gave up: what tells a new one from the old.
 export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   if (!g) return { key: 'none', text: '' };
   const mark = marks?.[g.id];
@@ -221,9 +253,12 @@ export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   }
   if (q?.[1] === 'working') return { key: 'working', text: 'Larry-Duet: analysing it now' };
   // (failed or done since the last ask — as Chess Arcade reads it: asked again after, it's the new ask that stands)
-  if (q?.[1] === 'failed' && (!mark || q[2] >= mark.a)) return { key: 'failed', text: `Larry-Duet couldn’t: ${whyWords[q[3]] ?? 'it stopped'}` };
+  if (q?.[1] === 'failed' && (!mark || q[2] >= mark.a)) {
+    const why = `${whyWords[q[3]] ?? 'it stopped'}${checkText(q, sayWords)}`;
+    return { key: 'failed', text: `Larry-Duet ${mark?.r ? 'tried again and ' : ''}couldn’t: ${why}`, at: q[2] };
+  }
   if (q?.[1] === 'done' && (!mark || q[2] >= mark.a)) return { key: 'done', text: 'Larry-Duet: done, on its way' };
   if (q?.[1] === 'queued' || q?.[1] === 'asked') return { key: 'queued', text: 'Larry-Duet: in line on your Mac' };
-  if (rq || mark) return { key: 'sent', text: 'Larry-Duet: sent to your Mac' };
+  if (rq || mark) return { key: 'sent', text: `Larry-Duet: sent to your Mac${mark?.r ? ' again' : ''}` };
   return { key: 'soon', text: 'Larry-Duet: sending soon' };
 }

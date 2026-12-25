@@ -119,7 +119,17 @@ only:
 
 - `q`: the games in its line, `[id, state, ms, code, pk]` — `asked`, `queued`,
   `working`, `failed` (code from `engine`, `larry`, `claude`, `checks`,
-  `lichess`, `game`), `done`.
+  `lichess`, `game`), `done`. `ms` is when the game got to that state (not when
+  the check-in was written): Repertoire Lab shows it with a failure, and reads
+  one older than the coach's last ask as the answer to an earlier one.
+- *Added 2026-12-25, optional:* after a failure with the code `checks`, which
+  check it was: `[id, "failed", ms, "checks", pk, check, move]`. `check` is the
+  name of the first of the door's checks that failed, in Chess Arcade's words
+  for them: `size`, `form`, `acct`, `game`, `live`, `moves`, `ply`, `line`,
+  `marks`, `codes`, `squares`, `count`, `text`, `html`, `links`. `move`, when
+  the check was about one, is the move as written (`23...Qxe4`; letters,
+  digits, spaces and `.+#=-`, at most 24), else left out. The game's card says
+  it in words. A row without them reads as before.
 - `d`: the deliveries made, `[id, x, studyId, chapterId]`, so Repertoire Lab
   reads only the chapters that changed.
 - `st`, `g`, `since`, `pr`, `pu`, `pz` as for Chess Arcade. `nw` is not used:

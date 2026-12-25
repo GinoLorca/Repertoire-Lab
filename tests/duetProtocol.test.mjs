@@ -138,3 +138,13 @@ test('the Mac’s line, in words', () => {
   assert.equal(ago(0, 30e3), 'just now');
   assert.equal(ago(0, 3 * 86400e3), '3 days ago');
 });
+
+test('check-in: which check failed, only where there is one', () => {
+  const row = (...x) => cleanCheckIn({ ...HB, q: [['r_k3x9q0', ...x]] }).q[0];
+  assert.deepEqual(row('failed', 5, 'checks', 'deep'), ['r_k3x9q0', 'failed', 5, 'checks', 'deep']);
+  assert.deepEqual(row('failed', 5, 'checks', 'deep', 'links', '23...Qxe4'), ['r_k3x9q0', 'failed', 5, 'checks', 'deep', 'links', '23...Qxe4']);
+  assert.deepEqual(row('failed', 5, 'checks', 'deep', 'count'), ['r_k3x9q0', 'failed', 5, 'checks', 'deep', 'count', '']);
+  assert.deepEqual(row('failed', 5, 'checks', 'deep', 'links', 'a "quote"'), ['r_k3x9q0', 'failed', 5, 'checks', 'deep', 'links', '']);
+  assert.deepEqual(row('failed', 5, 'larry', 'deep', 'links'), ['r_k3x9q0', 'failed', 5, 'larry', 'deep']);
+  assert.deepEqual(row('working', 5, 'checks', 'deep', 'links'), ['r_k3x9q0', 'working', 5, 'checks', 'deep']);
+});
