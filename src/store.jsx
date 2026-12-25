@@ -21,6 +21,7 @@ import {
 } from './lib/chapterVideos';
 import { kidArtwork, kidArtForStudents, isKidArt } from './lib/kidArtwork';
 import { cleanGameReview, sameGameReview } from './lib/analysisDoc';
+import { tidied } from './lib/duet/noName';
 import { parseMarks, withText, withMarks } from './lib/marks';
 import { canonicalStartFen, fen4 } from './lib/startPos';
 import {
@@ -1120,6 +1121,15 @@ function reduce(state, action) {
           return next;
         }),
       }));
+    // The assistant's name taken out of reviews kept before that was the rule
+    // (lib/duet/noName tidy). Not one of GAME_EDITS: it's no one's edit, so the
+    // games keep their timestamps, and a change someone made to a review on
+    // another device still wins over it.
+    case 'tidyReviews':
+      return (action.list ?? []).reduce((st, x) => mapPlayer(st, x.playerId, (p) => {
+        const games = (p.games ?? []).map((g) => (g.id === x.gameId ? tidied(g, x) : g));
+        return games.some((g, i) => g !== p.games[i]) ? { ...p, games } : p;
+      }), state);
     case 'setGameBadges':
       return mapPlayer(state, action.playerId, (p) => ({
         ...p,

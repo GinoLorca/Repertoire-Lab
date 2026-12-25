@@ -163,7 +163,7 @@ The packet's JSON, as for Chess Arcade, with these values:
 | `en` | the engine, e.g. `Stockfish 18` |
 | `at` | when it was made (ms) |
 | `rq` | the request's `at` |
-| `rv` | Larry-Duet's written review (200–10,000 characters, with its `**White:**` line, as for Chess Arcade) |
+| `rv` | Larry-Duet's written review (200–10,000 characters, with its `**White:**` line, as for Chess Arcade). It reads as the coach's own once accepted: section 7, *No name on it* |
 | `mk` | the marks (below) |
 
 **Everything in one delivery.** A Repertoire Lab game gets no nightly letters
@@ -214,6 +214,16 @@ their data.
   on all their devices, *Accept all* passes it over, and it is written nowhere
   but the coach's own account settings. The coach can bring back what they
   dismissed on a game.
+- **No name on it.** A student reads an accepted review as their coach's, so
+  nothing of a delivery says who made it: Repertoire Lab takes out the names
+  Larry, Larry-Duet, Claude, ChatGPT and AI before the coach is even shown
+  its written review, comments and notes. A title or a heading loses only the
+  name ("Larry's Game Analysis — Italian Game" is "Game Analysis — Italian
+  Game"); a sentence that says one is left out whole. So the text had best
+  never use them, nor speak of itself: a title of "Game Analysis — …", and
+  sentences about the game. (A player with such a name is a player.) Reviews
+  accepted before this rule are corrected the same way, a linked student's
+  copy included.
 - What is accepted is written into the game's review as the coach's own work,
   add-only: a badge, letter, tactic or arrow of the coach's in the same place
   stays as it is (and nothing is suggested there), and a comment goes after

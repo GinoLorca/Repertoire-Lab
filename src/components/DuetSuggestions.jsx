@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import MoveBadge from './MoveBadge';
+import WrittenReview from './WrittenReview';
 import { BADGE_BY_ID } from '../lib/badges';
 import { acceptedWords } from '../lib/duet/suggest';
 
@@ -59,7 +60,7 @@ export default function DuetSuggestions({ s, here, student }) {
       </div>
       {reading && (
         <>
-          <div className="duet-full">{paragraphs(s.P.rv)}</div>
+          <div className="duet-full"><WrittenReview text={s.P.rv} /></div>
           {s.review
             ? (
               <button type="button" className="small duet-accept" onClick={() => s.accept('review')} title={`Accept the written review into your review. ${gets}.`}>
@@ -78,18 +79,4 @@ function Sign({ x }) {
   const text = x.letter || (x.tactic ? 'T' : x.kind === 'line' ? '↳' : x.kind === 'marks' ? '↗' : '✎');
   const style = !x.color ? undefined : x.theirs ? { color: x.color, borderColor: x.color } : { background: x.color };
   return <span className={`mt-chip${x.theirs ? ' hollow' : ''}${x.color ? '' : ' duet-line-chip'}`} style={style} aria-hidden="true">{text}</span>;
-}
-
-// Its written review as paragraphs, its **bold** as bold — all it uses;
-// everything else stays text (React writes it as text, never markup).
-function paragraphs(text) {
-  return String(text ?? '').split(/\n{2,}/).map((para, i) => (
-    // eslint-disable-next-line react/no-array-index-key
-    <p key={i}>
-      {para.split(/(\*\*[^*\n]+\*\*)/).map((bit, j) => (/^\*\*[^*\n]+\*\*$/.test(bit)
-        // eslint-disable-next-line react/no-array-index-key
-        ? <strong key={j}>{bit.slice(2, -2)}</strong>
-        : bit))}
-    </p>
-  ));
 }

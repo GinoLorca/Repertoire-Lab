@@ -3,6 +3,8 @@
 // goes into the game's review exactly as if the coach had written it, and from
 // there wherever that review goes: a linked student's own copy of the game,
 // their Game Review and analysis board. What isn't accepted goes nowhere.
+// Nothing in it says whose it was: the delivery is handed here without the name
+// (lib/duet/noName unsigned), so what the coach reads is what accepting writes.
 //
 // Accepting is add-only (lib/duet/apply mergeMarks): nothing of the coach's is
 // changed or taken off. What was accepted is remembered by its print in the
@@ -20,6 +22,7 @@ import { fits } from '../reviewEdit';
 import { fnvHex } from './protocol';
 import { printsOf, dismissedOf } from './sending';
 import { mergeMarks, openRecord, withLayer } from './apply';
+import { asDelivered } from './noName';
 
 const FIELDS = ['l', 'c', 'm', 'b', 'k', 'q', 'o', 't', 'h'];
 const KINDS = ['badge', 'letter', 'tactic', 'comment', 'marks', 'line']; // on one move, in this order
@@ -53,10 +56,10 @@ export function itemsOf(P) {
   for (const x of D.t) add('tactic', plyList(x)[0], { t: [x] }, plyList(x));
   for (const L of D.l) add('line', L[0], { l: [L], c: D.c.filter((x) => within(x[0], L)), h: D.h.filter((x) => within(x[0], L)) });
   out.sort((a, b) => a.at - b.at || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
-  // its print: what it is and what it says; two alike by chance told apart
+  // its print: what it is and what it says, as it was delivered; two alike by chance told apart
   const used = new Set([REVIEW]);
   for (const x of out) {
-    let text = `${x.kind}|${JSON.stringify(FIELDS.map((f) => x.mk[f]))}`;
+    let text = `${x.kind}|${JSON.stringify(FIELDS.map((f) => x.mk[f].map(asDelivered)))}`;
     while (used.has(printOf(text))) text += '+';
     x.id = printOf(text);
     used.add(x.id);
@@ -110,7 +113,7 @@ export function packetOf(P, items) {
 
 // ---------- Accepting ----------
 
-const SEP = '\n\n---\n\n'; // between what the review's Larry tab holds and Larry-Duet's
+const SEP = '\n\n---\n\n'; // between what the review's Written Review tab holds and Larry-Duet's
 
 // Suggestions into a game's review records ({ note, an, lr, … } or null).
 // `which`: their ids, 'all' of the marks, or 'review' (the written review).

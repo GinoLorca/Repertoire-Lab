@@ -5,6 +5,7 @@ import {
 } from '../src/lib/duet/suggest.js';
 import { duetGamesOf, withAsked } from '../src/lib/duet/sending.js';
 import { withLayer } from '../src/lib/duet/apply.js';
+import { unsigned, named } from '../src/lib/duet/noName.js';
 
 const GAME = { moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6'] };
 const RV = '**White:** Ana R.\n\nA calm Italian.';
@@ -170,4 +171,30 @@ test('what was dismissed is kept in the settings, and through an Ask again until
   assert.equal(kept(n), n);
   for (const bad of ['', 'xyz', n + '1', 5, null]) assert.equal(kept(bad), undefined);
   assert.equal(withAsked({ r_k3x9q0: { ...base, n } }, [{ id: 'r_k3x9q0', moves: { s: '0123abcd' } }], 9).r_k3x9q0.n, n);
+});
+
+// What the coach sees and accepts is the delivery without the assistant's name (noName.js); a game's accepted and
+// dismissed marks were remembered from the delivery as it came, and have to stay so.
+test('the name taken out of a delivery changes nothing that was accepted or dismissed', () => {
+  const raw = {
+    ...P,
+    rv: `Larry's Game Analysis — Italian Game\n\n${RV}\n\nLarry likes your bishop.`,
+    mk: { ...P.mk, c: [[5, 'Larry says the bishop aims at f7.'], [3, 'Develops with tempo. Larry-Duet is proud.'], [6, 'Larry!']] },
+  };
+  const seen = unsigned(raw, []);
+  assert.notEqual(seen, raw);
+  const ids = (packet) => Object.fromEntries(itemsOf(packet).map((x) => [`${x.at}${x.kind}`, x.id]));
+  const [was, is] = [ids(raw), ids(seen)];
+  for (const k of Object.keys(is)) assert.equal(is[k], was[k], k);
+  assert.ok(was['6comment'] && !is['6comment'], 'a comment that was only the name is no suggestion');
+  // accepted from the delivery as it came, on an older version of the app: not suggested again
+  const before = accept(null, raw, {}, [was['5comment']]);
+  assert.ok(!kinds(openItems(seen, before.records.an, before.mark)).includes('5comment'));
+  // accepted now: no name in what's saved, whichever way it goes in
+  const all = accept(null, seen, {}, 'all');
+  assert.equal(named(all.records.an), false);
+  assert.deepEqual(an(all).c.find((x) => x[0] === 3)[1], 'Develops with tempo.');
+  const w = accept(all.records, seen, all.mark, 'review');
+  assert.equal(w.records.lr, `Game Analysis — Italian Game\n\n${RV}`);
+  assert.ok(!reviewOpen(seen, w.records, w.mark));
 });

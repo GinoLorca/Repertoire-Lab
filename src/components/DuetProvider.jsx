@@ -4,6 +4,7 @@ import React, {
 import { createStore, set, entries, clear } from 'idb-keyval';
 import { useStore } from '../store';
 import { useMe } from '../lib/cloud/useMe';
+import { useCloud } from '../lib/cloud/useCloud';
 import { readAuth, clearAuth, AUTH_EVENT } from '../lib/duet/lichessAuth';
 import { makeLichess, ourStudies } from '../lib/duet/lichessStudies';
 import { readDesk, fnvHex, markersOf, WHY } from '../lib/duet/protocol';
@@ -14,12 +15,16 @@ import { readPacket, doorCheck, SAY } from '../lib/duet/door';
 import {
   openItems, dismissedItems, reviewOpen, packetOf, accept as acceptInto, dismiss as dismissOf,
 } from '../lib/duet/suggest';
+import {
+  unsigned, unnamed, tidy, gameNames,
+} from '../lib/duet/noName';
 import { recordsFor } from '../lib/gameReviewBridge';
 
 // Larry-Duet, for the whole app (docs/2026-12-14-larry-duet-contract.md): a
 // coach's feature: a student sees what the coach accepted, as the coach's
-// review, and nothing else of it. Headless, mounted once; on a
-// student's device it does nothing and shows nothing.
+// review, and nothing else of it — not its name either, which comes off
+// everything here (lib/duet/noName). Headless, mounted once; on a student's
+// device it shows nothing, and only takes that name off reviews already there.
 //
 // On the coach's device signed in to Lichess (Settings → Larry-Duet), every
 // few minutes while the app is open it reads Repertoire Lab's desk study:
@@ -122,12 +127,32 @@ export function DuetProvider({ children }) {
   // Signed in (again): what couldn't be sent before says nothing about now.
   useEffect(() => { if (auth?.token) setMisses((m) => (m.size ? new Map() : m)); }, [auth?.token]);
 
+  // The reviews kept before the name came off them (lib/duet/noName tidy): this
+  // account's own copies, a student's included. Once this device is up to date
+  // with its account — an older copy tidied here could bring back a review
+  // since taken off — or right away where there's no account to sync with.
+  const cloud = useCloud();
+  const startedAt = useRef(Date.now());
+  const upToDate = cloud.user
+    ? cloud.status === 'idle' && (cloud.lastSync ?? 0) > startedAt.current
+    : cloud.ready && cloud.lastAccount == null;
+  const tidying = useRef({ layers: null, seen: null });
+
   // The library's games that can go, by their Larry-Duet id (only on a coach's signed-in device).
   const games = useMemo(() => (auth ? libraryGames(state.players) : []), [auth, state.players]);
   const gamesRef = useRef(games);
   gamesRef.current = games;
   const byGameId = useMemo(() => new Map(games.map((g) => [g.game.id, g])), [games]);
   const marks = useMemo(() => duetGamesOf(state.settings), [state.settings]);
+
+  useEffect(() => {
+    if (!upToDate) return;
+    // (an analysis new here can tell more of a game's comments apart: all looked at again)
+    if (tidying.current.layers !== layers) tidying.current = { layers, seen: new WeakSet() };
+    const packet = (game) => { const g = byGameId.get(game.id); return (g && layers.get(g.id)?.P) || null; };
+    const list = tidy(state.players, { seen: tidying.current.seen, packetOf: packet });
+    if (list.length) dispatch({ type: 'tidyReviews', list });
+  }, [upToDate, state.players, layers, byGameId, dispatch]);
 
   // A game added (or its moves changed): a look once it has settled.
   const known = useRef(null);
@@ -336,7 +361,8 @@ export function DuetProvider({ children }) {
 
   const value = useMemo(() => {
     const on = Boolean(auth && look?.desk);
-    // A game's whole analysis: on, kept here, of these very moves.
+    // A game's whole analysis: on, kept here, of these very moves — without the
+    // name, the same object each time for the same delivery.
     const deliveryOf = (game) => {
       if (!auth) return null;
       const g = byGameId.get(game?.id);
@@ -344,7 +370,7 @@ export function DuetProvider({ children }) {
       const v = g ? layers.get(g.id) : null;
       if (!m?.x || !v || v.x !== m.x || v.P.s !== g.moves.s) return null;
       if (Math.max(m.ut ?? 0, m.ft ?? 0) > (m.t ?? 0)) return null; // undone or refused since
-      return v.P;
+      return unsigned(v.P, gameNames(g.game, g.player));
     };
     // What of it is still a suggestion (lib/duet/suggest): beside the game's
     // review as it is now, without what the coach accepted or dismissed. Kept by the game,
@@ -356,7 +382,7 @@ export function DuetProvider({ children }) {
       const mark = marks[g.id];
       const was = suggested.current.get(g.game);
       if (was && was.P === P && was.kind === g.player.kind && was.d === mark.d && was.y === mark.y && was.n === mark.n) return was.v;
-      const records = recordsFor(g.game, g.player);
+      const records = unnamed(recordsFor(g.game, g.player), gameNames(g.game, g.player));
       const items = openItems(P, records?.an, mark);
       const v = {
         P, mark, records, items, dismissed: dismissedItems(P, records?.an, mark).length, review: reviewOpen(P, records, mark), packet: packetOf(P, items),

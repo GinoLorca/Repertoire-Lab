@@ -8,7 +8,7 @@
 // React: the review, its cards, badges, CLAMP, tactics and their cues, the
 // Notes card with its word links and diagrams, the engine and the explorer
 // are all exactly what Chess Arcade runs. This script takes Chess Arcade's
-// index.html as it is and makes three small changes to the copy:
+// index.html as it is and makes four small changes to the copy:
 //
 //   1. Stockfish comes from /stockfish/ — the same files Repertoire Lab
 //      already ships — instead of a folder beside the page.
@@ -20,6 +20,10 @@
 //   3. In that frame, the parts of Chess Arcade that belong to Chess Arcade
 //      (its home button, Friends, the way back to its Game History, its
 //      groups of games) are hidden.
+//   4. Nothing in it names the coach's assistant: students read a game's
+//      review here, and it's the coach's (src/lib/duet/noName.js). The tab is
+//      "Written Review". Only the bridge says "Larry-Duet", on what it
+//      suggests to the coach, on the coach's own devices.
 //
 // The copy is written to public/arcade/review.<hash>.html — a new name for
 // every new copy, so a phone never keeps an old one — and its name goes in
@@ -90,7 +94,7 @@ const USES = [
   // the suggestions Larry-Duet has on the game (suggest, in the bridge)
   'HV_TAC_BOX', 'dzBar', 'hvBoardEl', 'hvCalcEnd', 'hvCalcOn', 'hvComCard', 'hvComText', 'hvEl', 'hvGoNode', 'hvHlDraw',
   'hvMenuClose', 'hvMvGo', 'hvNodeLabel', 'hvPeekTo', 'hvPlay', 'hvRenderMoveList', 'hvRevealBoard', 'hvSay', 'marksHv',
-  'nbAlgIdx', 'renderMarks',
+  'nbAlgIdx', 'renderMarks', 'hvLrBlocks',
 ];
 // …and the ones only a player's Positions uses (the bridge's POSITIONS part). Chess Arcade has had Positions as a tab of
 // its own, with pawn structures, since 2026-11; a copy from before it is never asked for these, nor for Positions
@@ -199,7 +203,6 @@ const BRIDGE = String.raw`
       + ' .rl-sg-btn.rl-sg-no:hover { color:var(--ink); border-color:var(--line); }'
       + ' .rl-sg-btn.is-main { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }'
       + ' .rl-sg-rv { max-height:320px; overflow-y:auto; margin-top:8px; padding-right:6px; }'
-      + ' .rl-sg-rv p { margin:0 0 8px; white-space:pre-line; }'
       + ' .rl-sg-foot { position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; font-size:12px; color:var(--ink-soft); }'
       + ' .rl-sg-foot > .rl-sg-t { flex:1 1 100%; color:var(--ink); font-size:14px; }'
       + ' @media (pointer:coarse){ .rl-sg-btn { min-height:40px; padding:3px 14px; } .rl-sg-btn.rl-sg-no { min-width:40px; padding:3px 6px; } .rl-sg-line { min-height:32px; } }'
@@ -639,12 +642,9 @@ const BRIDGE = String.raw`
       if(o.no) acts.appendChild(sgBtn(o.no+' dismissed \u00b7 Bring back', 'Show what you dismissed on this game again', ()=> sgAsk('back')));
       bar.appendChild(acts);
       if(sgRead){
-        const rv = hvEl('div', 'rl-sg-rv');
-        String(o.rv || '').split(/\n{2,}/).forEach((para)=>{
-          const q = hvEl('p');
-          para.split(/(\*\*[^*\n]+\*\*)/).forEach((bit)=> q.appendChild(/^\*\*[^*\n]+\*\*$/.test(bit) ? hvEl('strong', '', bit.slice(2, -2)) : document.createTextNode(bit)));
-          rv.appendChild(q);
-        });
+        // (laid out as the Written Review tab will show it)
+        const rv = hvEl('div', 'rl-sg-rv hv-lr-text');
+        hvLrBlocks(rv, String(o.rv || ''));
         bar.appendChild(rv);
         if(o.review) bar.appendChild(sgBtn('Accept the written review', 'Accept it into your review. '+o.gets, ()=> sgAsk('review')));
         else bar.appendChild(hvEl('p', '', 'It\u2019s in your review.'));
@@ -978,6 +978,42 @@ html = replaceOnce(
   "new URL('/stockfish/stockfish-nnue-16-single.js', document.baseURI)",
   'Stockfish path',
 );
+// The assistant's name, out of Chess Arcade's own page and code (4, above): its review tab's label and hints, and every
+// other wording, most of which never shows in Repertoire Lab's frame. Words only: whatever Chess Arcade says next is
+// covered the same way, and nothing here has to be found for the copy to be written.
+function withoutAssistant(page) {
+  return page
+    .replace(/Letters Larry-Duet put on a game are in the same set as yours, counted once\. /g, '')
+    .replace(/\bLARRY(?:-DUET)?\b/g, 'THE REVIEW')
+    .replace(/\bLarry(?:-Duet)?(\\?['\u2019]s\b|\\u2019s\b)?( [Rr]eview\b)?/g, (all, own, review, at, whole) => {
+      const before = whole.slice(Math.max(0, at - 3), at);
+      const starts = /["'>^]$|[.:?!] $/.test(before); // a label or a sentence begins with it
+      if (review === ' Review') return 'Written Review';
+      const the = starts ? 'The' : 'the';
+      if (review) return own ? `${the} written review` : starts ? 'Written review' : 'written review';
+      return `${the} review${own ?? ''}`;
+    });
+}
+// Whether every script in a page parses (compiled, never run): null, or what's wrong.
+function slip(page) {
+  const scripts = [...page.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)]
+    .filter(([, attrs]) => !/\btype=/i.test(attrs) || /\btype=["']?(?:text|application)\/javascript/i.test(attrs));
+  if (!scripts.length) return 'no code found in the copy';
+  for (const [, , code] of scripts) {
+    try {
+      new vm.Script(code, { filename: 'chess-arcade-copy.js' }); // eslint-disable-line no-new
+    } catch (err) {
+      return `the copy's code doesn't parse (${err.message})`;
+    }
+  }
+  return null;
+}
+const unnamed = withoutAssistant(html);
+if (slip(unnamed) && !slip(html)) {
+  // (a name in the code itself, not in its words: only the tab's label changes, and the copy still goes out)
+  console.warn(`sync-arcade: the assistant's name is in Chess Arcade's code, and was left there: ${slip(unnamed)}`);
+  html = html.replace(/>Larry(?:-Duet)? Review</g, '>Written Review<').replace(/="[^"]*\bLarry[^"]*"/g, '="Written review"');
+} else html = unnamed;
 html = replaceOnce(html, '\n})();\n</script>', `\n${BRIDGE}\n})();\n</script>`, 'end of the app');
 // Chess Arcade's own "sign in with Repertoire Lab" (its Game History sorting) carries
 // Repertoire Lab's Firebase web key. Inside Repertoire Lab that sign-in is hidden and never
@@ -999,16 +1035,8 @@ for (const re of SECRETS) {
 // The copy's code has to parse: one slip in it (a name declared twice, say) and Game Review
 // is a blank page in Repertoire Lab. Compiled here, never run. Chess Arcade is one plain
 // <script>; anything else (JSON, a module) is left to the browser check.
-const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)]
-  .filter(([, attrs]) => !/\btype=/i.test(attrs) || /\btype=["']?(?:text|application)\/javascript/i.test(attrs));
-if (!scripts.length) throw new Error('sync-arcade: no code found in the copy — not written');
-for (const [, , code] of scripts) {
-  try {
-    new vm.Script(code, { filename: 'chess-arcade-copy.js' }); // eslint-disable-line no-new
-  } catch (err) {
-    throw new Error(`sync-arcade: the copy's code doesn't parse (${err.message}) — not written`);
-  }
-}
+const wrong = slip(html);
+if (wrong) throw new Error(`sync-arcade: ${wrong} — not written`);
 
 // A Chess Arcade without something the bridge uses (an older one than this script is written for, or one
 // that renamed it) would be a copy that breaks as it's used: not written.

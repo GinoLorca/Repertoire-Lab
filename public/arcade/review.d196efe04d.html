@@ -2149,7 +2149,7 @@
 :root[data-skin="cards"] .hv-tab[aria-selected="true"], :root[data-skin="cards"] .gh-site-tab[aria-selected="true"]{ background:var(--cc-orn-ribbon); color:var(--cc-orn-ribbon-ink); border-radius:7px 7px 0 0; border-bottom-color:var(--cc-orn-gilt); box-shadow:var(--cc-orn-ribbon-edge); text-shadow:0 1px 0 rgba(60,0,10,.22); }
 :root[data-skin="cards"] .gh-site-tab[aria-selected="true"] > .gh-site-n{ color:var(--cc-orn-ribbon-sub); }
 :root[data-skin="cards"] .hv-tab[aria-selected="true"]:focus-visible, :root[data-skin="cards"] .gh-site-tab[aria-selected="true"]:focus-visible{ outline-color:var(--cc-orn-ribbon-ink); }
-  /* Notes | Larry Review: the one shown in court red (gold at night) */
+  /* Notes | Written Review: the one shown in court red (gold at night) */
 :root[data-skin="cards"] #hv-pane-notes:not(.is-lr) #hv-note-label, :root[data-skin="cards"] #hv-pane-notes.is-lr .hv-lr-tab{ color:var(--brass-text); }
   /* 4. Gilt-edged buttons: a bevel and a gilt edge over each button's own fill (longhands only, so the Static
      Boards tray and the results' Cancel keep theirs); the court-red ones get a gilt hairline inside */
@@ -5847,7 +5847,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .saved-sync[data-state="ok"] .saved-sync-dot{ background:var(--good); }
   .saved-sync[data-state="busy"] .saved-sync-dot{ background:var(--brass); }
   .saved-sync[data-state="error"] .saved-sync-dot, .saved-sync[data-state="scope"] .saved-sync-dot{ background:var(--bad); }
-  .saved-sync[data-state="paused"] .saved-sync-dot{ background:var(--dz-amber, #a66a10); }          /* (Larry-Duet's line while the Mac is paused, 2026-11-30: a dark amber, 3.2:1 or more on the Settings card in every theme, day and night) */
+  .saved-sync[data-state="paused"] .saved-sync-dot{ background:var(--dz-amber, #a66a10); }          /* (the review's line while the Mac is paused, 2026-11-30: a dark amber, 3.2:1 or more on the Settings card in every theme, day and night) */
   /* (off for a while: the switch's 30 s, Sync now while it reads. The words in the line's own color, not underlined; never faded with
      opacity, which faded the keyboard's ring too (1.65:1 at the least): the ring stays whole. The review of ba37a37, 2026-11-30) */
   #dz-pause[aria-disabled="true"], #dz-sync-now[aria-disabled="true"]{ color:inherit; cursor:not-allowed; text-decoration:none; }
@@ -8440,7 +8440,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .hv-com-pop .hv-com-ta{ font-family:inherit; font-weight:400; font-size:13px; line-height:1.45; resize:vertical; min-height:4.8em; }
   .hv-com-pop-acts{ display:flex; gap:8px; justify-content:flex-end; }
   .hv-movelist .hv-ann-conflict{ grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 8px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); font-size:12.5px; color:var(--ink); }
-  /* Larry-Duet (dz*, 2026-11-25): the bar over the moves, the tab's lines */
+  /* the review (dz*, 2026-11-25): the bar over the moves, the tab's lines */
   .hv-movelist .dz-bar{ grid-column:1 / -1; display:flex; align-items:center; gap:2px 9px; margin:0 0 8px; padding:4px 7px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); font-family:"Libre Franklin",system-ui,-apple-system,sans-serif; font-size:12.5px; line-height:1.35; color:var(--ink); }
   .dz-bar .dz-bar-t{ flex:1 1 auto; min-width:0; }
   .dz-bar.dz-bar2{ flex-wrap:wrap; } .dz-bar.dz-bar2 .dz-bar-t{ flex:1 1 100%; }          /* (two sets of letters: the words on a line of their own, Undo yours, Undo theirs, Close below them, 2026-11-27) */
@@ -8454,9 +8454,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .dz-sub, .hv-lr-text .dz-foot{ font-size:12.5px; color:var(--ink-soft); }
   .dz-late{ font-size:12.5px; line-height:1.45; color:var(--ink); padding:6px 10px; border:1px solid var(--line); border-left:4px solid #c27a12; border-radius:6px; background:var(--surface-2); }
   .dz-menu{ padding:4px 10px 6px; font-size:12px; line-height:1.35; color:var(--ink-soft); max-width:30ch; }
-  .hv-lr-text .hv-lr-hr{ height:0; margin:14px 0 12px; border:0; border-top:2px solid var(--ink-soft); opacity:.45; }          /* Larry-Duet's review below one you pasted (DZ_LR_SEP) */
+  .hv-lr-text .hv-lr-hr{ height:0; margin:14px 0 12px; border:0; border-top:2px solid var(--ink-soft); opacity:.45; }          /* the written review below one you pasted (DZ_LR_SEP) */
   /* Silver (the user, 2026-11-25: "a silver color [like the golden rule's gold, lighter] to know that those are your comments... your
-     added comment into what I have"): Larry-Duet's words added into a game you had annotated. The golden rule's pen stroke in a cool
+     added comment into what I have"): The review's words added into a game you had annotated. The golden rule's pen stroke in a cool
      metal, opaque, dark words on it day and night; on a pale page an edge in the page's ink, so the stroke shows (as white's does). */
   :root{ --sv-1:#aeb6c1; --sv-2:#c7ced6; --sv-3:#a0a9b5; --sv-tx:#11151a; }          /* (words 7.7:1 or more on every stop; CIEDE2000 23 from the gold, 11.7 from white, more from the other highlighters) */
   .hv-movelist .hv-com-text.is-silver{ position:relative; z-index:0; }
@@ -8794,7 +8794,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   .hv-movelist{ --hl-a:.35; --hl-tx:var(--ink); }
   @supports (color:hsl(from red h s l)){ .hv-movelist{ --hl-tx:hsl(from var(--ink) 0 0 clamp(0, (l - 50)*100 + 50, 100)); } }
   .hv-movelist .hv-var-line{ position:relative; z-index:0; }
-  /* Notes | Larry Review (hvLr*): the two titles are the switch; the one not shown is quieter */
+  /* Notes | Written Review (hvLr*): the two titles are the switch; the one not shown is quieter */
   .hv-lr-tab{ border:0; background:none; padding:0; margin:0 auto 0 14px; cursor:pointer; color:var(--ink-soft); }
   .hv-lr-tab[hidden]{ display:none; }
   .hv-lr-tab.has-lr::after{ content:''; display:inline-block; width:6px; height:6px; margin-left:5px; border-radius:50%; background:var(--brass); vertical-align:2px; }
@@ -13747,22 +13747,22 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         <!-- Similar openings (sm*): the lines in your repertoire this position resembles -->
         <div class="hv-pane hv-pane-similar" role="tabpanel" id="hv-pane-similar" aria-labelledby="hv-tab-similar"></div>
         <div class="hv-pane hv-pane-notes" role="tabpanel" id="hv-pane-notes" aria-labelledby="hv-tab-notes">
-          <div class="hv-notes-head"><label class="field-label" id="hv-note-label" for="hv-note">Arcade Review</label><button class="field-label hv-lr-tab" id="hv-lr-tab" type="button" aria-pressed="false" aria-controls="hv-lr-wrap" title="The Larry-Duet review of this game: paste it here, and every move in it takes the board there">Larry-Duet Review</button><button class="hv-fold" id="hv-fold-notes" type="button" aria-expanded="true" aria-controls="hv-note"><span class="hv-fold-chev" aria-hidden="true"></span></button></div>
+          <div class="hv-notes-head"><label class="field-label" id="hv-note-label" for="hv-note">Arcade Review</label><button class="field-label hv-lr-tab" id="hv-lr-tab" type="button" aria-pressed="false" aria-controls="hv-lr-wrap" title="The written review of this game: paste it here, and every move in it takes the board there">Written Review</button><button class="hv-fold" id="hv-fold-notes" type="button" aria-expanded="true" aria-controls="hv-note"><span class="hv-fold-chev" aria-hidden="true"></span></button></div>
           <div class="text-input gn-ta hv-note" id="hv-note" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-labelledby="hv-note-label" data-placeholder="Your analysis: key moments, mistakes, plans, what to try next time."></div>
           <div class="gn-status" id="hv-note-status" aria-live="polite"></div>
-          <!-- Larry's review (hvLr*): pasted once, then shown as text, every move in it a link (HV_MV_EDS) -->
+          <!-- the written review (hvLr*): pasted once, then shown as text, every move in it a link (HV_MV_EDS) -->
           <div class="hv-lr" id="hv-lr-wrap">
             <div class="dz-state" id="dz-state" role="status" hidden></div>
-            <textarea class="text-input hv-lr-in" id="hv-lr-in" rows="7" spellcheck="false" aria-label="Larry-Duet review" placeholder="Paste the Larry-Duet review here. Every move in it becomes a link: click it and the board goes there."></textarea>
-            <div class="hv-lr-text" id="hv-lr" role="region" aria-label="Larry-Duet review" hidden></div>
+            <textarea class="text-input hv-lr-in" id="hv-lr-in" rows="7" spellcheck="false" aria-label="Written review" placeholder="Paste the written review here. Every move in it becomes a link: click it and the board goes there."></textarea>
+            <div class="hv-lr-text" id="hv-lr" role="region" aria-label="Written review" hidden></div>
             <div class="hv-lr-acts">
               <button type="button" class="btn-link" id="hv-lr-save" hidden>Save</button>
               <button type="button" class="btn-link" id="hv-lr-cancel" hidden>Cancel</button>
               <button type="button" class="btn-link" id="hv-lr-edit" hidden>Edit</button>
               <button type="button" class="btn-link hv-lr-del" id="hv-lr-del" hidden>Remove</button>
-              <button type="button" class="btn-link" id="hv-lr-undo" title="Take Larry-Duet's review and marks off this game, on all your devices. What you added or changed stays." hidden>Undo</button>
-              <button type="button" class="btn-link" id="hv-lr-undo2" title="Take Larry-Duet's letters of theirs off this game, on all your devices. Its letters of yours stay, and what you added or changed stays." hidden>Undo theirs</button>
-              <button type="button" class="btn-link" id="hv-lr-undo3" title="Take Larry-Duet's tactics off this game, on all your devices. Its letters stay, and what you added or changed stays." hidden>Undo tactics</button>
+              <button type="button" class="btn-link" id="hv-lr-undo" title="Take the written review and marks off this game, on all your devices. What you added or changed stays." hidden>Undo</button>
+              <button type="button" class="btn-link" id="hv-lr-undo2" title="Take the review's letters of theirs off this game, on all your devices. Its letters of yours stay, and what you added or changed stays." hidden>Undo theirs</button>
+              <button type="button" class="btn-link" id="hv-lr-undo3" title="Take the review's tactics off this game, on all your devices. Its letters stay, and what you added or changed stays." hidden>Undo tactics</button>
               <span class="gn-status hv-lr-msg" id="hv-lr-msg" aria-live="polite"></span>
             </div>
           </div>
@@ -34785,7 +34785,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     main.appendChild(ghEl('div', 'history-line2', bits.join(' \u00b7 ')));
     const note = gnNoteText(g.id), waiting = !note && gnWaiting(g.id), ann = gnAnnSummary(g.id);
     const dzn = dzN(String(g.id)), dzu = dzn ? dzUserToo(String(g.id)) : true;          // (one set: whose it is, in words, 2026-11-26)
-    if(ann || dzn) main.appendChild(ghEl('div', 'gh-ann-line', (!dzn ? 'Your analysis: ' : dzu ? 'Your analysis and Larry-Duet\u2019s: ' : 'Larry-Duet\u2019s analysis: ')+(ann || ghoN(dzn, 'mark'))));
+    if(ann || dzn) main.appendChild(ghEl('div', 'gh-ann-line', (!dzn ? 'Your analysis: ' : dzu ? 'Your analysis and the review\u2019s: ' : 'The review\u2019s analysis: ')+(ann || ghoN(dzn, 'mark'))));
     if(note || waiting){
       const line = waiting ? 'Another version of this note is waiting: open to choose.' : gnFirstLine(note);
       const nl = ghEl('button', 'gh-note-line', line);
@@ -35284,7 +35284,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const chs = CLAMP_K.filter(K=> k.some(y=> y[0]===p && y[1]===K.ch));
       chs.forEach(K=>{ const d = ctDisc(K); d.title = K.name; l1.appendChild(d); });
       l1.appendChild(ghEl('span', 'gcp-bltx', chs.length ? chs.map(K=> K.short).join(', ') : 'No letter yet'));
-      m.append(l1, ghEl('div', 'gcp-bl2', [ph, x[1]==='own' ? (dzIs(B.gid, 'b|'+p) ? 'Larry-Duet' : 'your badge') : 'game review'].filter(Boolean).join(' \u00b7 ')));
+      m.append(l1, ghEl('div', 'gcp-bl2', [ph, x[1]==='own' ? (dzIs(B.gid, 'b|'+p) ? 'The review' : 'your badge') : 'game review'].filter(Boolean).join(' \u00b7 ')));
       go.setAttribute('aria-label', 'Go to move '+label);
       go.addEventListener('click', ()=>{ ghClampClose(false); ghOpenGame(B.g, { at:{ ply:p-1 }, clamp:{ ply:p, ch:BL_CH } }); });
       if(!B.noStart && B.toks.length && p > B.can){ go.disabled = true; go.title = 'The review can\u2019t show this move'; }
@@ -35942,7 +35942,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function ghShown(){
     rlShown();
     hrsShown();                      // reviews from the other devices: read again when the last read is 10 minutes old
-    dzShown();                       // Larry-Duet's deliveries, the same way
+    dzShown();                       // the review's deliveries, the same way
     if(ghCcUp()) ccShown();          // chess.com: the saved copy, then what's due (chesscom SPEC A.6)
     ghReStart();                     // from now on, new games are looked for on any screen while the page is on screen (ghRecheck)
     // the account check starts before the first draw, so All's chess.com offer waits for it
@@ -37947,7 +37947,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      gnReconcile, gnMergeFrom; 2026-12-07, the check's case: B starred offline, A starred and unstarred, both keep B's star). The
      two texts are never two different non-empty ones, so there is never a box to choose from.
      Not a field of the game's analysis record (an-): that record can be full (GN_MAX), a different version of it waits in a box,
-     and the Mac's Larry-Duet door reads any field it doesn't know there as work of the user's. Not a group (gp-): one record for
+     and the Mac's the review door reads any field it doesn't know there as work of the user's. Not a group (gp-): one record for
      every favorite is one chapter every device rewrites, joined by union, so a star taken off on one device while another starred
      a game came back. An older build refuses the id (gnIdOk): its sync never touches the chapter, and a tab of it that drops the
      record here gets it back from its copy (GN_FV_KEY, gnRestoreCc); its edits to the game's note or analysis are other records.
@@ -38071,7 +38071,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      again, it's back. The builds before it (7f5f5de) refuse the id (gnIdOk): their sync never reads or touches its chapter (they
      count it in its part, so parts still fill at SP_MAX_CHAPTERS), and a tab of theirs that drops it here gets it back from its
      copy (GN_FN_KEY, gnRestoreCc; their star's record, fv-, is untouched). Counted nowhere (gnSigN), never a game in a list
-     (ghBaseList, ghCcBase, rpGames), no part of Larry-Duet's reading (dz*: an-, du-, lv- only), and none of it in Repertoire
+     (ghBaseList, ghCcBase, rpGames), no part of the review's reading (dz*: an-, du-, lv- only), and none of it in Repertoire
      Lab's frame (fvOn). The Opening box doesn't search it: that box is the opening's (its list, its count, kept from tab to tab). ---- */
   var FN_MAX = 100, FN_WARN = 80;
   var GH_FN_ROWS = '';             // the Games list being drawn is the Favorites tab's: where its rows put the why ('col' or 'main'), else ''
@@ -45058,7 +45058,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       });
     });
     M.sort((a, b)=> b.e.at - a.e.at || b.p - a.p || 'CLAMP'.indexOf(a.ch) - 'CLAMP'.indexOf(b.ch));
-    // the blunders, the same way: their letters of this side's (nl: none yet), whose badge it is (dz: Larry-Duet's own, as it put it)
+    // the blunders, the same way: their letters of this side's (nl: none yet), whose badge it is (dz: The review's own, as it put it)
     const BM = [];
     md.BG.forEach(e=>{
       if(!e.bl.length) return;
@@ -45123,17 +45123,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const hide = (el, v)=>{ if(el.hidden!==v) el.hidden = v; };           // (nothing is written that stays as it is)
     ids.forEach(id=> hide(document.getElementById(id), !show || (id==='ct-grid' && !md.G.length)));
     hide(document.getElementById('ct-flt'), !show);
-    const src = document.getElementById('ct-src'), dzk = dzGames(md.G, md.T ? 'o' : 'k'), dzt = dzk ? ' and Larry-Duet\u2019s ('+dzk+' of '+ghoN(md.G.length, 'marked game')+')' : '';
+    const src = document.getElementById('ct-src'), dzk = dzGames(md.G, md.T ? 'o' : 'k'), dzt = dzk ? ' and the review\u2019s ('+dzk+' of '+ghoN(md.G.length, 'marked game')+')' : '';
     hide(src, !show);
-    // (the parts: 0 on the card, 1 in the Info box. Larry-Duet's count stays on the card in its sentence; without it all of it is in the box)
-    // (2026-11-26, one set: Larry-Duet's alone, no mark of that kind yours: "Larry-Duet put", never "you put"; a ?? badge of its own among
+    // (the parts: 0 on the card, 1 in the Info box. The review's count stays on the card in its sentence; without it all of it is in the box)
+    // (2026-11-26, one set: The review's alone, no mark of that kind yours: "The review put", never "you put"; a ?? badge of its own among
     // the blunders: named beside yours. Neither: the words as before)
     const dzo = !!dzt && !dzMine(md.G, md.T ? 'o' : 'k'), dzc = dzo ? ' ('+ghoN(md.G.length, md.T ? 'game' : 'marked game')+')' : dzt, dzb = md.BG.length > 0 && (md.BM || []).some(x=> x.dz);
-    const bls = (s)=> ' Blunders: '+(dzb ? 'the ?? badges put on '+s+' moves, yours and Larry-Duet\u2019s, and the ?? of your game reviews where there is no badge.'
+    const bls = (s)=> ' Blunders: '+(dzb ? 'the ?? badges put on '+s+' moves, yours and the review\u2019s, and the ?? of your game reviews where there is no badge.'
       : (dzt ? 'the ?? badges put on '+s+' moves' : s==='their' ? 'your ?? badges on their moves' : 'your ?? badges')+', and the ?? of your game reviews where you have no badge.');
-    const sp = md.T ? [[(dzo ? 'From the slips of theirs Larry-Duet marked' : 'From the slips of theirs you marked by hand')+dzc, 0], [', punished or missed as '+(dzt ? 'marked' : 'you said it')+' (filled in from your reply\u2019s badge when that was plain)', 1], ['.', 0], [(md.BG.length ? bls('their') : '')+' The Filters above apply.', 1]]
-      : md.BG.length ? [[(dzo ? 'Letters: the ones Larry-Duet put on your games' : 'Letters: the ones you put on your games by hand')+(dzc || ', never guessed by the engine')+'.', 0], [bls('your')+' The Filters above apply.', 1]]
-      : [[(dzo ? 'From the CLAMP letters Larry-Duet put on your games' : 'From the CLAMP letters you put on your games by hand')+(dzc ? dzc+'.' : '.'), 0], [(dzt ? '' : ' Nothing here is guessed by the engine.')+' The Filters above apply.', 1]];
+    const sp = md.T ? [[(dzo ? 'From the slips of theirs the review marked' : 'From the slips of theirs you marked by hand')+dzc, 0], [', punished or missed as '+(dzt ? 'marked' : 'you said it')+' (filled in from your reply\u2019s badge when that was plain)', 1], ['.', 0], [(md.BG.length ? bls('their') : '')+' The Filters above apply.', 1]]
+      : md.BG.length ? [[(dzo ? 'Letters: the ones the review put on your games' : 'Letters: the ones you put on your games by hand')+(dzc || ', never guessed by the engine')+'.', 0], [bls('your')+' The Filters above apply.', 1]]
+      : [[(dzo ? 'From the CLAMP letters the review put on your games' : 'From the CLAMP letters you put on your games by hand')+(dzc ? dzc+'.' : '.'), 0], [(dzt ? '' : ' Nothing here is guessed by the engine.')+' The Filters above apply.', 1]];
     const stx = sp.map(p=> p[0]).join('');
     if(src.classList.contains('info-stay')!==!!dzt) src.classList.toggle('info-stay', !!dzt);
     if(dzt) ibWords(src, sp);
@@ -45187,7 +45187,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     box.appendChild(t);
     const own = L.filter(x=> x.own).length, dz = L.filter(x=> x.dz).length, rv = n - own, src = [];
     if(own > dz) src.push((own - dz)+' from your badges');
-    if(dz) src.push(dz+' from Larry-Duet\u2019s badges');          // (its own ??, as it put them: counted once with yours, named; 2026-11-26)
+    if(dz) src.push(dz+' from the review\u2019s badges');          // (its own ??, as it put them: counted once with yours, named; 2026-11-26)
     if(rv) src.push(rv+' from game reviews');
     box.appendChild(ibWords(ghEl('span', 'ct-blsrc'), [[n ? ghoN(n, 'blunder')+' in '+base+': '+src.join(', ')+'.' : '', 0], [(n ? ' ' : '')+'Games with no review and no badge aren\u2019t counted.', 1]]));
     if(!T && !hrRl()){ const o = ghEl('button', 'ct-l ct-blbf', 'Rates, and your ?? in the balance: Blunder Forensics'); o.type = 'button'; o.dataset.act = 'blbf'; o.dataset.fid = 'blbf'; box.appendChild(o); }      // (2026-11-26) Analytics' view of every ??
@@ -45867,7 +45867,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // the window of an entry: 'cur' the period (from D.from), 'prior' the same number of days before it
   function ckIn(x, D, per){ return per==='prior' ? x.at >= D.from0 && x.at < D.from : x.at >= D.from; }
   // the games of a side in a window: those with a letter of that side there { n, nl: reviewed games there with none of that side's
-  // letters yet, left out }. (2026-11-30 review: Larry-Duet letters Theirs a night before Yours, so a reviewed game counted with
+  // letters yet, left out }. (2026-11-30 review: The review letters Theirs a night before Yours, so a reviewed game counted with
   // no letters made the newest days read as fewer slips a game)
   function ckGamesIn(md, sd, per){
     const D = md.D, ids = new Set(), nl = new Set();
@@ -46367,7 +46367,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      'Their slips, punished or missed: as said in the review\u2019s move menu (filled in from your reply\u2019s badge when that was plain).',
      'Made: the move left something the other side could use; Passed up: it skipped a chance of its own (read here from each letter\u2019s note and the board, never saved; a letter\u2019s view shows how). '+(K ? 'A letter\u2019s view counts its own letters, one a slip.' : 'The Overview counts slips: a move with a Made letter counts as Made, else one with a Passed-up letter as Passed up, else can\u2019t tell.')+' With passed-up ones among them, punished or missed counts the made ones and a passed-up one reads fixed in time or left it (the badge on the reply, else the review\u2019s scores; no review, the board).',
      'Your slips, punished or missed: read here from the game\u2019s saved review, never written to your marks. First the badge on their reply as the board shows it (your own badge on that move first): Brilliant, Great, Best or Excellent = punished; Miss, Mistake or Blunder = missed. Else the review\u2019s scores: punished when their reply kept at least half of the winning chances your move gave them, missed when it kept less. Not said: your move gave them under 5 points of winning chances, the game ended on it, the letter is on one of their moves, or the game has no review.',
-     'Letters Larry-Duet put on a game are in the same set as yours, counted once. The grid, Where they happen and Moments below cover every game the Filters keep, whatever the period; a See the moments link opens them for the period.']
+     'The grid, Where they happen and Moments below cover every game the Filters keep, whatever the period; a See the moments link opens them for the period.']
       .forEach(t=> box.appendChild(ghEl('p', 'ct-sub info-only', t)));
     if(md.BG.length && md.BM) box.appendChild(blStrip(md));
     if(!games && p!=='all'){
@@ -46623,7 +46623,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     box.textContent = '';
     const head = ghEl('div', 'ct-mom-h'), ht = ghEl('div', ''), h = ghEl('h3', 'ct-h', 'Moments');
     h.id = 'ct-mom-h';
-    ht.append(h, ghEl('p', 'ct-sub info-only', m.ch===BL_CH ? (md.T ? 'Every blunder of theirs' : 'Every blunder of yours')+(md.BM.some(x=> x.dz) ? ' (a ?? badge, yours or Larry-Duet\u2019s, or the game review\u2019s where there is none)' : ' (your ?? badge, or the game review\u2019s where you have none)')+', newest first: the position before it, the move drawn in the badge\u2019s color, its letters beside it. A card opens the review at that move.'
+    ht.append(h, ghEl('p', 'ct-sub info-only', m.ch===BL_CH ? (md.T ? 'Every blunder of theirs' : 'Every blunder of yours')+(md.BM.some(x=> x.dz) ? ' (a ?? badge, yours or the review\u2019s, or the game review\u2019s where there is none)' : ' (your ?? badge, or the game review\u2019s where you have none)')+', newest first: the position before it, the move drawn in the badge\u2019s color, its letters beside it. A card opens the review at that move.'
       : md.T ? (dzGames(md.G, 'o') ? 'Every marked slip of theirs' : 'Every slip of theirs you marked')+', newest first: the position before their move, the move drawn in its letter\u2019s color, punished or missed as you said it. A card opens the review at that move.'
       : (dzGames(md.G, 'k') ? 'Every marked move of yours' : 'Every move you marked')+', newest first: the position before it, the move drawn in its letter\u2019s color. A card opens the review at that move.'));
     head.appendChild(ht);
@@ -46665,11 +46665,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(ckl) b.appendChild(ghEl('span', 'ck-mm', ckl));
     if(x.note) b.appendChild(ghEl('span', 'ct-mnt', '\u201c'+x.note+'\u201d'));
     const ft = ghEl('span', 'ct-mft');
-    ft.append(ghEl('b', '', ctRes(e.res)), document.createTextNode(' vs '+opp+' \u00b7 '+ctDay(e.at)+(bl ? ' \u00b7 '+(x.own ? (x.dz ? 'Larry-Duet' : 'your badge') : 'game review') : '')));
+    ft.append(ghEl('b', '', ctRes(e.res)), document.createTextNode(' vs '+opp+' \u00b7 '+ctDay(e.at)+(bl ? ' \u00b7 '+(x.own ? (x.dz ? 'The review' : 'your badge') : 'game review') : '')));
     b.appendChild(ft);
     const sqs = (e.q || []).filter(y=> y[0]===x.p && y[1]===x.ch).map(y=> y[2]);          // its squares: outlined on the board (ctMomFill)
     if(can && bl) b.setAttribute('aria-label', (T ? 'Their blunder: ' : 'Blunder: ')+lab+(x.ph!=null ? ', '+CT_PHASES[x.ph].toLowerCase() : '')+'. '+(x.chs.length ? x.chs.map(ch=> CLAMP_BY[ch].name).join(', ') : 'No letter yet')+'. '
-      +(x.own ? (x.dz ? 'Larry-Duet\u2019s badge. ' : 'Your badge. ') : 'The game review\u2019s. ')+ctRes(e.res)+' against '+opp+', '+ctDay(e.at)+'. Open the review at this move');
+      +(x.own ? (x.dz ? 'The review\u2019s badge. ' : 'Your badge. ') : 'The game review\u2019s. ')+ctRes(e.res)+' against '+opp+', '+ctDay(e.at)+'. Open the review at this move');
     else if(can) b.setAttribute('aria-label', (T ? 'Their slip, ' : '')+K.name+': '+lab+(sqs.length ? ' on '+sqs.join(', ') : '')+(x.ph!=null ? ', '+CT_PHASES[x.ph].toLowerCase() : '')+'. '
       +(T ? (x.out==='p' ? 'You punished it. ' : x.out==='m' ? 'You missed it. ' : '') : '')+(x.note ? 'Your note: '+x.note+'. ' : '')
       +ctRes(e.res)+' against '+opp+', '+ctDay(e.at)+'. Open the review at this move');
@@ -46953,7 +46953,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     gnTacOf(String(g.id)).list.forEach(c=>{
       if(!ttSideUnknown(g) && c.plies.some(p=> gnTacSideAfter(g, p)!==c.side)) return;
       const mine = c.side===me;
-      out.push({ c, p:c.plies[0], mine, kind:c.out==='e' ? 'ended' : mine ? (c.out==='p' ? 'played' : 'missed') : (c.out==='p' ? 'tplayed' : 'tmissed'), ld:gnTacLd(String(g.id), c) });          // (ld: Larry-Duet's, 2026-12-01)
+      out.push({ c, p:c.plies[0], mine, kind:c.out==='e' ? 'ended' : mine ? (c.out==='p' ? 'played' : 'missed') : (c.out==='p' ? 'tplayed' : 'tmissed'), ld:gnTacLd(String(g.id), c) });          // (ld: The review's, 2026-12-01)
     });
     return out;
   }
@@ -47121,7 +47121,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     ttDrawHero(md);
     ttDrawBy(md);
     ttDrawWhen(md);
-    { const dzt = dzGames(md.G, 't'), dzo = !!dzt && !dzMine(md.G, 't'), nl = md.M.filter(x=> x.ld).length, nu = md.M.length - nl; ibWords(document.getElementById('tt-src'), [[dzo ? 'From the tactics Larry-Duet marked in '+ghoN(md.G.length, 'game')+' (of '+ghoN(md.scope.length, 'game')+' against people).' : dzt ? 'From the tactics in '+ghoN(md.G.length, 'game')+' (of '+ghoN(md.scope.length, 'game')+' against people): '+(nu ? nu+' you marked \u00b7 ' : '')+nl+' Larry-Duet\u2019s.' : 'From the tactics you marked by hand in '+ghoN(md.G.length, 'game')+' (of '+ghoN(md.scope.length, 'game')+' against people).', 0], [(dzt ? '' : ' Nothing here is guessed by the engine.')+' The Filters above apply.', 1]]); }      // (Larry-Duet's count stays on the card with the others; the rules are in the Info box)
+    { const dzt = dzGames(md.G, 't'), dzo = !!dzt && !dzMine(md.G, 't'), nl = md.M.filter(x=> x.ld).length, nu = md.M.length - nl; ibWords(document.getElementById('tt-src'), [[dzo ? 'From the tactics the review marked in '+ghoN(md.G.length, 'game')+' (of '+ghoN(md.scope.length, 'game')+' against people).' : dzt ? 'From the tactics in '+ghoN(md.G.length, 'game')+' (of '+ghoN(md.scope.length, 'game')+' against people): '+(nu ? nu+' you marked \u00b7 ' : '')+nl+' the review\u2019s.' : 'From the tactics you marked by hand in '+ghoN(md.G.length, 'game')+' (of '+ghoN(md.scope.length, 'game')+' against people).', 0], [(dzt ? '' : ' Nothing here is guessed by the engine.')+' The Filters above apply.', 1]]); }      // (the review's count stays on the card with the others; the rules are in the Info box)
   }
   // a trend chip: an arrow and a color only when each half has 10+ chances (else grey)
   function ttTrend(text, delta, enough, lowerIsBetter){
@@ -47418,8 +47418,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const ft = ttEl('span', 'ct-mft');
     ft.append(ttEl('b', '', ctRes(e.res)), document.createTextNode(' vs '+opp+' \u00b7 '+ctDay(e.at)));
     b.appendChild(ft);
-    if(can) b.setAttribute('aria-label', x.c.keys.map(tacName).join(' and ')+', '+w[0]+', after '+lab+(x.ph!=null ? ', '+CT_PHASES[x.ph].toLowerCase() : '')+'. '+(x.c.note ? (x.ld ? 'Larry-Duet\u2019s note: ' : 'Your note: ')+x.c.note+'. ' : '')
-      +ctRes(e.res)+' against '+opp+', '+ctDay(e.at)+'. Open the review there'+(x.ld ? ', Larry-Duet\u2019s' : ''));          // (its own: 2026-12-01)
+    if(can) b.setAttribute('aria-label', x.c.keys.map(tacName).join(' and ')+', '+w[0]+', after '+lab+(x.ph!=null ? ', '+CT_PHASES[x.ph].toLowerCase() : '')+'. '+(x.c.note ? (x.ld ? 'The review\u2019s note: ' : 'Your note: ')+x.c.note+'. ' : '')
+      +ctRes(e.res)+' against '+opp+', '+ctDay(e.at)+'. Open the review there'+(x.ld ? ', the review\u2019s' : ''));          // (its own: 2026-12-01)
     return b;
   }
   // a card's board: the position after the move that allowed it, from your side, the tactic's arrows and pieces in magenta
@@ -47811,7 +47811,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       return 'ome'[hpfPhaseOf(d, t==='ph' ? d.N : f.cas - 1)]===v;
     }
     if(t==='cca'){ const me = ghMyColor(g, u); return g.site==='cc' && !!g.ccAcc && typeof g.ccAcc[me]==='number'; }
-    if(t==='nomark') return !gnClampOf(String(g.id)).length && !gnTacUser(String(g.id));          // (Larry-Duet's tactics are not yours, 2026-12-01)
+    if(t==='nomark') return !gnClampOf(String(g.id)).length && !gnTacUser(String(g.id));          // (the review's tactics are not yours, 2026-12-01)
     if(t==='pf') return gaPfAtom(g, u, v);
     if(t==='eng' || t==='acc' || t==='blu') return gaEngAtom(g, u, t, v);
     return false;
@@ -51139,8 +51139,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const id = String(e.g.id), t = gnNoteText('an-'+id), k = t ? gnClampOf(id) : [], o = t ? gnClampOOf(id) : [], tac = t ? gnTacOf(id) : null;
       if(k.length){ cg++; new Set(k.map(y=> y[1])).forEach(ch=>{ by[ch] = (by[ch] || 0) + 1; }); }
       if(o.length){ const P = {}; o.forEach(y=>{ if(!(y[0] in P)) P[y[0]] = ''; if(y[3] && !P[y[0]]) P[y[0]] = y[3]; }); Object.values(P).forEach(v=>{ slips++; if(v==='p') pun++; }); }
-      if(k.length || o.length || (tac && tac.has && gnTacUser(id))) marked++;          // (the same rule as nomark below: Larry-Duet's tactics are not your marks, 2026-12-01)
-      if(e.res==='loss' && !k.length && !(tac && tac.has && gnTacUser(id))) nomark++;          // (Larry-Duet's tactics are not yours, 2026-12-01)
+      if(k.length || o.length || (tac && tac.has && gnTacUser(id))) marked++;          // (the same rule as nomark below: The review's tactics are not your marks, 2026-12-01)
+      if(e.res==='loss' && !k.length && !(tac && tac.has && gnTacUser(id))) nomark++;          // (the review's tactics are not yours, 2026-12-01)
     });
     const top = CLAMP_K.map(Kk=> [Kk, by[Kk.ch] || 0]).filter(y=> y[1]).sort((a, b)=> b[1] - a[1])[0] || null;
     Object.assign(K, { cg, top, slips, pun, marked, nomark });
@@ -51154,7 +51154,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     md.say['ga-marks'] = s;
   }
   function gaDrawMarks(md, frag){
-    const K = md.marks, tt = K.tt, c = gaCard('ga-marks', 'Which tactics do I miss?', tt && tt.ld ? 'Your marks + Larry-Duet\u2019s' : 'Your marks');          // (Larry-Duet's tactics, 2026-12-01)
+    const K = md.marks, tt = K.tt, c = gaCard('ga-marks', 'Which tactics do I miss?', tt && tt.ld ? 'Your marks + the review\u2019s' : 'Your marks');          // (the review's tactics, 2026-12-01)
     const top = ghEl('div', 'ga-num');
     c.appendChild(top);
     if(K.wait){ gaReading(c, frag, gaRead(md, md.W.length - md.unread)); return; }
@@ -51167,7 +51167,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       } else { const z = ghEl('span', 'ct-big ga-big', '0'); z.dataset.n = '0'; top.appendChild(z); }
       top.appendChild(ghEl('span', 'ct-what', 'tactics you missed'));
       top.appendChild(ghEl('span', 'ct-vs', 'of '+tt.had+' you had in '+ghoN(tt.G, 'marked game')+' \u00b7 your moves allowed '+tt.allowed));
-      if(tt.ld) top.appendChild(ghEl('span', 'ct-vs ga-whose', (tt.you ? tt.you+' you marked \u00b7 ' : '')+tt.ld+' Larry-Duet\u2019s'));          // (whose they are, 2026-12-01)
+      if(tt.ld) top.appendChild(ghEl('span', 'ct-vs ga-whose', (tt.you ? tt.you+' you marked \u00b7 ' : '')+tt.ld+' the review\u2019s'));          // (whose they are, 2026-12-01)
     }
     gaSay(c, md.say['ga-marks']);
     const x = gaX(c);
@@ -51194,7 +51194,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     gaSrc(x, 'Missed: a tactic you had but didn\u2019t play. Your moves allowed: tactics you gave your opponent, and how many they played. '+
       'Marked games: games with tactic marks (CLAMP letters in the CLAMP line). Top line: a tactic you keep missing, or your most repeated CLAMP letter. '+
-      (tt.ld ? 'Larry-Duet\u2019s tactics: found by the engine and named by Larry-Duet.' : 'Only your marks count.'));
+      (tt.ld ? 'The review\u2019s tactics: found by the engine and named by the review.' : 'Only your marks count.'));
     frag.appendChild(c);
   }
   // CLAMP on Mine or Theirs whatever side was remembered (no redraw before the tab's), at a letter
@@ -53438,7 +53438,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   var BF = { chip:'all', more:0, who:'y', grid:false, ended:false, form:{ habit:'', moves:'all', last:false, sel:null }, by:new Map() };
   var BF_G = new WeakMap();          // per game object: its facts while its scores, badges, moves and clocks stay the same
   function bfOn(){ return gaOn() && GH_UI.asub==='blunders'; }
-  // (2026-11-26, one set) a ?? badge of Larry-Duet's, as it put it, in the games of the section's speed: the rule lines name it beside
+  // (2026-11-26, one set) a ?? badge of the review's, as it put it, in the games of the section's speed: the rule lines name it beside
   // yours (it counts the same either way). Once a model
   function bfDzB(md){
     const K = md && md.bf;
@@ -53453,10 +53453,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     md._dzb = [K, v];
     return v;
   }
-  // a list row's CLAMP letters for a screen reader: whose they are (Larry-Duet's own named)
+  // a list row's CLAMP letters for a screen reader: whose they are (the review's own named)
   function bfChW(x){
     const id = String(x.e.g.id), dz = dzOn() ? x.ch.filter(ch=> dzIs(id, 'C|'+x.p+'|'+ch)) : [], s = x.ch.length > 1 ? 's ' : ' ';
-    return !dz.length ? ', your CLAMP letter'+s+x.ch.join(' ') : ', CLAMP letter'+s+x.ch.join(' ')+' ('+(dz.length===x.ch.length ? 'Larry-Duet\u2019s' : dz.join(' ')+' Larry-Duet\u2019s')+')';
+    return !dz.length ? ', your CLAMP letter'+s+x.ch.join(' ') : ', CLAMP letter'+s+x.ch.join(' ')+' ('+(dz.length===x.ch.length ? 'The review\u2019s' : dz.join(' ')+' the review\u2019s')+')';
   }
   // X: the review's own ?? marks in the balance (no badge of yours: the habit's count, the same on both sides of a start); mB: your ??
   // right after their mistake that gave it back (your chances after it at or under where they were before their mistake)
@@ -53900,7 +53900,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
     if(old >= 1) c.appendChild(bars);
     if(thin && !hrRl()){ const p = ghEl('p', 'ga-ln ga-bfthin'); p.appendChild(document.createTextNode(old >= 1 ? 'Faint stretches have games with no review yet: they count only what is reviewed. ' : 'Your older games have no review yet: only reviewed games count here. ')); p.appendChild(bfOlder()); c.appendChild(p); }
-    gaSrc(c, '??: the review\u2019s blunder mark, a move that gave away more than 3.15 pawns (a mate counts as 10). '+(bfDzB(md) ? 'A ?? badge on the move, yours or Larry-Duet\u2019s, counts too.' : 'Your own ?? badge on a move counts too.')+' In the balance: you weren\u2019t already lost (15% winning chances or less, about a rook down), and you didn\u2019t stay winning (85% or more before and after). A ?? that drops a won game to just ahead still counts. Per 100 moves: counting your moves when you weren\u2019t already lost. Last 7 days: up to this hour; with under 5 reviewed games there, your last 10 reviewed games. Typical at your rating: your opponents within 100 points of your rating now, in your reviewed games on that site from the last 90 days (at least 20 games). Good for your rating: a quarter fewer than typical. In your own games the rate drops about that much every 200 rating points. Chance alone allows: where luck alone could put the typical rate. To be at good: your last 30 reviewed games (this week\u2019s, when there are more) set against good. It shows only when the gap is bigger than luck. The stretches start at the oldest one with a reviewed game. Only reviewed games count; quick scores never fill a gap. A change from the weeks before is called only when it is bigger than luck.');
+    gaSrc(c, '??: the review\u2019s blunder mark, a move that gave away more than 3.15 pawns (a mate counts as 10). '+(bfDzB(md) ? 'A ?? badge on the move, yours or the review\u2019s, counts too.' : 'Your own ?? badge on a move counts too.')+' In the balance: you weren\u2019t already lost (15% winning chances or less, about a rook down), and you didn\u2019t stay winning (85% or more before and after). A ?? that drops a won game to just ahead still counts. Per 100 moves: counting your moves when you weren\u2019t already lost. Last 7 days: up to this hour; with under 5 reviewed games there, your last 10 reviewed games. Typical at your rating: your opponents within 100 points of your rating now, in your reviewed games on that site from the last 90 days (at least 20 games). Good for your rating: a quarter fewer than typical. In your own games the rate drops about that much every 200 rating points. Chance alone allows: where luck alone could put the typical rate. To be at good: your last 30 reviewed games (this week\u2019s, when there are more) set against good. It shows only when the gap is bigger than luck. The stretches start at the oldest one with a reviewed game. Only reviewed games count; quick scores never fill a gap. A change from the weeks before is called only when it is bigger than luck.');
     frag.appendChild(c);
   }
   // a cell of the tables: the rate and its base (a button when the list has a chip for it)
@@ -54088,7 +54088,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     else c.appendChild(list);
     if(L.length > BF.more){ const p = ghEl('p', 'ga-ln'), b = gaBtn('btn btn-ghost ga-bfmore', 'Show '+Math.min(bfPage(), L.length - BF.more)+' more', 'bfmore', 'bf|more'); p.appendChild(b); c.appendChild(p); }
     c.appendChild(ghEl('p', 'ct-vs ga-cov ga-bflb', bfF(I.length)+' ?? in the balance in your '+sw+' games of '+wds+(k!=='all' ? '; '+bfF(L.length)+' shown' : '')+', newest first.'));
-    gaSrc(c, 'A row opens the review at that move, starting from the position before it. Only one move held: the engine\u2019s second-best move there was 15 points of winning chances or more behind its best. 2 to 9 and 10 or more held: from this device\u2019s check of the ?? (Moves that held says how). '+(dzOn() && I.some(x=> x.ch.some(ch=> dzIs(String(x.e.g.id), 'C|'+x.p+'|'+ch))) ? 'Not marked yet: no CLAMP letter on the move, yours or Larry-Duet\u2019s. The letters at the end of a row are the ones on it, yours and Larry-Duet\u2019s.' : 'Not marked yet: no CLAMP letter of yours on the move. The letters at the end of a row are your own.')+' Time on it and the clock left: from the game\u2019s clocks. From reviews and Lichess\u2019s analysis only.');
+    gaSrc(c, 'A row opens the review at that move, starting from the position before it. Only one move held: the engine\u2019s second-best move there was 15 points of winning chances or more behind its best. 2 to 9 and 10 or more held: from this device\u2019s check of the ?? (Moves that held says how). '+(dzOn() && I.some(x=> x.ch.some(ch=> dzIs(String(x.e.g.id), 'C|'+x.p+'|'+ch))) ? 'Not marked yet: no CLAMP letter on the move, yours or the review\u2019s. The letters at the end of a row are the ones on it, yours and the review\u2019s.' : 'Not marked yet: no CLAMP letter of yours on the move. The letters at the end of a row are your own.')+' Time on it and the clock left: from the game\u2019s clocks. From reviews and Lichess\u2019s analysis only.');
     frag.appendChild(c);
   }
   function bfExWords(X){ const m = BF_EXM.find(z=> z[0]===X.moves); return m ? m[1] : 'Every move'; }
@@ -54189,7 +54189,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         c.appendChild(box);
       });
     }
-    gaSrc(c, 'Before: your last 60 reviewed games at that speed before the start (at least 30), kept as they were at the start. Since: your reviewed games from the start; games not reviewed yet aren\u2019t counted. Both count only the review\u2019s own ?? marks, on every move, whatever the habit is about. '+(bfDzB(md) ? 'Badges, yours or Larry-Duet\u2019s, and No badge don\u2019t change them.' : 'Your own badges and No badge don\u2019t change them.')+' The band: how much of the change luck alone could explain, judged by how much your games varied before. The answer: given once, after a number of games set at the start, enough to spot a halving 4 times in 5. Checking after every game would find changes that aren\u2019t there far too often. A change smaller than a halving can read as no change. Worse stretches: your before against every stretch of as many games among your last 300 reviewed games. After a bad stretch, the next games are usually better on their own. One habit at a time: starting a new one ends the open one. Your habits are saved with your game notes, in your private Lichess study. A change in your opponents, your rating or your openings can move the rate too.');
+    gaSrc(c, 'Before: your last 60 reviewed games at that speed before the start (at least 30), kept as they were at the start. Since: your reviewed games from the start; games not reviewed yet aren\u2019t counted. Both count only the review\u2019s own ?? marks, on every move, whatever the habit is about. '+(bfDzB(md) ? 'Badges, yours or the review\u2019s, and No badge don\u2019t change them.' : 'Your own badges and No badge don\u2019t change them.')+' The band: how much of the change luck alone could explain, judged by how much your games varied before. The answer: given once, after a number of games set at the start, enough to spot a halving 4 times in 5. Checking after every game would find changes that aren\u2019t there far too often. A change smaller than a halving can read as no change. Worse stretches: your before against every stretch of as many games among your last 300 reviewed games. After a bad stretch, the next games are usually better on their own. One habit at a time: starting a new one ends the open one. Your habits are saved with your game notes, in your private Lichess study. A change in your opponents, your rating or your openings can move the rate too.');
     frag.appendChild(c);
   }
   // the Overview's card: the headline, the typical and good lines, the split, and the way in
@@ -54210,7 +54210,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const q = ghEl('p', 'ga-ln ga-bfgo2');
     q.appendChild(go);
     c.insertBefore(q, x);
-    gaSrc(x, '??: the game review\u2019s blunder mark, for a move that gave away more than 3.15 pawns. '+(bfDzB(md) ? 'A badge on the move, yours or Larry-Duet\u2019s, can add a ?? or take one away.' : 'Your own badge on a move can add a ?? or take one away.')+
+    gaSrc(x, '??: the game review\u2019s blunder mark, for a move that gave away more than 3.15 pawns. '+(bfDzB(md) ? 'A badge on the move, yours or the review\u2019s, can add a ?? or take one away.' : 'Your own badge on a move can add a ?? or take one away.')+
       ' In the balance: you weren\u2019t already lost, and didn\u2019t stay winning after the ??. Already lost: 15% winning chances or less, about a rook down. '+
       'Kept a won game: 85% winning chances or more before and after, about a rook up. Per 100 moves: counting your moves when you weren\u2019t already lost. '+
       'Typical at your rating: your opponents\u2019 rate near your rating. Good for your rating: a quarter fewer than typical. Chance alone allows: where luck could put the typical rate. '+
@@ -60270,7 +60270,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // (stage 3 review, L2; SPEC 8's amendment of 2026-12-24) the game of your own position on a device whose list doesn't have it
   // (a record read from the study on an iPad with no chess.com name): made from the record, as trOpenMaster makes a master's: its
   // moves up to the position, its players and ratings, date, result, site and id, your side. Open the game opens it at the
-  // position (gzOpenGame, through ghOpenGame: a Lichess game is still fetched whole when it can be). A summary (_summary: Larry-Duet
+  // position (gzOpenGame, through ghOpenGame: a Lichess game is still fetched whole when it can be). A summary (_summary: The review
   // leaves it alone); _trq (the position's ply): nothing of it is kept, as a master game's: no analysis record read or written on
   // it (hvAnnId: its moves stop at the position, the record's marks after it would be lost), a review of it shown this session only
   // (hrSave). Picked: Rated for a chess.com game (the record doesn't say; nearly all are), Casual for a Lichess one
@@ -65128,11 +65128,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // ---- Undo clear (hvUc*, 2026-11-28). The user lost drawings to a plain left-click on this board: "put the undo there, please,
   // just in case ... next to the share copy PGN calculator". A left-click (a tap) that clears the move's arrows and highlights keeps
   // what it took off, and the row under the board shows Undo clear: it puts them back exactly as they were (the record the same,
-  // byte for byte: Larry-Duet's marks its own again) and saves at once. One level. It goes with the next drawing or clear, another
+  // byte for byte: The review's marks its own again) and saves at once. One level. It goes with the next drawing or clear, another
   // move, another game, leaving the review, or after 30 seconds (later while it has the keyboard). A click that clears nothing
   // shows nothing; Click to draw never clears. The puzzle Analyze board is this board: the same (nothing saved there). ----
   const HV_UC_MS = 30000;
-  let HV_UC = null;          // { S, node, m: the marks object, snap: what was in it, d: Larry-Duet's d before the clear (undefined: none), t: the timer }
+  let HV_UC = null;          // { S, node, m: the marks object, snap: what was in it, d: The review's d before the clear (undefined: none), t: the timer }
   const hvUcBtn = document.getElementById('hv-undo-clear');
   function hvUcCopy(m){
     const o = {};
@@ -65179,7 +65179,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     renderMarks(hvBoardEl, arrowSvgHv, U.m, U.node.state.board);
     if(hvAnnId()){
       clearTimeout(hvAnnTimer); hvAnnTimer = 0;
-      if(U.d!==undefined) U.S.annDj = U.d;          // (Larry-Duet's entries for them, as before the clear: hvAnnText keeps each one still as written)
+      if(U.d!==undefined) U.S.annDj = U.d;          // (the review's entries for them, as before the clear: hvAnnText keeps each one still as written)
       try{ hvAnnSave(); } finally { U.S.annDj = null; }
     }
     hvSay('Drawings back on '+hvNodeLabel(U.node));
@@ -65414,7 +65414,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
      The user: "You come up to the move where you have the original move, and you hit the shortcut. It goes to the alternate
      instead. And as you play the line, once you get to the last [move] of the alternate and you hit forward again, it just
      continues on to the original game with the original move." A on a move that has alternates (other moves from the same
-     position: any saved side line, the user's, Larry-Duet's, a kept engine line) puts the first one's first move on the board,
+     position: any saved side line, the user's, the review's, a kept engine line) puts the first one's first move on the board,
      again the next one, after the last the original move again. Deeper in a side line, A goes back to the move the line
      replaced (in a line inside a line, one level up). The right arrow (and its button) at a side line's last move goes on with
      the move it replaced (hvStep). Only the move on the board changes: nothing is saved. Never in the Capture Calculator's
@@ -65759,7 +65759,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const frag = document.createDocumentFragment();
     const cf = hvAnnConflictRow(), db = dzBar();
     if(cf) frag.appendChild(cf);
-    if(db) frag.appendChild(db);          // what Larry-Duet added, and Undo
+    if(db) frag.appendChild(db);          // what the review added, and Undo
     // a set position where Black moves first starts '1. ... Kf5'; one played out from a game keeps its move numbers
     const off = S.root.off || 0, pad = off % 2, base = (off - pad)/2, main = (pad ? [null] : []).concat(S.main), rows = Math.ceil(main.length/2);
     const alts = (i)=> main[i] ? main[i].parent.children.filter(c=> c!==main[i]) : [];
@@ -65845,7 +65845,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     let own = null, eng = null;
     try{ own = hvOwnBadge(n); eng = hvBadgeFor(n); }catch(e){ own = eng = null; }
     const lab = hvNodeLabel(n), at = String(S.game.id || '')+' '+JSON.stringify(hvNodeRef(n));
-    const k = [lab, own ? own.id : n.noBadge ? '-' : '', eng ? eng.id : '', n.clamp ? JSON.stringify(n.clamp) : '', hvTacAt(n) ? JSON.stringify(gnTacRow(n.tac))+(S.me || '') : '', n.gold ? 'g' : '', text, hvSilverAt(n), fk].join('\n');          // (silver: Larry-Duet's words, from where they start)
+    const k = [lab, own ? own.id : n.noBadge ? '-' : '', eng ? eng.id : '', n.clamp ? JSON.stringify(n.clamp) : '', hvTacAt(n) ? JSON.stringify(gnTacRow(n.tac))+(S.me || '') : '', n.gold ? 'g' : '', text, hvSilverAt(n), fk].join('\n');          // (silver: The review's words, from where they start)
     if(!el.hidden && el._n===n && el._k===k) return;       // nothing new
     const again = el._at!==at, hit = (again || el.hidden) && !!text;          // (the flash and its sound: a comment's)
     el._n = n; el._k = k; el._at = at;
@@ -65919,7 +65919,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(com && !node.main && kept) hvHlRow(el, root, opener);        // a side line: its highlight (2026-11-04)
     if(com && kept && hvClampOk(node)) hvClampRow(el, node);        // a move of the game, either side's: its CLAMP letters
     if(com && kept && hvTacOk(node)) hvTacRow(el, node);            // any move of the game: a tactic it allowed (2026-11-03)
-    if(com && kept && dzOnNode(node)) el.appendChild(hvEl('div', 'dz-menu', 'Larry-Duet\u2019s. Changing it makes it yours.'));
+    if(com && kept && dzOnNode(node)) el.appendChild(hvEl('div', 'dz-menu', 'The review\u2019s. Changing it makes it yours.'));
     if(!node.main) add('Go to this line', ()=>{ hvGoNode(node); hvRevealBoard(); }, 'hv-pop-go');
     if(com && kept){
       add(node.comment ? 'Edit comment' : 'Add a comment', ()=> hvComEdit(node), 'hv-pop-com');
@@ -66125,7 +66125,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hvSay(hvNodeLabel(node)+': '+(none ? 'no badge' : id ? HR_BY_ID[id].label+' (your badge)' : was ? 'your badge taken off' : rv ? 'the review\u2019s badge, '+rv.label : 'the review\u2019s badge'));
     hvAnnSave();                 // kept at once, like a comment
     // the comment card again, from the record just saved: its ?? facts read your badges there (bfMarks), and the board above was drawn
-    // before the save (a ?? of yours taken off left its facts on the card: the Larry-Duet review, 2026-11-26)
+    // before the save (a ?? of yours taken off left its facts on the card: the written review, 2026-11-26)
     if(node===S.cur && HV_STATE===S) try{ hvComCard(); }catch(e){}
   }
   // A side line's highlight (2026-11-04, the user: alternate moves "stand out a little more along with" their comments; "the
@@ -66712,17 +66712,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   /* ---- the letter card (2026-11-28, the user: "tapping the note and tapping the letter, and a note appears. That way, a lot
      of ambiguity can be erased"; an L on the knight on d5 read as "the knight is loose" when the slip was the knight leaving
      f6): a CLAMP letter's circle on the board, tapped or clicked, opens a small card beside it, inside the board, never over
-     the circle: the letter and its name, whose mark it is (Larry-Duet's, or "Marked by hand": the app can't tell the user's
+     the circle: the letter and its name, whose mark it is (the review's, or "Marked by hand": the app can't tell the user's
      hand marks from Muse's, so never "you"), whose slip, its note (its moves links, as the comment card's), the squares it
      names (lit lightly while it's open; none named: the circle is on the piece that moved, and the card says so) and, a slip
      of theirs, punished or missed; one of yours, what the review says they did (ctTheyOut, read only). Several letters on
      one circle: one card listing them. N: the card of the move on the board with all its letters (yours, then theirs).
      N again, Escape, its x, a tap elsewhere, the same circle or another move closes it (the card never follows the moves:
      its circle is gone). Read only: opening it writes nothing (a link to a move the game didn't play: a scratch move, hvPeekDrop). Repertoire Lab: no whose line (nothing there names
-     Larry-Duet, and "Marked by hand" alone would hint at it). Never in Play it out or the Capture Calculator, whose boards
+     the review, and "Marked by hand" alone would hint at it). Never in Play it out or the Capture Calculator, whose boards
      keep their own keys, nor with Click to draw on (every press there draws). ---- */
   var HV_LC = null, hvLcDown = null;          // { el, node, idx: the circle's square, chs: its letters, kb: N's card, opener, key } (var: hvRenderBoard may read it first)
-  const HV_LC_INFO = 'Tap or click a CLAMP letter\u2019s circle on the board for its card: the letter, whose mark it is (Larry-Duet\u2019s, or marked by hand: the app can\u2019t tell whose hand), whose slip, its note (its moves are links), the squares it names (lit while the card is open; with none named, the circle sits on the piece that moved) and, for a slip of theirs, whether you punished it (for one of yours, whether they did, as the CLAMP tab reads it: their reply\u2019s badge, else the review). N opens the card of the move on the board with all its letters, yours first. N again, Escape, the x, a tap elsewhere, the same circle or another move closes it. Opening a card saves nothing: a move in its note that the game didn\u2019t play shows in italics and goes when you step off it (play on from it to keep it).';
+  const HV_LC_INFO = 'Tap or click a CLAMP letter\u2019s circle on the board for its card: the letter, whose mark it is (the review\u2019s, or marked by hand: the app can\u2019t tell whose hand), whose slip, its note (its moves are links), the squares it names (lit while the card is open; with none named, the circle sits on the piece that moved) and, for a slip of theirs, whether you punished it (for one of yours, whether they did, as the CLAMP tab reads it: their reply\u2019s badge, else the review). N opens the card of the move on the board with all its letters, yours first. N again, Escape, the x, a tap elsewhere, the same circle or another move closes it. Opening a card saves nothing: a move in its note that the game didn\u2019t play shows in italics and goes when you step off it (play on from it to keep it).';
   const HV_LC_INFO_RL = 'Tap or click a CLAMP letter\u2019s circle on the board for its card: the letter, whose slip, its note (its moves are links), the squares it names (lit while the card is open; with none named, the circle sits on the piece that moved) and, for a slip of theirs, whether you punished it (for one of yours, whether they did, as the CLAMP tab reads it: their reply\u2019s badge, else the review). N opens the card of the move on the board with all its letters, yours first. N again, Escape, the x, a tap elsewhere, the same circle or another move closes it. Opening a card saves nothing: a move in its note that the game didn\u2019t play shows in italics and goes when you step off it (play on from it to keep it).';
   function hvLcRl(){ return document.documentElement.classList.contains('rl-embed'); }
   function hvLcSqOf(n, ch){ const L = n.clampSq && n.clampSq[ch]; return L && L.length ? L.map(nbAlgIdx) : [n.move.to]; }
@@ -66789,7 +66789,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       top.append(d, hvEl('span', 'hv-lc-name', r.K.ch+' \u2013 '+r.K.name));
       sec.appendChild(top);
       const who = hvEl('div', 'hv-lc-who');
-      if(!rl){ who.appendChild(hvEl('span', r.dz ? 'hv-lc-dz' : 'hv-lc-hand', r.dz ? 'Larry-Duet' : 'Marked by hand')); who.appendChild(hvEl('span', 'hv-lc-dot', '\u00b7')); }
+      if(!rl){ who.appendChild(hvEl('span', r.dz ? 'hv-lc-dz' : 'hv-lc-hand', r.dz ? 'The review' : 'Marked by hand')); who.appendChild(hvEl('span', 'hv-lc-dot', '\u00b7')); }
       who.appendChild(hvEl('span', 'hv-lc-side', r.t ? 'Their slip' : 'Your slip'));
       sec.appendChild(who);
       const p = hvEl('p', 'hv-lc-note'+(r.note ? '' : ' is-none'));
@@ -71415,7 +71415,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // ---- Lichess: one request at a time, never beside the notes', Saved Puzzles' or Game History's (which wait for hrsReq) ----
   function hrsTk(){ const t = getLichessToken(); return t ? gnFnv(t) : ''; }          // whose token, never the token itself
-  function hrsReq(){ return !!HRS_REQ || dzReq(); }          // (or Larry-Duet's: dz*)
+  function hrsReq(){ return !!HRS_REQ || dzReq(); }          // (or the review's: dz*)
   function hrsOthers(){ return !!(gnSyncRunning || spSyncRunning || ghFetching || dzReq()); }
   async function hrsTurn(){
     for(let i = 0; i < 150 && (hrsOthers() || HRS_REQ); i++) await pdbNap(200);
@@ -74889,11 +74889,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(U.loc){ const st = hrReadLocal(); st.g[U.id] = U.loc; hrWriteStore(st); }
     HR_MEM.set(U.id, { sig:U.h, n:S.main.length, review:U.R });
     S.review = U.R;
-    // (a badge of Larry-Duet's put on one of these moves since the clear, by another device's copy: yours wins, as everywhere, 2026-11-26)
+    // (a badge of the review's put on one of these moves since the clear, by another device's copy: yours wins, as everywhere, 2026-11-26)
     const dzB = (n)=> !!n.badge && dzIs(U.id, 'b|'+dzRk(hvAnnRef(n))), skip = dzClearSkip(U.id, U.dz);
     U.own.forEach(x=>{ if(skip && skip.has('b|'+dzRk(x[0]))) return; const n = hvAnnNode(x[0]); if(n && n.parent && (!n.badge || dzB(n))) n.badge = x[1]; });
     U.none.forEach(p=>{ const n = S.main[p-1]; if(n && (!n.badge || dzB(n))){ delete n.badge; n.noBadge = true; } });
-    // (Larry-Duet's own badges among them come back as Larry-Duet's: d's rows for them, dzDeBack in hvAnnText)
+    // (the review's own badges among them come back as the review's: d's rows for them, dzDeBack in hvAnnText)
     if(U.own.length || U.none.length){ S.annDe = U.dz || null; try{ hvAnnSave(); } finally { S.annDe = null; } }
     if(hrRl()){ hrRlMark(S, U.rc); hrSave(S, U.R); }
     hrShowAgain(S);
@@ -77038,7 +77038,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function spDesired(p){ return p.collections.length ? p.collections.slice() : [SP_UNSORTED]; }
   // "Game notes" is Game History's study ("Chess Arcade \u00b7 Game notes").
-  // "Larry suggestions" and "Larry history" are the Larry helper's (2026-11-19 to 2026-11-25): not read any more, never a collection
+  // "The review suggestions" and "The review history" are the the review helper's (2026-11-19 to 2026-11-25): not read any more, never a collection
   function spReservedName(name){ return /^(?:game notes|larry suggestions|larry history)(?: \(\d+\))?$/.test(String(name||'').trim().toLowerCase()); }
   function spCreateCollection(name){
     name = spCleanName(name);
@@ -77701,7 +77701,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function spParseStudyName(name){
     if(typeof name!=='string' || name.indexOf(SP_STUDY_PREFIX)!==0) return null;
     let rest = name.slice(SP_STUDY_PREFIX.length).trim(), part = 1;
-    if(/^(?:game notes|larry suggestions|larry history)(?: \(\d+\))?$/i.test(rest)) return null;   // Game History's notes study and Larry's two: never a collection
+    if(/^(?:game notes|larry suggestions|larry history)(?: \(\d+\))?$/i.test(rest)) return null;   // Game History's notes study and the review's two: never a collection
     const m = rest.match(/^(.*?) \((\d+)\)$/);
     if(m){ rest = m[1].trim(); part = Number(m[2]) || 1; }
     return rest ? { name:spCleanName(rest), part } : null;
@@ -78156,7 +78156,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // Your groups of games (gp-<hex>: name, color, position, games added and taken out) and each
   // group's north-star note (gq-<the same hex>), synced the same way (gp*); their copy, GN_GP_KEY.
   var GN_GP_KEY = 'wavyChessPrepGameGroups';
-  var GN_DU_KEY = 'wavyChessPrepDuetChoices', GN_LV_KEY = 'wavyChessPrepDuetReviews';          // what happened to Larry-Duet's review of a game (du-<game id>, dzDuParse), and its review when it has a record of its own (lv-): their copies
+  var GN_DU_KEY = 'wavyChessPrepDuetChoices', GN_LV_KEY = 'wavyChessPrepDuetReviews';          // what happened to the written review of a game (du-<game id>, dzDuParse), and its review when it has a record of its own (lv-): their copies
   // A habit you test in Blunder Forensics (ex-<hex>, 2026-11-26: bf*): its copy, GN_EX_KEY.
   var GN_EX_KEY = 'wavyChessPrepExperiments';
   // Your favorite games (fv-<game id>, 2026-12-06: fv*): their copy, GN_FV_KEY.
@@ -78218,13 +78218,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // a record that isn't a game's (an opening's note, a group, a group's note): never listed as a game
   function gnIsMeta(id){ return /^(?:op|gp|gq|ex)-[0-9a-f]{8}$/.test(String(id || '')); }
   function gnIsAn(id){ return /^an-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }
-  // Larry's review of a game (2026-11-08, hvLr*): its own record, a game's but never listed as one. An older build
+  // the written review of a game (2026-11-08, hvLr*): its own record, a game's but never listed as one. An older build
   // reads its chapter as not its own and leaves it alone (gnParseChapter: gnIdOk).
   function gnIsLr(id){ return /^lr-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }
-  // what happened to Larry-Duet's review of a game (2026-11-25, dzDuParse: added, Undo, Put back, its part of the review tab, the bar
+  // what happened to the written review of a game (2026-11-25, dzDuParse: added, Undo, Put back, its part of the review tab, the bar
   // closed): its own record, joined key by key, never listed as a game; an older build reads its chapter as not its own and leaves it alone, as it does lr-'s
   function gnIsDu(id){ return /^du-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }
-  function gnIsLv(id){ return /^lv-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }          // Larry-Duet's review in a record of its own (2026-11-26)
+  function gnIsLv(id){ return /^lv-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }          // the written review in a record of its own (2026-11-26)
   // a favorite game (2026-12-06, fv*): '1' while it is one, '' once it isn't; a game's record, never listed as a game itself
   function gnIsFv(id){ return /^fv-(?:\w{8}|cc-d?\d{1,15})$/.test(String(id || '')); }
   // why a game is a favorite (2026-12-07, fn*): one line of plain text (FN_MAX), '' once it has none; a game's record, never listed
@@ -78252,7 +78252,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // field a newer build added (gnAnExtra), kept as it came: this build never drops what it doesn't know. t (the
   // tactics, 2026-11-03) is last, so builds v106-v113 (which keep it as a field they don't know, after theirs) write
   // the same text as this one and the sync sees no difference.
-  const GN_AN_KNOWN = ['v', 'l', 'c', 'm', 'b', 'k', 'q', 't', 'h', 'o', 'z', 'n', 'g', 'd'];        // o: their CLAMP slips (2026-11-12), last like t; z: the Larry suggestions added or skipped (2026-11-19 to 2026-11-25, [[key, ...]]), after o: nothing reads them any more, and a record keeps them as they came (gnZJoin); n: the moves you took the review's badge off (2026-11-24, gnNoBadges), last the same way; g: your golden rules (2026-11-24, gnGoldList), last the same way; d: what Larry-Duet wrote into the record (2026-11-25, dzD: its entries' hashes; an entry changed since is the user's), last the same way; no mark of its own, kept as it came by every build from v106, and never given to a copy that came without it (gnAnKeepB)
+  const GN_AN_KNOWN = ['v', 'l', 'c', 'm', 'b', 'k', 'q', 't', 'h', 'o', 'z', 'n', 'g', 'd'];        // o: their CLAMP slips (2026-11-12), last like t; z: the the review suggestions added or skipped (2026-11-19 to 2026-11-25, [[key, ...]]), after o: nothing reads them any more, and a record keeps them as they came (gnZJoin); n: the moves you took the review's badge off (2026-11-24, gnNoBadges), last the same way; g: your golden rules (2026-11-24, gnGoldList), last the same way; d: what the review wrote into the record (2026-11-25, dzD: its entries' hashes; an entry changed since is the user's), last the same way; no mark of its own, kept as it came by every build from v106, and never given to a copy that came without it (gnAnKeepB)
   // two versions' z, by key (a's where both have one), in the builds' order that wrote it: by move, then C L A M P, then key
   function gnZJoin(a, b){
     const z = new Map(), L = (x)=> 'CLAMP'.indexOf((/[CLAMP]/.exec(x) || [''])[0]);
@@ -78356,7 +78356,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // a game's marks, read once per text of its record (every row of a redraw asks); its squares when asked for
   const GN_CLAMP_MEMO = new Map();
   function gnClampOf(gid){
-    const t = gnNoteText('an-'+gid);          // (one set: Larry-Duet's marks are in the record, counted once)
+    const t = gnNoteText('an-'+gid);          // (one set: The review's marks are in the record, counted once)
     if(!t) return [];
     const was = GN_CLAMP_MEMO.get(gid);
     if(was && was.t===t) return was.k;
@@ -78524,8 +78524,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // what a game's tactics are, for the redraw signatures
   function gnTacSig(gid){ const v = gnTacOf(gid); return v.none ? 'none' : JSON.stringify(v.list.map(gnTacRow)); }
-  // is chance c of game gid Larry-Duet's own (its record says it wrote it, and it is still as written); a game's tactics of the user's own
-  // (No tactics is the user's): the "no marks of yours" count leaves Larry-Duet's out (2026-12-01)
+  // is chance c of game gid the review's own (its record says it wrote it, and it is still as written); a game's tactics of the user's own
+  // (No tactics is the user's): the "no marks of yours" count leaves the review's out (2026-12-01)
   function gnTacLd(gid, c){ return typeof dzIs==='function' && dzIs(gid, 't|'+dzRk(c.plies)); }
   function gnTacUser(gid){ const T = gnTacOf(gid); return T.none || T.list.some(c=> !gnTacLd(gid, c)); }
   // the side to move after ply p of game g ('w' | 'b'): whose a chance on that move is (a set-up with Black to move first: one later)
@@ -78691,7 +78691,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     let t = String(text==null ? '' : text).replace(/\r\n?/g, '\n').slice(0, GN_MAX);
     if(nbBlank(t)) t = '';
     let n = GN.notes[gid];
-    if(gnIsAn(gid)) t = dzPrune(t);          // Larry-Duet's entries changed since it wrote them: the user's, for good (d)
+    if(gnIsAn(gid)) t = dzPrune(t);          // the review's entries changed since it wrote them: the user's, for good (d)
     const g = game ? (game._op || (game._trq ? null : gnSummary(game))) : null;      // _op: an opening note's own summary (hvOpxLoad); _trq: a Train it game made from its record (trOwnGame) stops at its position: never a game's summary (stage 3 review fix-up, check-1)
     if(n && n.text===t){ if(g && !n.g){ n.g = g; gnPersist(); } return false; }
     if(!n){
@@ -78766,7 +78766,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
           localNewer = true;
           return;
         }
-        // one copy a pure write of Larry-Duet's and the other the user's (2026-11-25): both, with no box (dzAuto)
+        // one copy a pure write of the review's and the other the user's (2026-11-25): both, with no box (dzAuto)
         const dj = lost && on.text ? dzAuto(id, n, n.text, on.text) : null, ju = lost && !dj && on.text ? dzUnsentUndo(id, n, n.text, on.text) : null;
         if(dj){ on.base = on.updatedAt; on.text = dj; on.updatedAt = Math.max(on.updatedAt, n.updatedAt) + 1; }
         if(ju){ on.base = on.updatedAt; on.text = ju; on.updatedAt = Math.max(on.updatedAt, n.updatedAt) + 1; }          // (an Undo pressed in this tab on an unsent edit: on the other tab's copy, the edit in the box)
@@ -78830,7 +78830,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(gnIsOp(n.id)) return (n.id+' \u00b7 Opening \u00b7 '+((n.g && n.g.opening) || '?')).slice(0, 100);
     if(gnIsMeta(n.id)) return (n.id+' \u00b7 '+(gnIsGp(n.id) ? 'Group' : bfIsEx(n.id) ? 'Habit' : 'Group notes')+' \u00b7 '+((n.g && n.g.opening) || '?')).slice(0, 100);
     const g = n.g || {}, fam = gnFamilyOf(g);
-    return (n.id+' \u00b7 '+(gnIsAn(n.id) ? 'Analysis \u00b7 ' : gnIsLr(n.id) ? 'Larry review \u00b7 ' : gnIsDu(n.id) ? 'Larry-Duet choice \u00b7 ' : gnIsLv(n.id) ? 'Larry-Duet review \u00b7 ' : gnIsFv(n.id) ? 'Favorite \u00b7 ' : gnIsFn(n.id) ? 'Highlight \u00b7 ' : '')+'vs '+(g.opp || '?')+(fam ? ' \u00b7 '+fam : '')).slice(0, 100);
+    return (n.id+' \u00b7 '+(gnIsAn(n.id) ? 'Analysis \u00b7 ' : gnIsLr(n.id) ? 'Written review \u00b7 ' : gnIsDu(n.id) ? 'The review choice \u00b7 ' : gnIsLv(n.id) ? 'Written review \u00b7 ' : gnIsFv(n.id) ? 'Favorite \u00b7 ' : gnIsFn(n.id) ? 'Highlight \u00b7 ' : '')+'vs '+(g.opp || '?')+(fam ? ' \u00b7 '+fam : '')).slice(0, 100);
   }
   function gnReadable(t){
     let r = nbPlain(String(t||'')).replace(/\r/g, '').replace(/\{/g, '(').replace(/\}/g, ')').replace(/\[%/g, '[ %').replace(/\n[ \t]*(\n[ \t]*)+/g, '\n');
@@ -78861,7 +78861,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const rd = !n.text ? '(deleted)' : (gnIsGp(n.id) ? 'A group of games in Chess Arcade: '+((n.g && n.g.opening) || '') : bfIsEx(n.id) ? 'A habit you test in Chess Arcade: '+String((n.g && n.g.opening) || '').replace(/^Habit: /, '') : gnReadable(n.text));
       return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+rd+' } '+(mv ? mv+' ' : '')+'*';
     }
-    const an = gnIsAn(n.id), gid = an || gnIsLr(n.id) || gnIsDu(n.id) || gnIsLv(n.id) || gnIsFv(n.id) || gnIsFn(n.id) ? n.id.slice(3) : n.id;      // an analysis record or Larry's review (or the game's star): its game's tags
+    const an = gnIsAn(n.id), gid = an || gnIsLr(n.id) || gnIsDu(n.id) || gnIsLv(n.id) || gnIsFv(n.id) || gnIsFn(n.id) ? n.id.slice(3) : n.id;      // an analysis record or the written review (or the game's star): its game's tags
     const cc = ccIsId(gid);      // a chess.com game's note: its chess.com page, your chess.com name
     const mine = cc ? ((ghCcUp() && ccName()) || 'Me') : (GH_STATE.username || GN.sync.user || 'Me'), opp = g.opp || '?';
     const pad = x=> String(x).padStart(2, '0');
@@ -78888,7 +78888,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(moves && n.text){ try{ mt = gnAnnMovetext(g.san, n.text) || moves; }catch(e){ mt = moves; } }
       return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? 'Your analysis from Chess Arcade: comments, badges, CLAMP marks and side lines.' : '(analysis deleted)')+' } '+(mt ? mt+' ' : '')+result;
     }
-    return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? (gnIsDu(n.id) ? 'What happened to the Larry-Duet review of this game (added, Undo). Chess Arcade keeps it here.' : gnIsFv(n.id) ? 'One of your favorite games in Chess Arcade.' : gnIsFn(n.id) ? 'Highlight of this favorite game: '+gnReadable(n.text) : gnReadable(n.text)) : gnIsFv(n.id) ? '(not a favorite anymore)' : gnIsFn(n.id) ? '(no highlight anymore)' : '(note deleted)')+' } '+(moves ? moves+' ' : '')+result;
+    return t.join('\n')+'\n\n{ '+gnMeta(n)+'\n'+(n.text ? (gnIsDu(n.id) ? 'What happened to the written review of this game (added, Undo). Chess Arcade keeps it here.' : gnIsFv(n.id) ? 'One of your favorite games in Chess Arcade.' : gnIsFn(n.id) ? 'Highlight of this favorite game: '+gnReadable(n.text) : gnReadable(n.text)) : gnIsFv(n.id) ? '(not a favorite anymore)' : gnIsFn(n.id) ? '(no highlight anymore)' : '(note deleted)')+' } '+(moves ? moves+' ' : '')+result;
   }
   // A game's moves with an analysis record's side lines, comments and badges, as PGN movetext:
   // '1. d4 d5 2. Nc3 $1 { Jobava } (2. c4 e6) 2... Nf6'. Every move is replayed and written by
@@ -79031,7 +79031,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // Lichess moves a study's updatedAt (listed with the studies) whenever a chapter is added, replaced or deleted (lila StudyApi:
   // setStudyUpdated, at most 5 s later; updateSomeFields at once). A part listed with the updatedAt it had when this device last read
   // it whole (sync.studies[i].ua, its chapters ix: [game, chapter, ok]) is not read again, unless: this sync may write into it (an edit
-  // here not sent yet, a record here not filed, a Larry-Duet review to add on one of its games), a game in
+  // here not sent yet, a record here not filed, a written review to add on one of its games), a game in
   // it has a copy in another part, this device's records and its chapters disagree, or GN_FULL has passed since every part was read.
   // A part read now that holds a game of a part not read: that one too (gnLiteNeeds). An edit made during the sync into a part not
   // read waits for the next sync (gnPushEdits). An older build drops ua, ix and fullAt (gnLoad): the next sync here reads them all.
@@ -79156,7 +79156,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       const canon = usable[0];
       let best = canon;
       usable.forEach(p=>{ if(p.up > best.up) best = p; });
-      if(gnIsDu(gid)){          // your choices on a game's Larry-Duet layer: every copy's, joined key by key (never a conflict, nothing lost)
+      if(gnIsDu(gid)){          // your choices on a game's the review layer: every copy's, joined key by key (never a conflict, nothing lost)
         let t = n ? n.text : '';
         usable.forEach(p=>{ t = dzDuMerge(t, p.del ? '' : p.text); });
         if(!n) n = GN.notes[gid] = gnCleanNote({ text:t, createdAt:best.cr, updatedAt:best.up, pushedAt:best.up, link:null, g:best.g }, gid);
@@ -79178,7 +79178,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         // outlives it, as a new edit that goes out with this sync.
         if(best.up > n.updatedAt){
           const unsent = !!n.text && n.text!==rt && n.updatedAt > n.pushedAt && !gnSeen(n, n.text);
-          const dj = dzAuto(gid, n, n.text, rt);          // one copy a pure write of Larry-Duet's, the other the user's (2026-11-25): both, no box
+          const dj = dzAuto(gid, n, n.text, rt);          // one copy a pure write of the review's, the other the user's (2026-11-25): both, no box
           if(dj){
             n.base = n.updatedAt;
             n.text = dj; n.updatedAt = Math.max(Date.now(), best.up + 1); n.pushedAt = best.up;
@@ -79228,7 +79228,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         if(n.conflict && n.conflict.text===n.text) n.conflict = null;
         n.link = { s:canon.s, c:canon.c };
       }
-      const dup = usable.length > 1 ? dzDupJoin(gid, usable) : null;          // (two first copies, one Larry-Duet's and one the user's: both)
+      const dup = usable.length > 1 ? dzDupJoin(gid, usable) : null;          // (two first copies, one the review's and one the user's: both)
       if(dup && n.text!==dup && usable.some(p=> !p.del && p.text===n.text)){
         n.base = n.updatedAt;
         usable.forEach(p=>{ if(!p.del && p.text) gnSaw(n, p.text); });
@@ -79408,7 +79408,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       // complete read): a note is never missing from every study.
       await gnPushNew();
       await gnPushEdits();
-      // Larry-Duet's reviews that passed their checks, into their games' records (after a whole read, and after this device's own
+      // the review's reviews that passed their checks, into their games' records (after a whole read, and after this device's own
       // edits went out), and sent at once
       if(readAll && dzApplyDue(began)){ await gnPushNew(); await gnPushEdits(); }
       if(readAll) await gnRunDeletes(remote);
@@ -79439,27 +79439,27 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }).observe(ov, { attributes:true, attributeFilter:['class'] });
   })();
 
-  /* ================= LARRY-DUET REVIEWS (dz*, 2026-11-25; one set with yours since the rework that night) =================
-     The user's Mac (tools/duet) makes a review of a game: Larry writes it, Claude adds its layer and the marks, Stockfish 18 checks
-     every move. It puts the finished one into a private Lichess study of its own, "Chess Arcade Larry-Duet reviews" (then " (2)" ...),
-     one chapter a game (dz-<id>); "Chess Arcade Larry-Duet" (the desk) holds its check-in (hb-mac) and the requests (rq-<id>). Chess
+  /* ================= THE REVIEW REVIEWS (dz*, 2026-11-25; one set with yours since the rework that night) =================
+     The user's Mac (tools/duet) makes a review of a game: The review writes it, Claude adds its layer and the marks, Stockfish 18 checks
+     every move. It puts the finished one into a private Lichess study of its own, "Chess Arcade the review reviews" (then " (2)" ...),
+     one chapter a game (dz-<id>); "Chess Arcade the review" (the desk) holds its check-in (hb-mac) and the requests (rq-<id>). Chess
      Arcade reads them with the user's own sign-in (study:read). Neither study's name starts with "Chess Arcade \u00b7 ", so no build's
      notes or Saved Puzzles sync ever reads them.
      ONE SET (the user, 2026-11-25: "It's all one system... There shouldn't be any double"): a packet that passes every check at the
      door (dzDoorGen) is written into the game's own records by the notes sync (dzApplyDue, inside gnSync, after a whole read): its marks
-     into the analysis record (an-), its review below whatever the Larry-Duet Review tab holds (lr-), add-only: nothing of the user's is
+     into the analysis record (an-), its review below whatever the Written Review tab holds (lr-), add-only: nothing of the user's is
      taken off, moved or changed (dzAddText; a comment of theirs gets Duet's words after it). Every list counts the one record, each mark
      once. What Duet wrote is said in the record itself (d: its entries' hashes, dzLiveOf), so an entry the user changes is theirs for
      good, and Undo takes off exactly what is still as Duet wrote it (dzUndoText). The decisions no copy may lose (applied, undone, the
      review's added part, the bar closed) are in du-<id>, joined key by key. Duet's words added into a game the user had annotated show
      in silver (dzSilverTags). Never while a game is on; nothing in Repertoire Lab's frame (dzOn). */
-  var DZ_ASK = true;              // Ask Larry-Duet (phase 3, 2026-11-29: the Mac's watcher answers it)
-  var DZ_DESK = 'Chess Arcade Larry-Duet', DZ_REV = 'Chess Arcade Larry-Duet reviews', DZ_DBN = 'wavyChessPrepDuet';
-  var DZ_DOOR = 3, DZ_ID = /^(?:\w{8}|cc-d?\d{1,15})$/, DZ_SID = /^\w{8}$/, DZ_U = /^[a-h][1-8][a-h][1-8][qrbn]?$/;          // (door 2, 2026-11-30: up to 60 letters, was 20; a verdict of door 1 is checked again, so what an older build refused for its letters is added. Door 3, 2026-12-01: Larry-Duet's tactics, pk 'tactics' under marker v 4; door 2's verdicts are checked again)
+  var DZ_ASK = true;              // Ask the review (phase 3, 2026-11-29: the Mac's watcher answers it)
+  var DZ_DESK = 'Chess Arcade the review', DZ_REV = 'Chess Arcade the review reviews', DZ_DBN = 'wavyChessPrepDuet';
+  var DZ_DOOR = 3, DZ_ID = /^(?:\w{8}|cc-d?\d{1,15})$/, DZ_SID = /^\w{8}$/, DZ_U = /^[a-h][1-8][a-h][1-8][qrbn]?$/;          // (door 2, 2026-11-30: up to 60 letters, was 20; a verdict of door 1 is checked again, so what an older build refused for its letters is added. Door 3, 2026-12-01: The review's tactics, pk 'tactics' under marker v 4; door 2's verdicts are checked again)
   var DZ_TTL = 600e3, DZ_OPEN = 120e3, DZ_FAIL = 120e3, DZ_LIST = 6*3600e3, DZ_GAP = 1500, DZ_HOUR = 40, DZ_ONE = 8, DZ_PARTS = 10, DZ_LATE = 3600e3;
   var DZ_MAX = 19800, DZ_PART = 3400, DZ_RAW = 40000, DZ_SLOTS = 9000;
-  var DZ_ROOM = 2000;             // what an add of Larry-Duet's leaves free of a game's 10,000 characters of analysis, for yours (2026-11-26)
-  var DZ_LR_SEP = '\n\n---\n\n';  // between a review the tab held and Larry-Duet's, added below it (the app's divider line)
+  var DZ_ROOM = 2000;             // what an add of the review's leaves free of a game's 10,000 characters of analysis, for yours (2026-11-26)
+  var DZ_LR_SEP = '\n\n---\n\n';  // between a review the tab held and the review's, added below it (the app's divider line)
   var DZ = { n:0, p:new Map(), th:new Map(), rv:new Map(), res:new Map(), lv:new Map(), dum:new Map(), newer:new Map(), dq:new Set(), hb:null, rq:new Map(), hold:new Map(), slow:false, user:'', m:null, loaded:false, boot:Date.now(), status:'', err:'',
     lookAt:0, failAt:0, req:false, busy:false, again:false, run:'', last:0, reads:[], timer:0, csp:false, ver:0, nodb:false, db:null, bc:null, li:{ a:null, n:-1, m:new Map() }, door:null, doorT:0, off:'', drawT:0, badc:new Map(), said:'', syncAt:0, againT:0, pzAt:0, pzErr:0, pzGo:0, pzLater:null, pzT:0, pzLine:'', sayT:0, asking:'' };
   var gnHold = 0, gnHeld = false, gnQuiet = false;          // gnBatch: the notes written once, after a batch of records (or not at all)
@@ -79501,7 +79501,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   function dzTally(keys){ let n = 0; keys.forEach(k=>{ if('cmbCtl'.indexOf(k.charAt(0)) >= 0 && k.charAt(1)==='|') n++; }); return n; }
 
-  // ---- d: what Larry-Duet wrote into a record. { v:1, x: the packet, op: 'a' added | 'r' a newer one in an older's place | 'u' undone,
+  // ---- d: what the review wrote into a record. { v:1, x: the packet, op: 'a' added | 'r' a newer one in an older's place | 'u' undone,
   // h0: fnv of the text it wrote onto, h1: fnv of what it wrote (without d), s: 1 its comments show in silver, px: the packet it replaced,
   // f: fields it made, lo: comments of its left out (too long beside yours), rl: 1 its review didn't fit in the tab, e: [[key, hash, n?]]
   // its entries as written (n: the length of its part of a comment it joined to yours, with the line break) }. Last in the record.
@@ -79518,11 +79518,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(c) dzTcLive(A, S).forEach((r, k)=>{ if(!out.has(k)) out.set(k, r); });          // (its tactics, on while every set of letters is off too: 2026-12-01)
     return out;
   }
-  // ---- Larry-Duet's tactics (2026-12-01, the nightly tactics pass; ~/tactics-work/DESIGN.md 4): a side-car set beside whatever letters d
+  // ---- the review's tactics (2026-12-01, the nightly tactics pass; ~/tactics-work/DESIGN.md 4): a side-car set beside whatever letters d
   // holds, d.tc { v:1, x: its packet, op: 'a' on | 'u' undone, h0, h1, e: [[key, hash]] its 't|' entries as written }. The same entries
   // are in the e every build reads (d.e; d.b.e under an Undo of one of two sets of letters), so an older build counts them once and keeps
   // tc (it copies d); the letters' sets leave them out and carry tc through every rebuild of d; their own Undo (Undo tactics). A game with
-  // no letters of Larry-Duet's gets a tactics-only d (d.x is tc.x, th 1): never a letters delivery, a later one lands over it
+  // no letters of the review's gets a tactics-only d (d.x is tc.x, th 1): never a letters delivery, a later one lands over it
   function dzTcOf(d){ const c = d && d.tc; return c && typeof c==='object' && !Array.isArray(c) && c.v===1 && Number.isFinite(c.x) && c.x > 0 && (c.op==='a' || c.op==='u') && Array.isArray(c.e) ? c : null; }
   function dzTcOnly(d){ const c = dzTcOf(d); return !!c && d.x===c.x; }
   function dzTcP(P){ return !!P && P.pk==='tactics'; }
@@ -79542,7 +79542,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     L.forEach((r, k)=>{ if(!K.has(k)) o.set(k, r); });
     return o;
   }
-  // a game's record as Larry-Duet's part of it (memoized by its text; null: nothing of Larry-Duet's said in it)
+  // a game's record as the review's part of it (memoized by its text; null: nothing of the review's said in it)
   function dzLive(gid){
     const t = gnNoteText('an-'+gid);
     if(!t || t.indexOf('"d":{') < 0 || typeof DZ!=='object' || !DZ) return null;
@@ -79563,7 +79563,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     DZ.lv.set(gid, { t, v });
     return v;
   }
-  // any mark of the user's in a record (live: Larry-Duet's own, left out of it). A comment Larry-Duet joined to the user's (its entry's
+  // any mark of the user's in a record (live: The review's own, left out of it). A comment the review joined to the user's (its entry's
   // n: the length of its part, with the line break) is the user's too: their words before it (the row's words and silver, 2026-11-30)
   function dzHasUser(A, live){
     if(!A) return false;
@@ -79580,13 +79580,13 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
   // d.s, the exact rule (2026-12-01; the Mac builder's parity check reads it the same way): a write of letters (dzPlan, dzStackSeal,
   // dzReplay, dzReplayStk; any op, stacked or not) gives d.s = dzS(A0), A0 the record it lands on as read (d and all): 1 when a mark of
-  // the user's is in it, every live entry of Larry-Duet's left out (dzLiveOf(A0): its letters in either set AND its tactics, d.tc's),
-  // a comment counted only with words in it, one Larry-Duet joined to the user's counted by the user's words before its part (dzHasUser).
+  // the user's is in it, every live entry of the review's left out (dzLiveOf(A0): its letters in either set AND its tactics, d.tc's),
+  // a comment counted only with words in it, one the review joined to the user's counted by the user's words before its part (dzHasUser).
   // The u dzLive reads on that record. No record, or one with no d: every mark in it is the user's. Tactics alone (dzTcSeal): a
   // tactics-only d by the same rule; tc added beside a d keeps that d's s, as an Undo does. (Until today a stacked write left d.tc's
   // entries in and read them as the user's: s 1 on a game the user never marked.) Older builds only copy s, never read it
   function dzS(A0){ return A0 && dzHasUser(A0, dzLiveOf(A0)) ? 1 : 0; }
-  // a save on this build: d's entries that are no longer as Larry-Duet wrote them go from it, for good (they are the user's now)
+  // a save on this build: d's entries that are no longer as the review wrote them go from it, for good (they are the user's now)
   function dzPrune(t){
     if(!t || t.indexOf('"d":{') < 0) return t;
     const A = dzObj(t), d = A ? dzD(A) : null;
@@ -79596,8 +79596,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     A.d = d2;
     return JSON.stringify(A);
   }
-  // Clear analysis takes badges off (Larry-Duet's among them: one set). What d said of Larry-Duet's, kept for its Undo, which gives them
-  // back as Larry-Duet's (hvAnnText, dzDeBack); one changed since is the user's, by its hash (2026-11-26)
+  // Clear analysis takes badges off (the review's among them: one set). What d said of the review's, kept for its Undo, which gives them
+  // back as the review's (hvAnnText, dzDeBack); one changed since is the user's, by its hash (2026-11-26)
   function dzClearRows(S, nodes){
     if(!dzOn() || !S || !nodes.length || (S.annText || '').indexOf('"d":{') < 0) return null;
     const A = dzObj(S.annText), d = A ? dzD(A) : null;
@@ -79610,14 +79610,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!d || d.x!==X.x || d.op==='u') return P;          // (never onto an Undo: finding C)
     return { d:Object.assign({}, d, { e:d.e.concat(X.e.filter(r=> !d.e.some(q=> q[0]===r[0]))) }) };
   }
-  // Clear analysis's Undo: Larry-Duet's badges among the cleared ones stay off when Larry-Duet is off the game since (its Undo pressed
+  // Clear analysis's Undo: The review's badges among the cleared ones stay off when the review is off the game since (its Undo pressed
   // inside the clear's 10 seconds, or another packet in its place): they never come back as yours (finding C). A Set of their keys, or null
   function dzClearSkip(gid, X){
     if(!X || !Array.isArray(X.e) || !X.e.length) return null;
     const A = dzObj(gnNoteText('an-'+gid)), d = A ? dzD(A) : null;
     return d && d.x===X.x && d.op!=='u' ? null : new Set(X.e.map(r=> r[0]));
   }
-  // hvAnnText: a record's d on what the board writes now (A, without d): kept, its entries no longer as Larry-Duet wrote them off it
+  // hvAnnText: a record's d on what the board writes now (A, without d): kept, its entries no longer as the review wrote them off it
   function dzDKept(P, A){
     const d = P.d;
     if(!dzD(P)) return d;          // (a d this build can't read: as it came)
@@ -79792,7 +79792,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     return true;
   }
-  // a record without Larry-Duet's live entries (Undo, a newer version, dzAuto): what an entry of the user's stands on stays, and is
+  // a record without the review's live entries (Undo, a newer version, dzAuto): what an entry of the user's stands on stays, and is
   // theirs from then on (a side line holding a comment, badge, highlight, golden rule or arrows of theirs; a comment with their golden
   // rule); a comment joined to theirs goes back to theirs; a row of arrows left empty goes; a field stays, empty or not
   function dzStrip(A, live){
@@ -79824,16 +79824,16 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const cOff = (x)=> Array.isArray(x) && off('C|'+x[0]+'|'+x[1]);
     ['k', 'q', 'o'].forEach(k=>{ if(Array.isArray(R[k])) R[k] = R[k].filter(x=> !cOff(x)); });
     if(Array.isArray(R.t)) R.t = R.t.filter(x=> !(Array.isArray(x) && off('t|'+(x[1]==='none' && x[0]===0 ? 'none' : dzRk(x[0])))));
-    // (a field Larry-Duet made stays, empty: every build writes a field a record once had, and an older copy's restore, gnAnKeepB on
+    // (a field the review made stays, empty: every build writes a field a record once had, and an older copy's restore, gnAnKeepB on
     // every build, never brings back what was taken off: 2026-11-26)
     return R;
   }
-  // Undo on a record's text: Larry-Duet's live entries off (null: none there). d stays, as op u, with nothing of its own in it
+  // Undo on a record's text: The review's live entries off (null: none there). d stays, as op u, with nothing of its own in it
   // (so no copy brings the marks back as new, dzAuto), even when nothing else is left in the record
   function dzUndoText(t, more, k){
     const A = dzObj(t), d = A ? dzD(A) : null;
     // its tactics (2026-12-01): k 'tactics' takes them alone off; Undo of letters (k yours or theirs) leaves them on; none named (room, or
-    // a game with no tactics of its own) takes everything of Larry-Duet's off, them too
+    // a game with no tactics of its own) takes everything of the review's off, them too
     const C = d ? dzTcCarry(A) : null;
     if(k==='tactics') return C && C.live.size ? dzTcUndo(A, t, d, C.live, more) : null;
     if(d && dzBOf(d)){          // two sets of letters: k's off (yours or theirs); none named, every one still on (room, or the last one)
@@ -79881,10 +79881,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     return JSON.stringify(Object.assign({}, res.A, { d }));
   }
-  // a save that would pass 10,000 characters (hvAnnSave): Larry-Duet's live marks off it first (d: op u, rm 1: "to make room for yours");
-  // null: none of its own on it. What the user wrote is never what gives way to Larry-Duet's (2026-11-26)
+  // a save that would pass 10,000 characters (hvAnnSave): The review's live marks off it first (d: op u, rm 1: "to make room for yours");
+  // null: none of its own on it. What the user wrote is never what gives way to the review's (2026-11-26)
   function dzGiveWay(t){ return dzOn() && t && t.indexOf('"d":{') >= 0 ? dzUndoText(t, { rm:1 }) : null; }
-  var DZ_ROOM_SAY = 'Larry-Duet\u2019s marks were taken off this game to make room for yours: a game\u2019s analysis holds 10,000 characters.';
+  var DZ_ROOM_SAY = 'The review\u2019s marks were taken off this game to make room for yours: a game\u2019s analysis holds 10,000 characters.';
   // the entries that gave way, as they were (key, hash, joined length): a board that still holds them never saves them back
   function dzGoneOf(t){ const A = dzObj(t); return A ? [...dzLiveOf(A).values()] : []; }
   function dzStripGone(t, gone){
@@ -79903,7 +79903,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     S.dzGone = (S.dzGone || []).concat(gone);          // (hvOpen's flush, a comment saved before it opens again: without them)
     dzReopen(S);
   }
-  // the board still holds what the record no longer has (Larry-Duet's marks gave way, or another tab's or device's write of Larry-Duet's
+  // the board still holds what the record no longer has (the review's marks gave way, or another tab's or device's write of the review's
   // was replayed onto this board's save: fix round 5, W7): it opens again on what was saved, at the same move, once nothing is open on it
   function dzReopen(S){
     const again = ()=>{
@@ -79940,7 +79940,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     rows.forEach(row=> D.m.push([row[0], row[1].join(' '), row[2].join(' ')]));
     return D;
   }
-  // a pure write of Larry-Duet's: a record exactly as it wrote it, untouched since (d.h1 is the text without d)
+  // a pure write of the review's: a record exactly as it wrote it, untouched since (d.h1 is the text without d)
   function dzPureOf(t){
     if(!t || t.indexOf('"d":{') < 0) return null;
     const A = dzObj(t), d = A ? dzD(A) : null;
@@ -79959,11 +79959,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const vd = dzD(B), x = W.d.x, off = W.d.op==='u', th = W.d.th===1;
     { const j = dzReplayTc(W, B, V, gid); if(j!==undefined) return j; }          // (W's last write was of its tactics: 2026-12-01)
     if(th && (dzBOf(W.d) || (vd && dzBOf(vd)))) return dzReplayStk(W, B, V, gid);          // (two sets of letters on the game, 2026-11-27)
-    // (an Undo goes onto a newer packet's copy too, when that packet was not asked for after it: Larry-Duet stays off the game, rule 4;
+    // (an Undo goes onto a newer packet's copy too, when that packet was not asked for after it: The review stays off the game, rule 4;
     // fix round 5, N-after / N-before)
     const onto = off && !!vd && vd.x > x && vd.op!=='u' && dzOffX(gid, vd.x);
     if(vd && ((vd.x > x && !onto) || vd.h0===gnFnv(W.t) || (vd.x===x && (vd.op==='u')!==off && !dzOpLater(off, gid)))) return null;
-    // letters of theirs alone (d th) never go onto, or take off, another delivery of Larry-Duet's: held, as the apply holds them (the
+    // letters of theirs alone (d th) never go onto, or take off, another delivery of the review's: held, as the apply holds them (the
     // Theirs fix round, 2026-11-26: a sync's merge put them in a live review's place)
     if(th && vd && vd.x!==x) return null;
     if(off){
@@ -79977,7 +79977,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     if(vd && vd.x===x && vd.op!=='u') return null;          // (V has W's packet already)
     if(dzOffX(gid, x)) return false;          // (a packet not asked for after the game's Undo: never added, the user's copy whole; fix round 5)
-    // (no d on V, yet a comment of Larry-Duet's in it word for word: V was made from W by a build that drops d, and what is not in it was
+    // (no d on V, yet a comment of the review's in it word for word: V was made from W by a build that drops d, and what is not in it was
     // taken off there: never put back, 2026-11-26)
     if(!vd){ const SV = dzSlots(B); for(const [k, r] of dzLiveOf(W.A)) if(k.charAt(0)==='c' && SV.has(k) && dzE(SV.get(k))===r[1]) return null; }
     const old = !!vd && vd.op!=='u';          // (an older packet's live entries on V)
@@ -79988,7 +79988,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(!dzAddOnly(base, res.A)) return null;
     const px = old ? vd.x : W.d.px;
     const t = dzSeal(res, x, old ? 'r' : W.d.op, gnFnv(V), dzS(B), Object.assign({}, px ? { px } : null, th ? dzThMore(W.d) : null));          // (s: dzS, 2026-12-01)
-    return t.length <= GN_MAX - DZ_ROOM ? t : false;          // (false: with Larry-Duet's it would leave less than 2,000 for yours: the caller keeps yours whole, 2026-11-26)
+    return t.length <= GN_MAX - DZ_ROOM ? t : false;          // (false: with the review's it would leave less than 2,000 for yours: the caller keeps yours whole, 2026-11-26)
   }
   // W's last write was of its tactics (tc written with d: tc.h1 is d.h1): the same once more on V. Their add onto V's record (held as the
   // apply holds them; none when V has them), or their Undo off V's copy of them. undefined: not such a write (the letters' rules)
@@ -80015,7 +80015,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // of an Undo and an add (Put back, or a packet asked for after the Undo) of one packet on a game: is W's (off: the Undo) the later
   function dzOpLater(off, gid){ const u = gid ? dzDu(gid).u : null; return off ? !u || u[1]===1 : !!u && u[1]===0; }
   // gnReconcile / gnMergeFrom (and a save over a record that moved on, hvAnnSave): two different copies of a game's analysis, one of
-  // them a pure write of Larry-Duet's and the other the user's: the user's with Larry-Duet's added, no other-version box. A pure write
+  // them a pure write of the review's and the other the user's: the user's with the review's added, no other-version box. A pure write
   // from elsewhere counts only when it was made on a text this device had (its h0 seen here, or no record at all). null: today's rules
   function dzAuto(id, n, local, remote){
     if(!dzOn() || !gnIsAn(id) || !local || !remote || local===remote) return null;
@@ -80034,9 +80034,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     return null;
   }
-  // a pure write of Larry-Duet's made here (an Undo) on a text holding edits of yours that never reached Lichess, itself unsent
+  // a pure write of the review's made here (an Undo) on a text holding edits of yours that never reached Lichess, itself unsent
   function dzUnsentPure(n, local, W){ return !gnSeen(n || {}, local) && !(W.d.h0===gnFnv('') || (n && Array.isArray(n.seen) && n.seen.indexOf(W.d.h0) >= 0)); }
-  // such an Undo, and the other device's newer copy: the Undo onto that copy at once (Larry-Duet's marks off everywhere, as pressed), and
+  // such an Undo, and the other device's newer copy: the Undo onto that copy at once (the review's marks off everywhere, as pressed), and
   // this device's text kept in the other-version box (B-B1, B2-2). null: not that case
   function dzUnsentUndo(id, n, local, remote){
     if(!dzOn() || !gnIsAn(id) || !local || !remote || local===remote) return null;
@@ -80054,15 +80054,15 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return a.t <= b.t ? a.t : b.t;
   }
   // two pure writes made on one text, an Undo and a newer packet's add that was not asked for after it (the other device had not heard of
-  // the Undo yet): the Undo onto the add, the same bytes on either device (Larry-Duet stays off the game, rule 4; fix round 5, N-after)
+  // the Undo yet): the Undo onto the add, the same bytes on either device (the review stays off the game, rule 4; fix round 5, N-after)
   function dzUndoOnto(gid, a, b){
     const U = a.d.op==='u' ? a : b.d.op==='u' ? b : null, V = U===a ? b : a;
     if(!U || (V.d.op==='u' && !(dzBOf(U.d) && dzBOf(V.d))) || U.d.x===V.d.x || U.d.h0!==V.d.h0) return null;          // (or each undid a different one of two sets of letters: both off, 2026-11-27)
     return dzReplay(U, V.t, gid) || null;
   }
   // the other-version box between two copies of one packet's record, one of them its Undo (findings K and B2-1: "Add them to these"
-  // merged the other copy onto a board that still held Larry-Duet's marks, so yours at those places went, its words came back inside
-  // yours and the Undo no longer took them off). No Put back: the Undo stands. gone: the board's live entries of Larry-Duet's (the board
+  // merged the other copy onto a board that still held the review's marks, so yours at those places went, its words came back inside
+  // yours and the Undo no longer took them off). No Put back: the Undo stands. gone: the board's live entries of the review's (the board
   // opens without them before anything is merged), X: the other copy without its own, d: the Undo's. null: not such a box
   function dzBoxUndo(tb, tx, gid){
     if(!dzOn() || !tb || !tx || tb.indexOf('"d":{') < 0 || tx.indexOf('"d":{') < 0) return null;
@@ -80095,7 +80095,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return { d, gone:[...Lb.values()], X:dzStrip(Ax, Lx) };
   }
   // gnReconcile: a game's analysis in two chapters (two devices each wrote it first, before either had read the other's: 2026-11-26),
-  // one a pure write of Larry-Duet's made on no record and the other the user's: the user's with Larry-Duet's added, so the one
+  // one a pure write of the review's made on no record and the other the user's: the user's with the review's added, so the one
   // chapter the sync keeps loses neither. null: today's rules (the newest copy)
   function dzDupJoin(gid, usable){
     if(!dzOn() || !gnIsAn(gid)) return null;
@@ -80108,7 +80108,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   }
 
   // ---- du-<id>: the decisions on a game no copy may lose. { v:1, a:[[x, at]] packets added (the newest 4), u:[at, 0|1] Undo (1) or
-  // Put back (0), r:[x, fnv, length] the review tab's text when it is Larry-Duet's (the tab held nothing), w:[x, fnv, length] its review
+  // Put back (0), r:[x, fnv, length] the review tab's text when it is the review's (the tab held nothing), w:[x, fnv, length] its review
   // in a record of its own (lv-<id>) when the tab held the user's, c:[x, at] the bar closed for packet x }.
   // Two copies join key by key, never a conflict: a, every packet either has; u, the later one (a tie: 1); r and c, the newer packet's.
   // (dzInt: with the door's checks)
@@ -80158,11 +80158,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return v;
   }
   // letters of theirs alone never go onto another delivery's record: a live one, one that gave way to yours, or an Undo that was not of
-  // letters of theirs (a review's: Larry-Duet is off that game; the Theirs fix rounds, 2026-11-26/27)
+  // letters of theirs (a review's: The review is off that game; the Theirs fix rounds, 2026-11-26/27)
   // letters alone: a packet of letters of theirs (pk 'theirs') or of yours (pk 'mine', the Mine backfill, 2026-11-27), no review. Their
   // write's d says th 1 (and mi 1 for letters of yours: the words), so a sync's merge holds them as the apply does (dzReplay)
   function dzLet(P){ return !!P && (P.pk==='theirs' || P.pk==='mine' || P.pk==='tactics'); }          // (tactics alone, pk 'tactics': no review either, 2026-12-01)
-  // tactics alone (P) on a record (d0): held on a live Larry-Duet review, a record whose marks gave way to yours, a game with an Undo, or one
+  // tactics alone (P) on a record (d0): held on a live written review, a record whose marks gave way to yours, a game with an Undo, or one
   // holding a tactics set already (one delivery a game); beside letters alone that are on (one set or two)
   function dzTcHold(P, d0){
     if(!d0) return false;
@@ -80177,19 +80177,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return !dzTcOnly(d0) && d0.x >= P.x;
   }
   function dzThMore(d){ return d && d.mi===1 ? { th:1, mi:1 } : { th:1 }; }
-  // which letters a letters-alone write of Larry-Duet's holds: 'mine' (d mi, or an older build's write of the packet here) or 'theirs'
+  // which letters a letters-alone write of the review's holds: 'mine' (d mi, or an older build's write of the packet here) or 'theirs'
   function dzLetOf(d, P){ return !!d && (d.mi===1 || (!!P && P.pk==='mine' && P.x===d.x)) ? 'mine' : 'theirs'; }
   function dzThHold(P, d0){
     if(dzTcP(P)) return dzTcHold(P, d0);
     if(!dzLet(P) || !d0 || d0.x===P.x || dzTcOnly(d0) || dzStackable(P, d0)) return false;          // (a tactics-only d is no letters: the first set lands over it, 2026-12-01)
-    const b = dzBOf(d0);          // (two sets of letters on the game: anything more is held while one of them is on; both off: Larry-Duet is off the game)
+    const b = dzBOf(d0);          // (two sets of letters on the game: anything more is held while one of them is on; both off: The review is off the game)
     return b ? d0.op!=='u' || b.op!=='u' || !!d0.rm : d0.op!=='u' || !!d0.rm || d0.th!==1;
   }
   // ---- two sets of letters on one game (the user's answers, 2026-11-27): letters of yours land on a live delivery of letters of theirs,
   // and the other way round, each set with its own Undo that takes off only its own letters still as written. d is the later write's,
-  // as every build reads it (all of Larry-Duet's live entries in d.e: an older build counts them once, keeps them on a save, and its Undo
+  // as every build reads it (all of the review's live entries in d.e: an older build counts them once, keeps them on a save, and its Undo
   // takes them all off); d.b ({ v:1, x, op, th:1, mi?, e }) names the set below it. One of the two undone: d is that Undo (op u, x its
-  // packet, e []: an older build reads Larry-Duet as off and never puts it back), d.b the one still on (op a, its entries). Both: d.b op u.
+  // packet, e []: an older build reads the review as off and never puts it back), d.b the one still on (op a, its entries). Both: d.b op u.
   // An older build that writes d afresh drops d.b: the set still on is then yours (nothing of yours is taken off or changed)
   function dzBOf(d){ const b = d && d.th===1 ? d.b : null; return b && typeof b==='object' && !Array.isArray(b) && b.v===1 && Number.isFinite(b.x) && b.x > 0 && Array.isArray(b.e) && b.th===1 && (b.op==='a' || b.op==='u') ? b : null; }
   function dzKOf(d){ return d && d.mi===1 ? 'mine' : 'theirs'; }
@@ -80261,10 +80261,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function dzRvOnly(du, P){ return !!P && !!du.mw && du.mw[0]===P.x && !!du.w && du.w[0]===P.x && !du.a.some(y=> y[0]===P.x); }
   // packet P's review as its own record holds it (du.w says it is this one's, exactly): { x, rv }, or null
   function dzRvLanded(gid, P, du){ const V = gnNoteText('lv-'+gid); return du.w && du.w[0]===P.x && V && V.length===du.w[2] && gnFnv(V)===du.w[1] ? { x:P.x, rv:V } : null; }
-  // is packet x off on game gid by its du- (rule 4: after Undo, Larry-Duet stays off a game until that game is asked for again): the last
+  // is packet x off on game gid by its du- (rule 4: after Undo, the review stays off a game until that game is asked for again): the last
   // decision an Undo, and x not a packet asked for after it (this device's copy of x says when it was asked for; none here: not asked)
   function dzOffX(gid, x){ const P = gid && typeof DZ==='object' && DZ && DZ.p ? DZ.p.get(gid) : null; return !!gid && dzUndone(dzDu(gid), P && P.x===x ? P : null); }
-  // the review tab's text without the part Larry-Duet added (r), when it still ends with it exactly; else as it is
+  // the review tab's text without the part the review added (r), when it still ends with it exactly; else as it is
   function dzLrCut(T, r){ return r && T.length >= r[2] && gnFnv(T.slice(T.length - r[2]))===r[1] ? T.slice(0, T.length - r[2]) : T; }
   function dzLrLive(T, r){ return !!r && !!T && dzLrCut(T, r)!==T; }
 
@@ -80273,7 +80273,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const was = ids.map(id=> [id, GN.notes[id] ? JSON.parse(JSON.stringify(GN.notes[id])) : null]);
     let ok = true;
     gnHold++; gnHeld = false;
-    try{ fn(); }catch(e){ ok = false; try{ console.warn('Larry-Duet', e); }catch(x){} }
+    try{ fn(); }catch(e){ ok = false; try{ console.warn('The review', e); }catch(x){} }
     finally{ gnHold--; }
     if(ok && gnHeld){ gnHeld = false; ok = gnPersist(); }
     if(!ok){
@@ -80331,8 +80331,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(du.a.some(y=> y[0]===P.x)) return { st:'done' };          // (the cheap test first: every sync asks this of every packet)
     const an = GN.notes['an-'+gid], lr = GN.notes['lr-'+gid], A0 = an ? dzObj(an.text) : null, d0 = A0 ? dzD(A0) : null;
     if(dzHas(d0, P)) return { st:'done' };
-    if(dzTcP(P) && dzUndone(du, P)) return { st:'off' };          // (tactics after an Undo on the game: off, as the rest of Larry-Duet, 2026-12-01)
-    if(dzThHold(P, d0)) return { st:'held' };          // (letters of theirs alone never replace a live Larry-Duet delivery, one that gave way to yours, or a review's Undo: the Theirs backfill, 2026-11-26)
+    if(dzTcP(P) && dzUndone(du, P)) return { st:'off' };          // (tactics after an Undo on the game: off, as the rest of the review, 2026-12-01)
+    if(dzThHold(P, d0)) return { st:'held' };          // (letters of theirs alone never replace a live the review delivery, one that gave way to yours, or a review's Undo: the Theirs backfill, 2026-11-26)
     if(dzUndone(du, P)) return { st:'off' };
     if(!(began > P.got)) return { st:'wait', why:'notes' };
     if((an && an.conflict) || (lr && lr.conflict)) return { st:'wait', why:'conflict' };
@@ -80356,7 +80356,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const tco = dzLet(P) && !!d0 && dzTcOnly(d0) && d0.op!=='u', TC = stk || tco ? dzTcCarry(A0) : null;          // (letters onto a tactics-only d: the first set, its tactics carried; 2026-12-01)
     if(!stk && !tco && d0 && d0.x!==P.x && (d0.op!=='u' || dzLiveOf(A0).size)){ op = 'r'; px = d0.x; base = dzStrip(A0, dzLiveOf(A0), d0.f); }
     const res = dzAddText(base, P.mk);
-    if(!dzAddOnly(base, res.A)){ try{ console.warn('Larry-Duet: an add that was not add-only, nothing written'); }catch(e){} return { st:'odd' }; }
+    if(!dzAddOnly(base, res.A)){ try{ console.warn('The review: an add that was not add-only, nothing written'); }catch(e){} return { st:'odd' }; }
     if(stk){ const S1 = dzSlots(res.A); if([...L1.values()].some(r=> !S1.has(r[0]) || dzE(S1.get(r[0]))!==r[1])) return { st:'odd' }; }          // (the set below exactly as it was)
     if(tco && TC) TC.live.forEach((r, k)=> res.keys.push([k]));          // (its tactics in d.e too, as every build reads it)
     // the review: always into a record of its own (lv-), shown below what the tab holds after the divider, or alone (the user,
@@ -80390,7 +80390,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // user's), as a tactics-only d or a set beside the letters; du- a has the packet; the review's records as they are
   function dzTcPlan(P, cur, base, d0, du){
     const res = dzAddText(base, P.mk);
-    if(!dzAddOnly(base, res.A)){ try{ console.warn('Larry-Duet: an add that was not add-only, nothing written'); }catch(e){} return { st:'odd' }; }
+    if(!dzAddOnly(base, res.A)){ try{ console.warn('The review: an add that was not add-only, nothing written'); }catch(e){} return { st:'odd' }; }
     const tA = dzTcSeal(res, d0, P.x, gnFnv(cur), base);
     if(tA.length > GN_MAX - DZ_ROOM) return { st:'long' };
     const gid = P.id, o = dzDuParse(gnNoteText('du-'+gid)), T0 = gnNoteText('lr-'+gid), V0 = gnNoteText('lv-'+gid);
@@ -80470,7 +80470,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     live:'the game had not ended when it was made', moves:'its moves are not this game\u2019s moves', ply:'it marks a move the game does not have', line:'a side line has an illegal move',
     marks:'a CLAMP mark or tactic is not in Chess Arcade\u2019s form', codes:'it uses a mark Chess Arcade does not have', squares:'a square or a tactic\u2019s moves are not possible',
     count:'it has too many marks', text:'it has characters that are not allowed', html:'it contains a link or code', links:'a move in the text is not legal here' };
-  var DZ_WHY = { engine:'Stockfish stopped', larry:'Larry did not answer', claude:'Claude did not answer', checks:'the review did not pass the Mac\u2019s checks', lichess:'Lichess did not take it', game:'the Mac could not find the game' };
+  var DZ_WHY = { engine:'Stockfish stopped', larry:'The review did not answer', claude:'Claude did not answer', checks:'the review did not pass the Mac\u2019s checks', lichess:'Lichess did not take it', game:'the Mac could not find the game' };
   var DZ_RV_RE = /^[\n -~\u00c0-\u024f\u00b7\u00b1\u00bc-\u00be\u2010-\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u2192\u2212\u2264\u2265]*$/;
   var DZ_TLD = /[a-z0-9-]\.(?:com|org|net|io|ai|app|co|dev|gg|tv|me|info|biz|xyz|ly|us|uk|edu|gov|link|site|online|shop|be)\b/i;
   function dzNo(code, more){ return { ok:false, code, say:DZ_SAY[code]+(more ? ': '+more : '') }; }
@@ -80659,7 +80659,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         if(x.done){ r = x.value; break; }
         await pdbNap(0);
       }
-    }catch(e){ r = dzNo('form'); try{ console.warn('Larry-Duet door', e); }catch(e2){} }
+    }catch(e){ r = dzNo('form'); try{ console.warn('The review door', e); }catch(e2){} }
     DZ.door = null;
     if(DZ.p.get(P.id)===P){
       P.door = { v:DZ_DOOR, sg, ok:!!r.ok, code:r.code, say:r.say };
@@ -80721,7 +80721,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     delete P.k; delete P.o; delete P.rv; delete P.mt;
     return P;
   }
-  // a review of Larry-Duet's this device holds for a game (refused ones aside): letters of theirs alone for that game never take its
+  // a review of the review's this device holds for a game (refused ones aside): letters of theirs alone for that game never take its
   // place here; they are held beside it, in memory (DZ.th), so its line and Undo stay the review's (the Theirs fix round)
   function dzHolder(cur){ return !!cur && !dzLet(cur) && !cur.bad && cur.ac===DZ.user && !(cur.door && !cur.door.ok); }
   function dzHoldTh(P, cur){
@@ -81065,19 +81065,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     try{ hvLrDraw(); hvAnnRefresh(); }catch(e){}
   }
 
-  // ---- on screen: the record's own words for what Larry-Duet added (no view with or without it: one set) ----
-  // how many of Larry-Duet's marks a game holds, as it wrote them (the row's "Larry-Duet: 24 marks", the bar); is this place one of them
+  // ---- on screen: the record's own words for what the review added (no view with or without it: one set) ----
+  // how many of the review's marks a game holds, as it wrote them (the row's "The review: 24 marks", the bar); is this place one of them
   function dzN(gid){ if(!dzOn()) return 0; const v = dzLive(gid); return v && v.op!=='u' ? v.n : 0; }
   function dzUserToo(gid){ const v = dzOn() ? dzLive(gid) : null; return !v || !!v.u; }          // a mark of the user's on the game too
   function dzIs(gid, slot){ if(!dzOn()) return false; const v = dzLive(gid); return !!v && v.live.has(slot); }
-  // how many of these games hold a mark of Larry-Duet's of one kind (k, o: CLAMP, theirs; t), where the lists count them
+  // how many of these games hold a mark of the review's of one kind (k, o: CLAMP, theirs; t), where the lists count them
   function dzGames(G, f){
     if(!dzOn() || typeof DZ!=='object' || !DZ) return 0;
     return G.filter(e=>{ const v = dzLive(String(e.g.id)); return !!v && v.ks.has(f); }).length;
   }
-  // any mark of the user's of that kind in these games (Larry-Duet's own left out): the source lines say "you marked" only then
+  // any mark of the user's of that kind in these games (the review's own left out): the source lines say "you marked" only then
   function dzMine(G, f){ return !dzOn() || G.some(e=>{ const v = dzLive(String(e.g.id)); return !v || !v.ks.has(f) || v.us.has(f); }); }
-  // hvAnnApply, hvAnnSave: Larry-Duet's comments in a game that also holds a mark of the user's show in silver: where its words start,
+  // hvAnnApply, hvAnnSave: The review's comments in a game that also holds a mark of the user's show in silver: where its words start,
   // as long as the comment is still as it wrote it and no golden rule is on it (gold and silver never share a comment)
   function dzSilverAgain(S){
     if(!dzOn() || !S || !S.nodes || (S.annText || '').indexOf('"d":{') < 0) return;
@@ -81092,7 +81092,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const d = dzOn() && A ? dzD(A) : null;
     if(!d || d.op==='u') return;
     const S2 = dzSlots(A), live = dzLiveOf(A);
-    if(!dzHasUser(A, live)) return;          // (a game Larry-Duet annotated alone: none; silver once a mark of yours is on it too, 2026-11-26)
+    if(!dzHasUser(A, live)) return;          // (a game the review annotated alone: none; silver once a mark of yours is on it too, 2026-11-26)
     live.forEach((r, k)=>{
       if(k.charAt(0)!=='c') return;
       const n = hvAnnNode(S2.get(k)[0]);
@@ -81101,7 +81101,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     });
   }
   function hvSilverAt(n){ return n && n.silver && n.silver.t===n.comment && !hvGoldCom(n) ? n.silver.at : -1; }
-  // the move menu's line: one of Larry-Duet's own on this move
+  // the move menu's line: one of the review's own on this move
   function dzOnNode(n){
     const S = HV_STATE;
     if(!dzOn() || !S || !n || !n.parent || !hvAnnId()) return false;
@@ -81169,7 +81169,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     return { st:'wait', why:r && r.st==='wait' ? r.why : 'notes', P };
   }
   // ---- Undo, Close: the user's own edits of the records (on every device after its next sync; offline too). No Put back (the user,
-  // 2026-11-27, "Simplify Undo"): after Undo, Larry-Duet stays off the game until that game is asked for again ----
+  // 2026-11-27, "Simplify Undo"): after Undo, the review stays off the game until that game is asked for again ----
   function dzUndoNow(gid, g, k){
     const cur = gnNoteText('an-'+gid), tA = cur ? dzUndoText(cur, null, k) : null, o = dzDuParse(gnNoteText('du-'+gid)), T0 = gnNoteText('lr-'+gid), T = o.r ? dzLrCut(T0, o.r) : T0, V0 = gnNoteText('lv-'+gid), now = Date.now();
     const P = DZ.p.get(gid);
@@ -81202,7 +81202,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(v.d.op!=='u' && !dzTcOnly(v.d) && v.n > U.tc) U.lk = [v.d.th===1 ? dzKOf(v.d) : 'theirs'];
     return U;
   }
-  var DZ_TC_TIP = 'Take Larry-Duet\u2019s tactics off this game, on all your devices. Its letters stay, and what you added or changed stays.';
+  var DZ_TC_TIP = 'Take the review\u2019s tactics off this game, on all your devices. Its letters stay, and what you added or changed stays.';
   function dzUndo(k){
     const S = HV_STATE, id = S && hvAnnId() ? String(S.game.id) : '';
     if(!id || !dzOn()) return;
@@ -81222,9 +81222,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hvLrDraw();
     hvAnnRefresh();
     hvRenderMoveList();
-    hvSay(kk==='tactics' ? 'Larry-Duet\u2019s '+ghoN(n, 'tactic')+(n===1 ? ' is' : ' are')+' off for this game.'+(U.lk.length ? ' Its letters stay.' : '')
-      : kk ? 'Larry-Duet\u2019s '+ghoN(n, 'letter')+' of '+(kk==='mine' ? 'yours' : 'theirs')+(n===1 ? ' is' : ' are')+' off for this game.'+(two ? ' Its letters of '+(kk==='mine' ? 'theirs' : 'yours')+' stay.' : '')+(U.tc ? ' Its tactics stay.' : '')
-      : had && !n ? 'Larry-Duet\u2019s review is off for this game.' : 'Larry-Duet\u2019s '+(had ? 'review and ' : '')+ghoN(n, 'mark')+(n===1 ? ' is' : ' are')+' off for this game.');
+    hvSay(kk==='tactics' ? 'The review\u2019s '+ghoN(n, 'tactic')+(n===1 ? ' is' : ' are')+' off for this game.'+(U.lk.length ? ' Its letters stay.' : '')
+      : kk ? 'The review\u2019s '+ghoN(n, 'letter')+' of '+(kk==='mine' ? 'yours' : 'theirs')+(n===1 ? ' is' : ' are')+' off for this game.'+(two ? ' Its letters of '+(kk==='mine' ? 'theirs' : 'yours')+' stay.' : '')+(U.tc ? ' Its tactics stay.' : '')
+      : had && !n ? 'The written review is off for this game.' : 'The review\u2019s '+(had ? 'review and ' : '')+ghoN(n, 'mark')+(n===1 ? ' is' : ' are')+' off for this game.');
     // (the Undo pressed is gone with them: the keyboard goes to the tab it was in, as Close does)
     const to = inTab ? ['#hv-lr-tab', '#hv-tab-notes', '#hv-tab-moves'] : ['#hv-tab-moves', '#hv-lr-tab', '#hv-tab-notes'];
     const b = to.map(q=> document.querySelector(q)).find(x=> x && x.getClientRects().length);
@@ -81237,7 +81237,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hvRenderMoveList();
     const f = ['hv-lr-tab', 'hv-tab-notes', 'hv-tab-moves'].map(x=> document.getElementById(x)).find(x=> x && x.getClientRects().length);          // (where Undo still is)
     if(f) try{ f.focus({ preventScroll:true }); }catch(e){}
-    hvSay('Closed. Undo stays in the Larry-Duet Review tab.');
+    hvSay('Closed. Undo stays in the Written Review tab.');
   }
   // the bar over the moves, a reminder: what was added, Undo, Close; after Undo, that they are off until the game is left (no Put back)
   function dzBar(){
@@ -81249,35 +81249,35 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(off && dzTabSeen()) return null;
     const row = hvEl('div', 'dz-bar'), b = (cls, label, fn)=>{ const x = hvEl('button', 'btn-link '+cls, label); x.type = 'button'; x.addEventListener('click', (e)=>{ e.stopPropagation(); fn(); }); row.appendChild(x); return x; };
     row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'Larry-Duet');
+    row.setAttribute('aria-label', 'The review');
     row.setAttribute('aria-live', 'polite');
     if(full && !off){ row.appendChild(hvEl('span', 'dz-bar-t', 'That couldn\u2019t be saved: this browser\u2019s storage is full.')); return row; }
     const had = !!dzLrParts(id), st = v && v.sets && n ? dzStk(v, null) : null, two = st && st.two, one = st && st.one ? st.one : '';          // (two sets of letters stacked: each its own Undo, 2026-11-27)
     const U = dzUndoKs(id), tcn = U.tc, ln = n - tcn;          // (its tactics: their own Undo, 2026-12-01)
     const nk = (k)=> (two.find(s=> s.k===k) || { n:0 }).n, LK = (k)=> k==='mine' ? 'yours' : 'theirs';
-    const tip = (k)=> 'Take Larry-Duet\u2019s letters of '+LK(k)+' off this game, on all your devices.'+(two ? ' Its letters of '+LK(k==='mine' ? 'theirs' : 'mine')+' stay, and what you added or changed stays.' : ' What you added or changed stays.');
-    row.appendChild(hvEl('span', 'dz-bar-t', off ? (DZ.offRv ? (DZ.offN===0 ? 'Larry-Duet\u2019s review is off.' : 'Larry-Duet\u2019s marks and review are off.') : 'Larry-Duet\u2019s marks are off.') : two ? 'Larry-Duet added '+ghoN(n, 'mark')+': '+ghoN(nk('mine'), 'letter')+' of yours, '+nk('theirs')+' of theirs'+(tcn ? ', '+ghoN(tcn, 'tactic') : '')
-      : one && st.offk ? 'Larry-Duet\u2019s letters of '+LK(st.offk)+' are off; '+ghoN(ln, 'letter')+' of '+LK(one)+(ln===1 ? ' stays' : ' stay')+(tcn ? ', and '+ghoN(tcn, 'tactic') : '') : 'Larry-Duet added '+ghoN(n, 'mark')));
+    const tip = (k)=> 'Take the review\u2019s letters of '+LK(k)+' off this game, on all your devices.'+(two ? ' Its letters of '+LK(k==='mine' ? 'theirs' : 'mine')+' stay, and what you added or changed stays.' : ' What you added or changed stays.');
+    row.appendChild(hvEl('span', 'dz-bar-t', off ? (DZ.offRv ? (DZ.offN===0 ? 'The written review is off.' : 'The review\u2019s marks and review are off.') : 'The review\u2019s marks are off.') : two ? 'The review added '+ghoN(n, 'mark')+': '+ghoN(nk('mine'), 'letter')+' of yours, '+nk('theirs')+' of theirs'+(tcn ? ', '+ghoN(tcn, 'tactic') : '')
+      : one && st.offk ? 'The review\u2019s letters of '+LK(st.offk)+' are off; '+ghoN(ln, 'letter')+' of '+LK(one)+(ln===1 ? ' stays' : ' stay')+(tcn ? ', and '+ghoN(tcn, 'tactic') : '') : 'The review added '+ghoN(n, 'mark')));
     if(!off){
       if(two){ row.classList.add('dz-bar2'); b('dz-undo', 'Undo yours', ()=> dzUndo('mine')).title = tip('mine'); b('dz-undo dz-undo-t', 'Undo theirs', ()=> dzUndo('theirs')).title = tip('theirs'); }
       else if(one) b('dz-undo', one==='mine' ? 'Undo yours' : 'Undo theirs', ()=> dzUndo(one)).title = tip(one);
-      else if(U.lk.length){ const k1 = U.lk[0]; b('dz-undo', k1==='mine' ? 'Undo yours' : 'Undo theirs', ()=> dzUndo(k1)).title = 'Take Larry-Duet\u2019s letters of '+LK(k1)+' off this game, on all your devices. Its tactics stay, and what you added or changed stays.'; }
-      else if(!tcn) b('dz-undo', 'Undo', ()=> dzUndo()).title = 'Take Larry-Duet\u2019s '+(had ? 'review and ' : '')+'marks off this game, on all your devices. What you added or changed stays.';
+      else if(U.lk.length){ const k1 = U.lk[0]; b('dz-undo', k1==='mine' ? 'Undo yours' : 'Undo theirs', ()=> dzUndo(k1)).title = 'Take the review\u2019s letters of '+LK(k1)+' off this game, on all your devices. Its tactics stay, and what you added or changed stays.'; }
+      else if(!tcn) b('dz-undo', 'Undo', ()=> dzUndo()).title = 'Take the review\u2019s '+(had ? 'review and ' : '')+'marks off this game, on all your devices. What you added or changed stays.';
       if(tcn){ if(two || one || U.lk.length) row.classList.add('dz-bar2'); b('dz-undo dz-undo-tc', 'Undo tactics', ()=> dzUndo('tactics')).title = DZ_TC_TIP; }          // (its tactics, 2026-12-01)
-      b('dz-close', 'Close', ()=> dzClose(id, cx)).title = 'Close this reminder. The marks stay; Undo stays in the Larry-Duet Review tab.';
-      if(DZ.said!==id){ DZ.said = id; setTimeout(()=>{ if(HV_STATE===S) hvSay('Larry-Duet added '+ghoN(n, 'mark')+' to this game.'); }, 900); }
+      b('dz-close', 'Close', ()=> dzClose(id, cx)).title = 'Close this reminder. The marks stay; Undo stays in the Written Review tab.';
+      if(DZ.said!==id){ DZ.said = id; setTimeout(()=>{ if(HV_STATE===S) hvSay('The review added '+ghoN(n, 'mark')+' to this game.'); }, 900); }
     }
     return row;
   }
   // the tab's own line is on screen: the bar doesn't say it a second time
   function dzTabSeen(){ const e = document.getElementById('dz-state'); return !!e && !e.hidden && !!e.querySelector('.dz-line') && e.getClientRects().length > 0; }
 
-  // ---- the Larry-Duet Review tab ----
+  // ---- the Written Review tab ----
   function dzClock(ms){ try{ return new Date(ms).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }); }catch(e){ return ''; } }          // (as pdbTime: 4:09 PM)
   function dzDay(ms, y){ try{ return new Date(ms).toLocaleDateString('en-US', y ? { month:'short', day:'numeric', year:'numeric' } : { month:'short', day:'numeric' }); }catch(e){ return ''; } }
   function dzWhen(ms){ const same = dzDay(ms, true)===dzDay(Date.now(), true); return (same ? 'at ' : dzDay(ms)+' at ')+dzClock(ms); }
-  function dzFoot(P){ return P ? 'Larry ('+P.en+' on your Mac) and Claude, '+dzDay(P.at, true)+'. '+(P.pk==='deep' ? 'Larry-Duet\u2019s full analysis.' : 'Larry-Duet\u2019s light review.') : 'Larry and Claude, on your Mac.'; }
-  // the review tab in its parts: { before: the user's text in it (or ''), duet: Larry-Duet's review, P } when Larry-Duet's is there as
+  function dzFoot(P){ return P ? 'The review ('+P.en+' on your Mac) and Claude, '+dzDay(P.at, true)+'. '+(P.pk==='deep' ? 'The review\u2019s full analysis.' : 'The review\u2019s light review.') : 'The review and Claude, on your Mac.'; }
+  // the review tab in its parts: { before: the user's text in it (or ''), duet: The written review, P } when the review's is there as
   // added (its own record lv-, or the tab's whole text when the tab held nothing); null otherwise (it is all the user's, or there is none)
   function dzLrParts(gid){
     if(!dzOn()) return null;
@@ -81296,12 +81296,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const pr = H.pr, pu = H.pu, at = (ms, s)=> ms ? s+dzWhen(ms)+'.' : '';
     if(pr==='user') return 'Paused by you '+dzWhen(H.since || H.at)+'.'+(set ? '' : ' Turn it back on in Settings, Game notes.');
     if(pr==='mac') return 'Paused on your Mac '+dzWhen(H.since || H.at)+'.';
-    if(pr==='codex-tools') return 'Paused: a ChatGPT update changed what Larry can use on your Mac. It needs a look on the Mac.';
+    if(pr==='codex-tools') return 'Paused: a ChatGPT update changed what the review can use on your Mac. It needs a look on the Mac.';
     if(pr==='claude-login') return 'Paused: Claude needs a sign-in on your Mac.';
-    if(pr==='codex-login') return 'Paused: Larry needs ChatGPT signed in on your Mac.';
+    if(pr==='codex-login') return 'Paused: The review needs ChatGPT signed in on your Mac.';
     if(pr==='claude-limit') return 'Paused: Claude reached your plan\u2019s usage limit.'+at(pu, ' It tries again ');
-    if(pr==='codex-limit') return 'Paused: Larry reached your ChatGPT plan\u2019s usage limit.'+at(pu, ' It tries again ');
-    if(pr==='codex-gone') return 'Paused: Larry can\u2019t be reached on your Mac (ChatGPT may be updating). It tries again in a few minutes.';
+    if(pr==='codex-limit') return 'Paused: The review reached your ChatGPT plan\u2019s usage limit.'+at(pu, ' It tries again ');
+    if(pr==='codex-gone') return 'Paused: The review can\u2019t be reached on your Mac (ChatGPT may be updating). It tries again in a few minutes.';
     if(pr==='engine') return 'Paused: Stockfish isn\u2019t working on your Mac.';
     if(pr==='night') return 'Paused while your Mac adds the night\u2019s CLAMP letters.'+(pu ? ' It goes on by '+dzClock(pu)+'.' : '');
     return 'Paused on your Mac.';
@@ -81321,10 +81321,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(newRq || (Q && (Q[1]==='asked' || Q[1]==='working') && Q[4]==='deep' && !(P && P.pk==='deep' && P.x > Q[2]))){
       const at = newRq ? rq.at : Q[2], deep = newRq ? rq.pk==='deep' : true;
       // (the Mac is on this game's light review: it finishes and delivers that one first, then the deep one; CONTRACT 4 open point 2)
-      if(deep && Q && Q[1]==='working' && Q[4]==='light') return { t:'Asked '+dzWhen(at)+'. Your Mac finishes this game\u2019s light review first (since '+T+'), then starts Larry-Duet\u2019s full analysis.'+PZ, wait:true };
-      if(H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+dzClock(H.since || H.at)+'. '+(deep ? 'Larry-Duet\u2019s full analysis takes about 70' : 'Larry-Duet\u2019s light review takes about 25')+' minutes.', wait:true };
+      if(deep && Q && Q[1]==='working' && Q[4]==='light') return { t:'Asked '+dzWhen(at)+'. Your Mac finishes this game\u2019s light review first (since '+T+'), then starts the review\u2019s full analysis.'+PZ, wait:true };
+      if(H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+dzClock(H.since || H.at)+'. '+(deep ? 'The review\u2019s full analysis takes about 70' : 'The review\u2019s light review takes about 25')+' minutes.', wait:true };
       if(H.st==='paused' && H.g===gid) return { t:'Your Mac started it at '+(Q && Q[1]==='working' ? T : dzClock(H.since || H.at))+'.'+PZ, wait:true };
-      if(Q && Q[1]==='failed' && Q[2] >= at) return { t:'Larry-Duet could not finish this game: '+(DZ_WHY[Q[3]] || 'it stopped')+'.' };
+      if(Q && Q[1]==='failed' && Q[2] >= at) return { t:'The review could not finish this game: '+(DZ_WHY[Q[3]] || 'it stopped')+'.' };
       if(Q && Q[1]==='done' && Q[2] >= at) return { t:'Your Mac finished it '+dzWhen(Q[2])+'. It shows here after Chess Arcade reads it, within about 10 minutes.', done:1 };          // (delivered, its request not taken down yet)
       if(Q && Q[1]==='asked' && Q[3]==='cap') return { t:'Asked '+dzWhen(at)+'. Today\u2019s Asks on your Mac are used up: it starts the next day.', wait:true };
       if(H.st==='paused') return { t:'Asked '+dzWhen(at)+'.'+PZ, wait:true };
@@ -81338,7 +81338,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // was delivered, after its packet was made: its delivery's x in the check-in says which packet it is
     const R = P && !dzLet(P) && !P.bad ? P : null, dx = Q[1]==='done' ? (H.d.find(y=> y[0]===gid) || [])[1] : 0;
     if(R && (Q[1]==='done' ? R.x >= (dx || Q[2] - 6*3600e3) : R.x >= Q[2])) return null;
-    if(Q[1]==='working' && H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+T+'. '+(Q[4]==='deep' ? 'Larry-Duet\u2019s full analysis takes about 70' : 'Larry-Duet\u2019s light review takes about 25')+' minutes.', wait:true };
+    if(Q[1]==='working' && H.st==='working' && H.g===gid) return { t:'Your Mac is on it, since '+T+'. '+(Q[4]==='deep' ? 'The review\u2019s full analysis takes about 70' : 'The review\u2019s light review takes about 25')+' minutes.', wait:true };
     if(Q[1]==='working' && H.st==='paused') return { t:'Your Mac started it at '+T+'.'+PZ, wait:true };
     if(Q[1]==='queued' && Q[3]==='cap') return { t:'In line for your Mac. Today\u2019s automatic reviews on your Mac are used up: it starts the next day.', wait:true };
     if(Q[1]==='queued') return { t:'In line for your Mac.'+PZ, wait:true };
@@ -81349,33 +81349,33 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   function dzLine(gid, game){
     if(!dzOn() || !DZ.user || !getLichessToken()) return null;
     const v = dzState(gid, game), M = DZ.m || {}, hb = M.hb, rq = DZ.rq.get(gid), q = hb ? hb.q.find(x=> x[0]===gid) : null, newRq = rq && (!v.P || rq.at > v.P.x);
-    if(v.st==='newer') return { t:'A newer Larry-Duet review: reload to update Chess Arcade.' };
+    if(v.st==='newer') return { t:'A newer written review: reload to update Chess Arcade.' };
     { const H = dzHb3(), L3 = H ? dzLine3(gid, H, rq, q, newRq) : null; if(L3) return L3; }
     if(newRq){
       const deep = rq.pk==='deep';
-      if(hb && hb.g===gid && hb.st==='working') return { t:'Your Mac is on it, since '+dzClock(hb.since || hb.at)+'. '+(deep ? 'Larry-Duet\u2019s full analysis takes about 70' : 'Larry-Duet\u2019s light review takes about 25')+' minutes.', wait:true };
+      if(hb && hb.g===gid && hb.st==='working') return { t:'Your Mac is on it, since '+dzClock(hb.since || hb.at)+'. '+(deep ? 'The review\u2019s full analysis takes about 70' : 'The review\u2019s light review takes about 25')+' minutes.', wait:true };
       if(!(q && q[1]==='failed' && q[2] >= rq.at)) return { t:'Asked '+dzWhen(rq.at)+'. Your Mac starts it when it is on.', wait:true };
     }
-    if(!v.P && q && q[1]==='failed') return { t:'Larry-Duet could not finish this game: '+(DZ_WHY[q[3]] || 'it stopped')+'.' };
-    if(v.st==='failed') return { t:'Larry-Duet\u2019s review of this game did not pass a check. Nothing was added: '+v.say+(/\.$/.test(v.say) ? '' : '.') };
-    if(v.st==='check') return { t:'A Larry-Duet review is here. Chess Arcade is checking it.' };
-    if(v.st==='wait') return { t:v.why==='conflict' ? 'A Larry-Duet review is here. It is added once you have chosen between the two versions of your notes on this game.' : 'A Larry-Duet review is here. Chess Arcade adds it after reading your notes.' };
-    if(v.st==='long') return { t:'Larry-Duet\u2019s marks were not added: with them, this game\u2019s analysis would leave fewer than 2,000 of its 10,000 characters for yours. Nothing was changed.' };
-    if(v.st==='rvonly') return { t:'Larry-Duet\u2019s review is on this tab. This review\u2019s marks are not added yet: with them, this game\u2019s analysis would leave fewer than 2,000 of its 10,000 characters for yours. They are added once there is room.' };          // ("This review's": the bar may count an earlier delivery's marks; decision 9, 2026-11-30)
-    if(v.st==='storage') return { t:'Larry-Duet\u2019s review could not be added: this browser\u2019s storage is full.' };
-    if(v.st==='odd') return { t:'Larry-Duet\u2019s review was not added: this game\u2019s analysis could not be read here. Nothing was changed.' };
+    if(!v.P && q && q[1]==='failed') return { t:'The review could not finish this game: '+(DZ_WHY[q[3]] || 'it stopped')+'.' };
+    if(v.st==='failed') return { t:'The written review of this game did not pass a check. Nothing was added: '+v.say+(/\.$/.test(v.say) ? '' : '.') };
+    if(v.st==='check') return { t:'A written review is here. Chess Arcade is checking it.' };
+    if(v.st==='wait') return { t:v.why==='conflict' ? 'A written review is here. It is added once you have chosen between the two versions of your notes on this game.' : 'A written review is here. Chess Arcade adds it after reading your notes.' };
+    if(v.st==='long') return { t:'The review\u2019s marks were not added: with them, this game\u2019s analysis would leave fewer than 2,000 of its 10,000 characters for yours. Nothing was changed.' };
+    if(v.st==='rvonly') return { t:'The written review is on this tab. This review\u2019s marks are not added yet: with them, this game\u2019s analysis would leave fewer than 2,000 of its 10,000 characters for yours. They are added once there is room.' };          // ("This review's": the bar may count an earlier delivery's marks; decision 9, 2026-11-30)
+    if(v.st==='storage') return { t:'The written review could not be added: this browser\u2019s storage is full.' };
+    if(v.st==='odd') return { t:'The written review was not added: this game\u2019s analysis could not be read here. Nothing was changed.' };
     const LK = (k)=> k==='mine' ? 'letters of yours' : k==='tactics' ? 'tactics' : 'letters of theirs';          // (the Mine backfill's words mirror the approved Theirs ones, 2026-11-27; tactics, 2026-12-01)
-    if(v.st==='held') return { t:v.th ? 'Larry-Duet\u2019s '+(v.hk===v.ek ? 'newer ' : '')+LK(v.hk)+' were not added: this game has Larry-Duet\u2019s '+LK(v.ek)+' already. Nothing was changed.' : 'Larry-Duet\u2019s '+LK(v.hk)+' were not added: this game has a Larry-Duet review already. Nothing was changed.' };          // (words: pictures first; th: over letters of theirs)
-    if(v.st==='undone' && v.both) return { t:'Larry-Duet\u2019s letters of yours and of theirs are off for this game, and so is Larry-Duet until you ask it for a review.' };          // (two sets of letters, 2026-11-27)
-    if(v.st==='added' && v.offk) return { t:'Larry-Duet\u2019s '+LK(v.offk)+' are off for this game, and so is Larry-Duet until you ask it for a review.' };
+    if(v.st==='held') return { t:v.th ? 'The review\u2019s '+(v.hk===v.ek ? 'newer ' : '')+LK(v.hk)+' were not added: this game has the review\u2019s '+LK(v.ek)+' already. Nothing was changed.' : 'The review\u2019s '+LK(v.hk)+' were not added: this game has a written review already. Nothing was changed.' };          // (words: pictures first; th: over letters of theirs)
+    if(v.st==='undone' && v.both) return { t:'The review\u2019s letters of yours and of theirs are off for this game, and so is the review until you ask it for a review.' };          // (two sets of letters, 2026-11-27)
+    if(v.st==='added' && v.offk) return { t:'The review\u2019s '+LK(v.offk)+' are off for this game, and so is the review until you ask it for a review.' };
     const ud = v.st==='undone' ? (dzLive(gid) || {}).d : null;          // (letters: which, by what the record's Undo took off, else the packet here)
-    if(v.st==='undone' && v.P && dzTcP(v.P)) return { t:'Larry-Duet\u2019s tactics are off for this game, and so is Larry-Duet until you ask it for a review.' };          // (2026-12-01)
-    if(v.st==='undone') return { t:v.P && dzLet(v.P) ? 'Larry-Duet\u2019s '+LK(ud && ud.th===1 ? dzLetOf(ud, v.P) : v.P.pk)+' are off for this game, and so is Larry-Duet until you ask it for a review.' : 'Larry-Duet\u2019s review and marks are off for this game, and so is Larry-Duet until you ask it for a review.' };          // (no Put back, the user's "Simplify Undo" 2026-11-27: words, pictures first)
-    if(v.st==='lost') return { t:v.rm ? 'Larry-Duet\u2019s marks were taken off this game to make room for yours: its analysis holds 10,000 characters.' : 'Larry-Duet\u2019s marks are no longer on this game.' };
+    if(v.st==='undone' && v.P && dzTcP(v.P)) return { t:'The review\u2019s tactics are off for this game, and so is the review until you ask it for a review.' };          // (2026-12-01)
+    if(v.st==='undone') return { t:v.P && dzLet(v.P) ? 'The review\u2019s '+LK(ud && ud.th===1 ? dzLetOf(ud, v.P) : v.P.pk)+' are off for this game, and so is the review until you ask it for a review.' : 'The written review and marks are off for this game, and so is the review until you ask it for a review.' };          // (no Put back, the user's "Simplify Undo" 2026-11-27: words, pictures first)
+    if(v.st==='lost') return { t:v.rm ? 'The review\u2019s marks were taken off this game to make room for yours: its analysis holds 10,000 characters.' : 'The review\u2019s marks are no longer on this game.' };
     if(v.st==='added'){
       const say = [];
-      if(v.lo) say.push((v.lo===1 ? '1 of Larry-Duet\u2019s comments' : v.lo+' of Larry-Duet\u2019s comments')+' did not fit beside yours (2,000 characters a comment).');
-      if(v.rl) say.push('Larry-Duet\u2019s review did not fit below yours: this tab holds 10,000 characters. Its marks were added.');
+      if(v.lo) say.push((v.lo===1 ? '1 of the review\u2019s comments' : v.lo+' of the review\u2019s comments')+' did not fit beside yours (2,000 characters a comment).');
+      if(v.rl) say.push('The written review did not fit below yours: this tab holds 10,000 characters. Its marks were added.');
       return say.length ? { t:say.join(' ') } : null;
     }
     return null;
@@ -81414,7 +81414,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       DZ.run = dzTk();
       sent = true;
       try{
-        const r = await dzCall('/api/study/'+DZ.m.desk[0]+'/import-pgn', { method:'POST', body:new URLSearchParams({ pgn:'[Event "Larry-Duet"]\n[Result "*"]\n[ChapterName "rq-'+gid+'"]\n\n{ duet-request v=1 id='+gid+' at='+at+' pk=deep by='+by+' h='+h+' end=1 } *', orientation:'white' }) });
+        const r = await dzCall('/api/study/'+DZ.m.desk[0]+'/import-pgn', { method:'POST', body:new URLSearchParams({ pgn:'[Event "The review"]\n[Result "*"]\n[ChapterName "rq-'+gid+'"]\n\n{ duet-request v=1 id='+gid+' at='+at+' pk=deep by='+by+' h='+h+' end=1 } *', orientation:'white' }) });
         if(!r.ok) throw dzErr('('+r.status+')');
         DZ.rq.set(gid, { at, pk:'deep' });
         ok = true;
@@ -81454,10 +81454,10 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       box.appendChild(p);
     }
     if(ask){
-      const P = DZ.p.get(gid), p = hvEl('div', 'dz-line dz-ask'), b = hvEl('button', 'btn btn-ghost', 'Ask Larry-Duet');
+      const P = DZ.p.get(gid), p = hvEl('div', 'dz-line dz-ask'), b = hvEl('button', 'btn btn-ghost', 'Ask the review');
       b.type = 'button';
       b.addEventListener('click', ()=> dzAsk(gid, game));
-      p.append(b, hvEl('span', 'dz-sub', 'Larry-Duet\u2019s full analysis of this game. Your Mac makes it, about 70 minutes.'));
+      p.append(b, hvEl('span', 'dz-sub', 'The review\u2019s full analysis of this game. Your Mac makes it, about 70 minutes.'));
       box.appendChild(p);
     }
     if(late) box.appendChild(hvEl('div', 'dz-late', late));
@@ -81470,7 +81470,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     return !!(L && L.mac);
   }
-  // the review tab's view: what it held before, the divider, Larry-Duet's review and its foot (each part read as its own review)
+  // the review tab's view: what it held before, the divider, the written review and its foot (each part read as its own review)
   function dzLrView(view, gid, t){
     // (drawn again whenever any of it differs: the game, its parts, the foot. Two games' reviews of one day used to share a key, so the
     // tab kept the other game's review: 2026-11-30)
@@ -81505,7 +81505,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const M = DZ.m, any = dzOn() && !!getLichessToken() && (DZ.n > 0 || ((M.desk.length || M.parts.length) && M.luser===(DZ.user || M.luser))), st = DZ.status;
     box.style.display = any ? '' : 'none';
     if(!any) return;
-    let msg = 'Larry-Duet: ';
+    let msg = 'The review: ';
     if(st==='csp') msg += 'Chess Arcade can\u2019t reach Lichess from this page, so new reviews can\u2019t load here.';
     else if(st==='scope') msg += 'your Lichess sign-in can\u2019t read studies. Make a new token that also has study:read, and paste it below.';
     else if(st==='bad') msg += 'Lichess doesn\u2019t recognize your sign-in anymore.';
@@ -81588,7 +81588,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       DZ.busy = true;
       DZ.run = dzTk();
       try{
-        const r = await dzCall('/api/study/'+M.desk[0]+'/import-pgn', { method:'POST', body:new URLSearchParams({ pgn:'[Event "Larry-Duet"]\n[Result "*"]\n[ChapterName "pz-mac"]\n\n{ duet-pause v=1 on='+on+' at='+at+' by='+by+' h='+h+' end=1 } *', orientation:'white' }) });
+        const r = await dzCall('/api/study/'+M.desk[0]+'/import-pgn', { method:'POST', body:new URLSearchParams({ pgn:'[Event "The review"]\n[Result "*"]\n[ChapterName "pz-mac"]\n\n{ duet-pause v=1 on='+on+' at='+at+' by='+by+' h='+h+' end=1 } *', orientation:'white' }) });
         if(!r.ok) throw dzErr('('+r.status+')');
         M.pz = { at, on, me:1 };
         dzSaveM();
@@ -83978,7 +83978,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hvOpxFields().forEach(F=>{ gnFieldRefresh(F); gnRenderField(F); });
     if(ghgF){ gnFieldRefresh(ghgF); gnRenderField(ghgF); }
     if(GH_LC && GH_LC.F) gnFieldRefresh(GH_LC.F);      // the line card's idea (a field you're typing in is left alone)
-    if(typeof hvLrDraw==='function') hvLrDraw();        // Larry's review, from another device (not while you edit it)
+    if(typeof hvLrDraw==='function') hvLrDraw();        // the written review, from another device (not while you edit it)
     hvAnnRefresh();
     ghClampBoxSync();             // an open CLAMP box's list
   }
@@ -84539,7 +84539,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         const blocks = ed.firstElementChild ? [...ed.children] : [ed];
         let prev = null;            // the line written last in this text, for the next to continue
         blocks.forEach(b=>{
-          if(b.classList && b.classList.contains('hv-lr-hr')){ prev = null; return; }          // (Larry-Duet's review below one you pasted: read as its own)
+          if(b.classList && b.classList.contains('hv-lr-hr')){ prev = null; return; }          // (the written review below one you pasted: read as its own)
           const map = hvMvText(b);
           if(!/\d/.test(map.text)) return;
           hvMvScan(map.text).forEach(seq=>{
@@ -84615,12 +84615,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     hvOnGame(()=> hvMvSoon());
   })();
 
-  /* ---- Larry's review (2026-11-08, the user: "paste this analysis into the field, and all the move orders are linkable ...
-     I go through analysis on ChatGPT, and then I have to go back through different windows"). Larry is the ChatGPT coach the
+  /* ---- the written review (2026-11-08, the user: "paste this analysis into the field, and all the move orders are linkable ...
+     I go through analysis on ChatGPT, and then I have to go back through different windows"). The review is the ChatGPT coach the
      user reviews games with. His reply is pasted once and kept with the game as an lr-<game> record, synced like a note; it
      shows beside the board as text only (never HTML), every move in it a link like Notes' (HV_MV_EDS: the same reading, the
      same click). The first line is his title, "1. Opening ..." lines are headings, a line in capitals is a label, a line with
-     tabs is a row of a table, the rest are paragraphs. In the notes card as Notes | Larry Review. ---- */
+     tabs is a row of a table, the rest are paragraphs. In the notes card as Notes | Written Review. ---- */
   var hvLr = { editing:false, gid:null };
   const HV_LR_VIEW = 'wavyChessPrepNotesView';
   function hvLrId(){
@@ -84690,8 +84690,8 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     tab.hidden = !id;
     const gid = id ? id.slice(3) : '', G = HV_STATE && HV_STATE.game;
     if(!id){ dzDrawTab('', G); hvLrShow(false, true); return; }
-    const t = gnNoteText(id), lv = dzOn() ? gnNoteText('lv-'+gid) : '', inp = $('hv-lr-in'), view = $('hv-lr');          // lv: Larry-Duet's review below yours
-    const mac = dzDrawTab(gid, G);          // Larry-Duet's line at the top (waiting, off, did not pass a check ...); mac: the Mac has the game
+    const t = gnNoteText(id), lv = dzOn() ? gnNoteText('lv-'+gid) : '', inp = $('hv-lr-in'), view = $('hv-lr');          // lv: The written review below yours
+    const mac = dzDrawTab(gid, G);          // the review's line at the top (waiting, off, did not pass a check ...); mac: the Mac has the game
     tab.classList.toggle('has-lr', !!t || !!lv);
     if(hvLr.gid!==id){ hvLr.gid = id; hvLr.editing = false; inp.value = ''; $('hv-lr-msg').textContent = ''; }
     // (nothing here yet: the box to paste a review into, but not while the Mac has the game: decision 10, 2026-11-30)
@@ -84701,14 +84701,14 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     // for a 70-minute review. The review of ba37a37, 2026-11-30)
     const fo = document.activeElement, wrap = $('hv-lr-wrap'), dzs = $('dz-state'), held = !!fo && fo!==document.body && !!wrap && wrap.contains(fo) && !(dzs && dzs.contains(fo));
     inp.hidden = !edit; view.hidden = edit || empty;
-    if(!view.hidden && dzLrView(view, gid, t)) hvMvSoon();          // (Larry-Duet's added below what the tab held, after the divider)
+    if(!view.hidden && dzLrView(view, gid, t)) hvMvSoon();          // (the review's added below what the tab held, after the divider)
     if(view.hidden) view._t = null;
     $('hv-lr-edit').hidden = $('hv-lr-del').hidden = edit || empty;
     { const U = dzUndoKs(gid), lp = !!dzLrParts(gid), u = $('hv-lr-undo'), k = U.two ? 'mine' : U.lk.length===1 ? U.lk[0] : '';          // (two sets of letters: Undo yours, Undo theirs, 2026-11-27; its tactics: Undo tactics, 2026-12-01)
-      u.hidden = hvLr.editing || !(dzN(gid) || lp) || (!!U.tc && !U.lk.length && !lp);          // while anything of Larry-Duet's is on this game as it wrote it (its tactics alone: Undo tactics only)
+      u.hidden = hvLr.editing || !(dzN(gid) || lp) || (!!U.tc && !U.lk.length && !lp);          // while anything of the review's is on this game as it wrote it (its tactics alone: Undo tactics only)
       u.textContent = k ? (k==='mine' ? 'Undo yours' : 'Undo theirs') : 'Undo';
       u.dataset.k = k;
-      u.title = k ? 'Take Larry-Duet\'s letters of '+(k==='mine' ? 'yours' : 'theirs')+' off this game, on all your devices.'+(U.two ? ' Its letters of theirs stay, and what you added or changed stays.' : U.tc ? ' Its tactics stay, and what you added or changed stays.' : ' What you added or changed stays.') : 'Take Larry-Duet\'s review and marks off this game, on all your devices. What you added or changed stays.';
+      u.title = k ? 'Take the review\'s letters of '+(k==='mine' ? 'yours' : 'theirs')+' off this game, on all your devices.'+(U.two ? ' Its letters of theirs stay, and what you added or changed stays.' : U.tc ? ' Its tactics stay, and what you added or changed stays.' : ' What you added or changed stays.') : 'Take the written review and marks off this game, on all your devices. What you added or changed stays.';
       $('hv-lr-undo2').hidden = hvLr.editing || !U.two;
       $('hv-lr-undo3').hidden = hvLr.editing || !U.tc; }
     $('hv-lr-cancel').hidden = !hvLr.editing || (!t && !lv);
@@ -84736,7 +84736,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     msg.textContent = '';
     if(t.length > GN_MAX){ t = t.slice(0, GN_MAX); msg.textContent = 'Longer than '+GN_MAX.toLocaleString('en-US')+' characters: the end of it wasn\'t kept.'; }
     if(!t) return;
-    const lv = 'lv-'+id.slice(3), own = !gnNoteText(id) && hvLr.editing && !!gnNoteText(lv);          // Larry-Duet's own review edited: yours from now on, in the tab
+    const lv = 'lv-'+id.slice(3), own = !gnNoteText(id) && hvLr.editing && !!gnNoteText(lv);          // the review's own review edited: yours from now on, in the tab
     gnSetNote(id, t, HV_STATE.game);
     if(own) gnSetNote(lv, '', HV_STATE.game);
     hvLr.editing = false;
@@ -84750,19 +84750,19 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     inp.addEventListener('paste', ()=> setTimeout(()=>{ if(!hvLr.editing && inp.value.trim()) hvLrSave(); else hvLrDraw(); }, 0));
     inp.addEventListener('input', ()=>{ $('hv-lr-save').hidden = !inp.value.trim(); });
     $('hv-lr-save').addEventListener('click', hvLrSave);
-    $('hv-lr-edit').addEventListener('click', ()=>{ const id = hvLrId(); if(!id) return; hvLr.editing = true; inp.value = gnNoteText(id) || gnNoteText('lv-'+id.slice(3)); hvLrDraw(); try{ inp.focus(); }catch(e){} });          // (yours; Larry-Duet's when the tab holds nothing of yours)
+    $('hv-lr-edit').addEventListener('click', ()=>{ const id = hvLrId(); if(!id) return; hvLr.editing = true; inp.value = gnNoteText(id) || gnNoteText('lv-'+id.slice(3)); hvLrDraw(); try{ inp.focus(); }catch(e){} });          // (yours; the review's when the tab holds nothing of yours)
     $('hv-lr-cancel').addEventListener('click', ()=>{ hvLr.editing = false; inp.value = ''; hvLrDraw(); });
     $('hv-lr-del').addEventListener('click', ()=>{
       const id = hvLrId(), lv = id ? 'lv-'+id.slice(3) : '';
-      if(id && !gnNoteText(id) && gnNoteText(lv)){ if(confirm('Remove the Larry-Duet review of this game? Its marks stay.')){ gnSetNote(lv, '', HV_STATE.game); hvLr.editing = false; inp.value = ''; hvLrDraw(); } return; }
-      if(!id || !confirm(gnNoteText(lv) ? 'Remove the review you pasted? The Larry-Duet review below it stays.' : 'Remove Larry\'s review of this game?')) return;
+      if(id && !gnNoteText(id) && gnNoteText(lv)){ if(confirm('Remove the written review of this game? Its marks stay.')){ gnSetNote(lv, '', HV_STATE.game); hvLr.editing = false; inp.value = ''; hvLrDraw(); } return; }
+      if(!id || !confirm(gnNoteText(lv) ? 'Remove the review you pasted? The written review below it stays.' : 'Remove the written review of this game?')) return;
       gnSetNote(id, '', HV_STATE.game);
       hvLr.editing = false; inp.value = '';
       hvLrDraw();
     });
     $('hv-lr-undo').addEventListener('click', (e)=> dzUndo(e.currentTarget.dataset.k || ''));
     $('hv-lr-undo3').addEventListener('click', ()=> dzUndo('tactics'));          // (its tactics alone, 2026-12-01)
-    $('hv-lr-undo2').addEventListener('click', ()=> dzUndo('theirs'));          // (two sets of letters: Undo theirs, 2026-11-27)          // Larry-Duet's review and marks off (no Put back: the user, 2026-11-27)
+    $('hv-lr-undo2').addEventListener('click', ()=> dzUndo('theirs'));          // (two sets of letters: Undo theirs, 2026-11-27)          // the written review and marks off (no Put back: the user, 2026-11-27)
     hvOnGame(()=>{ hvLrDraw(); let v = ''; try{ v = localStorage.getItem(HV_LR_VIEW) || ''; }catch(e){} hvLrShow(v==='larry', true); });
   })();
 
@@ -84793,7 +84793,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
   // marks (2026-11-02): [[ply, letter, note?]] on main-line moves of yours, kept the same way (k:[] once
   // they're all off), and q their squares, [[ply, letter, square]] (q:[] the same). A field this build
   // doesn't know (a newer build's) is kept from the record as it came. g, your golden rules: [[ref, 'c'|'l']] (gnGoldList).
-  // d (Larry-Duet's, 2026-11-25): kept, with what is still as it wrote it (dzDKept); a record holding only it stays (no tombstone).
+  // d (the review's, 2026-11-25): kept, with what is still as it wrote it (dzDKept); a record holding only it stays (no tombstone).
   function hvAnnText(noMarks){
     const S = HV_STATE, lines = [], com = [], mk = [], bd = [], hl = [], kd = hvClampListOf(S), qd = hvClampSqOf(S), td = gnTacRows(hvTacListOf(S), !!hvTacRoot(S).tacNone), od = hvClampOListOf(S).map(gnClampORow), zd = (S.tree || S).zKept || [], gd = [], nd = S.main.filter(n=> n.noBadge && !hvOwnBadge(n)).map(n=> n.ply).concat((S.tree || S).noBadgePast || []);
     let P = null;
@@ -84827,7 +84827,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(zd.length || hadZ) A.z = zd;          // (kept as it came)
     if(nd.length || hadN) A.n = nd;          // the moves with no badge (2026-11-24), n:[] once they all show one again
     if(gd.length || hadG) A.g = gd;          // your golden rules (2026-11-24), g:[] once they're all off
-    if(dsrc) A.d = dzDKept(dzDeBack(dsrc, S.annDe), A);          // what Larry-Duet wrote (d), with what of it is still as it wrote it
+    if(dsrc) A.d = dzDKept(dzDeBack(dsrc, S.annDe), A);          // what the review wrote (d), with what of it is still as it wrote it
     return JSON.stringify(Object.assign(A, extra));
   }
   // a move's arrows and squares as the record keeps them: [ref, arrows, squares], null for none (the Capture Calculator's
@@ -84962,7 +84962,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(id){ S.nodes.forEach(n=>{ delete n.gold; delete n.goldLine; }); (S.tree || S).goldPast = []; }      // the golden rules the same
     if(id){ hvClampOnto(S, gnClampList(A), gnClampSqList(A), gnClampOList(A)); hvTacOnto(S, gnTacList(A)); (S.tree || S).zKept = A && Array.isArray(A.z) ? A.z : []; }      // the record's tactics (and its z), exactly
     if(A) hvAnnMerge(A, false);
-    if(id) dzSilverTags(S, A);          // Larry-Duet's words added into your analysis: silver (2026-11-25)
+    if(id) dzSilverTags(S, A);          // the review's words added into your analysis: silver (2026-11-25)
   }
   function hvAnnSoon(){ clearTimeout(hvAnnTimer); hvAnnTimer = setTimeout(hvAnnSave, 700); }
   function hvAnnSave(){
@@ -84974,21 +84974,21 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     if(S.annStale && hvTacStale()){ if(!hvCalcOn()) hvAnnHold(S, id); return; }
     if(hvCalcOn() && hvTacStale()) return;          // (its end holds what's new: hvCalcEnd)
     let t = hvAnnText(false), gave = null, again = false;
-    if(S.dzGone) t = dzStripGone(t, S.dzGone);          // (Larry-Duet's marks gave way on this board: never saved back from it)
-    // too much to keep (10,000): Larry-Duet's marks give way first, never the room of yours (2026-11-26); then the arrows
+    if(S.dzGone) t = dzStripGone(t, S.dzGone);          // (the review's marks gave way on this board: never saved back from it)
+    // too much to keep (10,000): The review's marks give way first, never the room of yours (2026-11-26); then the arrows
     const full = t;
     if(t.length > GN_MAX){ const g = dzGiveWay(t); if(g){ t = g; gave = dzGoneOf(full); } }
     if(t.length > GN_MAX){ let a = hvAnnText(true); if(S.dzGone) a = dzStripGone(a, S.dzGone); const g = dzGiveWay(a); t = g || a; if(g && !gave) gave = dzGoneOf(full); }
     if(t.length > GN_MAX || t===(S.annText || '') || ((S.annText || '').indexOf('"d":{') >= 0 && dzSame(t, S.annText))) return;          // (the same, in the tree's order)
     if(!t && !GN.notes[id]) return;
-    // the record moved on since this board opened (another device's analysis, or Larry-Duet's, came while an edit waited: 2026-11-25):
-    // never saved over. The same as the board: nothing to save. A pure write of Larry-Duet's on this board's own text: the board's
+    // the record moved on since this board opened (another device's analysis, or the review's, came while an edit waited: 2026-11-25):
+    // never saved over. The same as the board: nothing to save. A pure write of the review's on this board's own text: the board's
     // with it. Else the board's waits as this device's version beside the record (hvAnnHold), and the game opens again on the record.
     const cur = gnNoteText(id);
     if(cur!==(S.annText || '')){
       if(t===cur || dzSame(t, cur)){ S.annText = cur; if(S.tree) S.tree.rec = cur; return; }
       const W = dzOn() ? dzPureOf(cur) : null, j = W && W.d.h0===gnFnv(S.annText || '') ? dzReplay(W, t, id.slice(3)) : null;
-      if(j===false){}          // (no room for both: the board's own, made on that same text; Larry-Duet's off it)
+      if(j===false){}          // (no room for both: the board's own, made on that same text; the review's off it)
       else if(!j){ hvAnnHold(S, id); return; }
       else { if(W.d.op==='u') S.dzGone = (S.dzGone || []).concat(dzGoneOf(t)); t = j; again = true; }          // (the board opens again on it: W7)
     }
@@ -84996,7 +84996,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     S.annD = null;
     S.annText = gnNoteText(id);
     if(S.tree) S.tree.rec = S.annText;
-    dzSilverAgain(S);          // (your first mark on a game Larry-Duet annotated: its comments silver from now on)
+    dzSilverAgain(S);          // (your first mark on a game the review annotated: its comments silver from now on)
     if(gave) dzGaveWay(S, gave);
     if(again) dzReopen(S);
   }
@@ -85073,11 +85073,11 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     const id = hvAnnId(), n = id ? GN.notes[id] : null, S = HV_STATE;
     if(!n || !n.conflict) return;
     const a = document.activeElement, kb = !!(a && a.closest && a.closest('#hv-movelist .hv-ann-conflict'));
-    // one packet's two copies, one its Undo (findings K, B2-1): the board opens first on its own record without Larry-Duet's marks (the
+    // one packet's two copies, one its Undo (findings K, B2-1): the board opens first on its own record without the review's marks (the
     // Undo stands: no Put back), and only then is the other copy, without them too, added to it or left out
     const J = dzBoxUndo(S.annText || '', n.conflict.text, id.slice(3));
     if(J && J.gone.length){
-      // (the board as it is, an edit still waiting to be saved in it too: written once, here, without Larry-Duet's)
+      // (the board as it is, an edit still waiting to be saved in it too: written once, here, without the review's)
       clearTimeout(hvAnnTimer); hvAnnTimer = 0;
       const tb = hvAnnText(false), Jb = dzBoxUndo(tb, n.conflict.text, id.slice(3)), cut = (t, K)=> JSON.stringify(Object.assign(dzStrip(dzObj(t), new Map(K.gone.map(r=> [r[0], r]))), { d:K.d }));
       let tU = Jb ? cut(tb, Jb) : '';
@@ -85093,7 +85093,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     }
     let left = 0;
     if(merge){ let A = null; try{ A = J ? J.X : JSON.parse(n.conflict.text); }catch(e){ A = null; } left = hvAnnMerge(A, true, !!n.conflict.lost) || 0; if(A && 'd' in A && !(S.annText || '').includes('"d":')) S.annD = A.d; }          // (the d of the side that has one)
-    else { const X = dzOn() ? dzObj(n.conflict.text) : null, xd = X ? dzD(X) : null; if(xd && xd.op!=='u' && dzLiveOf(X).size && !(S.annText || '').includes('"d":')) S.annD = { v:1, x:xd.x, op:'u', h0:gnFnv(S.annText || ''), h1:'', s:0, e:[] }; }          // (kept without Larry-Duet's: said in d, so the device that added them never puts them back, 2026-11-26)
+    else { const X = dzOn() ? dzObj(n.conflict.text) : null, xd = X ? dzD(X) : null; if(xd && xd.op!=='u' && dzLiveOf(X).size && !(S.annText || '').includes('"d":')) S.annD = { v:1, x:xd.x, op:'u', h0:gnFnv(S.annText || ''), h1:'', s:0, e:[] }; }          // (kept without the review's: said in d, so the device that added them never puts them back, 2026-11-26)
     if(J) S.annDj = J.d;          // (the Undo's d, whichever side held it)
     n.conflict = null;
     S.annNote = left ? HV_SQ_LEFT : '';
@@ -85115,12 +85115,12 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
     go.title = 'Go to '+hvNodeLabel(n);
     row.appendChild(go);
     const gold = hvGoldCom(n), sv = gold ? -1 : hvSilverAt(n), t = hvEl('span', 'hv-com-text'+(gold ? ' is-gold' : sv >= 0 ? ' is-silver' : ''));
-    hvComText(gold ? t.appendChild(hvEl('span', 'hv-gold-ink')) : t, n.comment, sv);      // (its ink an inline span, so each line of text gets its own stroke; silver: Larry-Duet's words alone)
+    hvComText(gold ? t.appendChild(hvEl('span', 'hv-gold-ink')) : t, n.comment, sv);      // (its ink an inline span, so each line of text gets its own stroke; silver: The review's words alone)
     row.appendChild(t);
     return row;
   }
   // a comment's words, its moves ("14. Nf5") as links like the notes' (hvMv*)
-  // sv: where Larry-Duet's words start in it (silver, hvSilverAt; -1 or none: no silver)
+  // sv: where the review's words start in it (silver, hvSilverAt; -1 or none: no silver)
   function hvComText(host, text, sv){
     const S = HV_STATE, cut = Number.isInteger(sv) && sv >= 0 && sv < text.length ? sv : -1;
     let at = 0, prev = null, ink = null;
@@ -86743,7 +86743,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       'ga-pc':[['.ga-say', /^(Weak spot: |Contested: |Top line: |Outlined: )/], ['.ga-pcb:not(.is-o)', /^(Accuracy: |Each number: |Under each |Faint: |Press a |Share: |Outlined: )/], ['.ga-pcr:is([data-t="0"], [data-t="5"])', /^Castling counts/], ['.ga-pcb.is-o', /^(Opponents: |Weak spot: |Contested: )/]],
       'ga-acc':[['.ga-acop, .ga-aco, .ga-bino', /^(Opponents: |Weak phase: )/], ['.ga-err, .ga-acx', /^(Inaccuracy: |Mistake: |Blunder: )/], ['.ga-cov, .ga-acco', /^Sources: /], ['.ga-acr.is-thin, .ga-bin.is-thin, .ga-big.ga-faint', /^Faint: /]],
       'ga-blu':[['.ga-bfbig, .ct-what', /^(\?\?: |Your own badge |A badge on the move|In the balance: |Already lost: |Kept a won game: |Per 100 moves: )/], ['.ga-bfbase', /^(Only games with |Per 100 moves: )/], ['.ga-bftyp, .ga-bftypb', /^(Typical at your rating: |Good for your rating: |Chance alone allows: )/], ['.ga-bfadv', /^To be at good: /], ['.ga-bfsplit', /^(In the balance: |Already lost: |Kept a won game: )/]],
-      'ga-marks':[['.ga-big, .ct-what, .ga-k1', /^(Missed: |Top line: )/], ['.ga-k2', /^Your moves allowed: /], ['.ga-k3', /^Marked games: /], ['.ct-vs:not(.ga-whose)', /^(Marked games: |Your moves allowed: )/], ['.ga-say', /^Top line: /], ['.ga-whose', /^Larry-Duet\u2019s tactics: /]],
+      'ga-marks':[['.ga-big, .ct-what, .ga-k1', /^(Missed: |Top line: )/], ['.ga-k2', /^Your moves allowed: /], ['.ga-k3', /^Marked games: /], ['.ct-vs:not(.ga-whose)', /^(Marked games: |Your moves allowed: )/], ['.ga-say', /^Top line: /], ['.ga-whose', /^The review\u2019s tactics: /]],
       'ga-why':[['.ga-num', /^Ahead: /], ['.ga-wyr[data-k="n"]', /^Never ahead: /], ['.ga-wyr[data-k="c"]', /^A chance not taken: /],
         ['.ga-wyr[data-k="o"]', /^(Gone in one move: |A tactic at once: |No tactic at once: )/], ['.ga-wyr[data-k="s"]', /^Slid away: /],
         ['.ga-wyr:is([data-k="t"], [data-k="e"], [data-k="r"], [data-k="d"], [data-k="x"], [data-k="z"])', /^While better: /], ['.ga-wyr[data-k="3"]', /^(Score once up by 3: |Opponents: the same rules, from their side)/],
@@ -89074,7 +89074,6 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       + ' .rl-sg-btn.rl-sg-no:hover { color:var(--ink); border-color:var(--line); }'
       + ' .rl-sg-btn.is-main { border-color:var(--brass); box-shadow:inset 0 0 0 1px var(--brass); }'
       + ' .rl-sg-rv { max-height:320px; overflow-y:auto; margin-top:8px; padding-right:6px; }'
-      + ' .rl-sg-rv p { margin:0 0 8px; white-space:pre-line; }'
       + ' .rl-sg-foot { position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; font-size:12px; color:var(--ink-soft); }'
       + ' .rl-sg-foot > .rl-sg-t { flex:1 1 100%; color:var(--ink); font-size:14px; }'
       + ' @media (pointer:coarse){ .rl-sg-btn { min-height:40px; padding:3px 14px; } .rl-sg-btn.rl-sg-no { min-width:40px; padding:3px 6px; } .rl-sg-line { min-height:32px; } }'
@@ -89514,12 +89513,9 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
       if(o.no) acts.appendChild(sgBtn(o.no+' dismissed \u00b7 Bring back', 'Show what you dismissed on this game again', ()=> sgAsk('back')));
       bar.appendChild(acts);
       if(sgRead){
-        const rv = hvEl('div', 'rl-sg-rv');
-        String(o.rv || '').split(/\n{2,}/).forEach((para)=>{
-          const q = hvEl('p');
-          para.split(/(\*\*[^*\n]+\*\*)/).forEach((bit)=> q.appendChild(/^\*\*[^*\n]+\*\*$/.test(bit) ? hvEl('strong', '', bit.slice(2, -2)) : document.createTextNode(bit)));
-          rv.appendChild(q);
-        });
+        // (laid out as the Written Review tab will show it)
+        const rv = hvEl('div', 'rl-sg-rv hv-lr-text');
+        hvLrBlocks(rv, String(o.rv || ''));
         bar.appendChild(rv);
         if(o.review) bar.appendChild(sgBtn('Accept the written review', 'Accept it into your review. '+o.gets, ()=> sgAsk('review')));
         else bar.appendChild(hvEl('p', '', 'It\u2019s in your review.'));
@@ -89920,6 +89916,7 @@ html,body{margin:0;padding:0;overscroll-behavior:none;}
         try{ void marksHv; }catch(e){ gone.push('marksHv'); }
         try{ void nbAlgIdx; }catch(e){ gone.push('nbAlgIdx'); }
         try{ void renderMarks; }catch(e){ gone.push('renderMarks'); }
+        try{ void hvLrBlocks; }catch(e){ gone.push('hvLrBlocks'); }
         if(POSITIONS){
         try{ void GHP; }catch(e){ gone.push('GHP'); }
         try{ void GHP_IX; }catch(e){ gone.push('GHP_IX'); }

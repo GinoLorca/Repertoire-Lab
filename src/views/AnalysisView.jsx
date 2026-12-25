@@ -102,7 +102,9 @@ import { recordsFor, cleanRecords, writesReviewLayer, withGameReview } from '../
 import { useSuggestions } from '../components/DuetProvider';
 import { duetRecords } from '../lib/duet/apply';
 import { describe as describeSuggestion } from '../lib/duet/suggest';
+import { unnamed, gameNames } from '../lib/duet/noName';
 import DuetSuggestions from '../components/DuetSuggestions';
+import WrittenReview from '../components/WrittenReview';
 import {
   reviewOnBoard, chipsOf, refOf, marksWith, TACTIC_COLOR,
 } from '../lib/reviewOnBoard';
@@ -451,13 +453,14 @@ export default function AnalysisView({
 
   // The game's Game Review (lib/reviewOnBoard): its side lines on the tree,
   // its comments, marks, badges, line colours, CLAMP and tactics with the
-  // board's own, the Notes card and a Larry Review beside it. Live: a review
-  // that changes elsewhere (the coach's, arriving) shows as it comes.
+  // board's own, the Notes card and the written review beside it. Live: a review
+  // that changes elsewhere (the coach's, arriving) shows as it comes. The
+  // written review never says who wrote it (lib/duet/noName).
   //
   // And the board changes it (lib/reviewEdit): on a saved game, what's drawn
   // here, a move's comment and badge, a side line's colour, a side line taken
   // out — all go into the same record Game Review writes, so the two screens
-  // never disagree. CLAMP, tactics, the Notes card and Larry Review are
+  // never disagree. CLAMP, tactics, the Notes card and the written review are
   // changed in Game Review (Edit in Game Review). Only while the tree's main
   // line is the game's moves; a move past the game's end stays the board's.
   const reviewOwner = useMemo(
@@ -465,7 +468,7 @@ export default function AnalysisView({
     [state.players, initialLine?.playerId],
   );
   const reviewRecords = useMemo(
-    () => (liveGame && !coachMode ? recordsFor(liveGame, reviewOwner) : null),
+    () => (liveGame && !coachMode ? unnamed(recordsFor(liveGame, reviewOwner), gameNames(liveGame, reviewOwner)) : null),
     [liveGame, reviewOwner, coachMode],
   );
   const gameMoves = liveGame?.moves;
@@ -3017,7 +3020,7 @@ export default function AnalysisView({
       </div>
     )}
     {/* The game's Game Review as a whole: the engine's accuracy, the Notes
-        card, a Larry Review — and the way back to change it. */}
+        card, the written review — and the way back to change it. */}
     {liveGame && !coachMode && (
       <div className="panel game-review-panel" style={{ maxWidth: boardWidth }}>
         <div className="game-review-head">
@@ -3072,8 +3075,8 @@ export default function AnalysisView({
         )}
         {review?.larry && (
           <details className="game-review-part">
-            <summary>Larry Review</summary>
-            <div className="game-review-text">{review.larry}</div>
+            <summary>Written Review</summary>
+            <div className="game-review-text"><WrittenReview text={review.larry} /></div>
           </details>
         )}
       </div>

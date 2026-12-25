@@ -34,6 +34,7 @@ import { openPlayerCard } from '../lib/openPlayer';
 import { ARCADE_TABS, askFind } from '../lib/positionsTab';
 import { useSuggestions } from '../components/DuetProvider';
 import { describe as describeSuggestion, acceptedWords } from '../lib/duet/suggest';
+import { unnamed, gameNames } from '../lib/duet/noName';
 
 // The analysis screen's tabs, as AnalysisView draws them (Game Review last).
 const TABS = [
@@ -115,9 +116,11 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
   const temp = !saved && open?.temp ? open.temp : null;
   const caId = saved ? arcadeId(saved.game.id) : temp?.id ?? null;
   const source = saved?.game ?? temp?.game ?? null;
+  // Its records, the written review among them without anyone's name on it
+  // (lib/duet/noName) — on every device, whatever is still stored.
   const records = useMemo(
-    () => (saved ? recordsFor(saved.game, saved.player) : temp?.records ?? null),
-    [saved?.game, saved?.player?.kind, temp?.records], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (saved ? unnamed(recordsFor(saved.game, saved.player), gameNames(saved.game, saved.player)) : temp?.records ?? null),
+    [saved?.game, saved?.player?.kind, saved?.player?.name, temp?.records], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const side = saved ? (saved.game.meta?.color || null) : sideFromNames(temp?.game?.meta, state.players);
   const fullOn = full && Boolean(caId);
@@ -175,7 +178,10 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
     const a = api();
     const L = live.current;
     if (a && L.caId && a.current() === L.caId) {
-      const rec = cleanRecords(a.records(L.caId));
+      const wrote = cleanRecords(a.records(L.caId));
+      // A review pasted in with the assistant's name on it: kept, and shown there, without.
+      const rec = unnamed(wrote, gameNames((L.saved ?? L.temp)?.game, L.saved?.player));
+      if (rec !== wrote) a.load(L.caId, rec ?? {});
       if (L.saved && !sameRecords(rec, L.records)) {
         const stamped = rec ? { ...rec, at: Date.now() } : null;
         const { player, game } = L.saved;
@@ -728,10 +734,10 @@ export default function GameReviewView({ open, onOpen, onBoard }) {
           onClose={() => setSaving(false)}
           onSave={(playerId, record) => {
             api()?.flush();
-            const now = cleanRecords(api()?.records(caId));
+            const now = unnamed(cleanRecords(api()?.records(caId)), gameNames(temp.game));
             let kept = now && !sameRecords(now, temp.records) ? { ...now, at: Date.now() } : temp.records;
             // A fresh board's moves become the game's own: its Notes card (a
-            // Larry Review, anything else written about the game) comes along,
+            // written review, anything else written about the game) comes along,
             // but what was drawn or written on its moves (an) was on side lines,
             // which the saved game doesn't have.
             if (blank) kept = cleanRecords(kept ? { ...kept, an: '', at: Date.now() } : null);

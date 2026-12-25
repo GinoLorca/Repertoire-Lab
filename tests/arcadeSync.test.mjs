@@ -66,3 +66,10 @@ test('the copy is asked about every one of them', () => {
   for (const n of USES) assert.ok(copy.includes(`try{ void ${n}; }catch(e){ gone.push('${n}'); }`), n);
   assert.ok(copy.includes(JSON.stringify(USES_IDS)));
 });
+
+// Students read a game's review here, and it's the coach's (src/lib/duet/noName.js).
+test('the copy doesn’t name the coach’s assistant: its review tab is Written Review', () => {
+  assert.deepEqual([...arcade.matchAll(/.{0,40}\b(?:Larry|LARRY).{0,20}/g)].map((m) => m[0]), []);
+  assert.match(arcade, /id="hv-lr-tab"[^>]*title="The written review of this game:[^>]*>Written Review</);
+  assert.match(arcade, /id="hv-lr-in"[^>]*aria-label="Written review" placeholder="Paste the written review here\./);
+});
