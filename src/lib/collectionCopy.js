@@ -11,11 +11,9 @@
 // first — into the same opening and chapter, as Give does (store's
 // copyOpeningsToPlayers) — with none of its other themes. Pure: the store's
 // copyCollection does the copying, tests/collectionCopy.test.mjs covers it.
-import { sameName, lineKey } from './curate';
-import { fen4 } from './startPos';
+import { sameName, lineKey, movesKey } from './curate';
 
 const ownerOf = (o) => o.ownerId ?? null;
-const movesKey = (v) => `${v.startFen ? fen4(v.startFen) : ''}|${(v.moves ?? []).join(' ')}`;
 const has = (x, tag) => (x?.tags ?? []).includes(tag);
 
 // The lines in `owner`'s collection `tag` (null: yours), in the order they

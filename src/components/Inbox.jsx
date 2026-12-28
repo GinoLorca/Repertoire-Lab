@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { cloudConfigured } from '../lib/cloud/config';
 import { watchAuth } from '../lib/cloud/auth';
 import {
-  watchInbox, acceptDelivery, dismissDelivery, markRead, applyDelivery,
+  watchInbox, acceptDelivery, dismissDelivery, markRead, applyDelivery, arrivingOpenings, joinParts, deliveryIds,
   isLesson, isAnyLesson, lessonTaken, lessonPositions, lessonName, lessonPlan, takenByLessonApp,
 } from '../lib/cloud/share';
 import { watchStudentLinks, endLink } from '../lib/cloud/links';
@@ -117,7 +117,8 @@ export default function Inbox() {
   const activeCoaches = new Set(links.filter((l) => l.status === 'active').map((l) => l.coachUid));
   // A coach's review (v2) is never offered for accepting: it's applied from a
   // linked coach, and one from anyone else is simply not shown.
-  const shown = items.filter((d) => !(d.kind === 'game' && (activeCoaches.has(d.fromUid) || d.v === 2)));
+  // A big send comes in parts, and is one thing here (joinParts).
+  const shown = joinParts(items.filter((d) => !(d.kind === 'game' && (activeCoaches.has(d.fromUid) || d.v === 2))));
   // A game counts as taken only when the student took it here — see
   // eligibleGameDelivery: the sender can write acceptedAt themselves. A lesson
   // counts once an app that knows lessons took it, or once there's nothing in
@@ -155,7 +156,7 @@ export default function Inbox() {
       // progress on lines they already had is never rolled back. A lesson's
       // positions go into the Board Editor, filed under its name.
       dispatch({ type: 'hydrate', state: applyDelivery(state, delivery) });
-      await acceptDelivery(delivery.id, { lesson: isLesson(delivery) });
+      await Promise.all(deliveryIds(delivery).map((id) => acceptDelivery(id, { lesson: isLesson(delivery) })));
     } finally {
       setBusy(null);
     }
@@ -169,7 +170,7 @@ export default function Inbox() {
         aria-label={count ? `Inbox, ${count} waiting` : 'Inbox'}
         onClick={() => {
           setOpen((o) => !o);
-          waiting.filter((d) => !d.readAt).forEach((d) => markRead(d.id).catch(() => {}));
+          waiting.filter((d) => !d.readAt).flatMap(deliveryIds).forEach((id) => markRead(id).catch(() => {}));
           if (links.length) markSeen(links.map((l) => l.id));
         }}
       >
@@ -335,7 +336,7 @@ export default function Inbox() {
                             })()}
                           </button>
                         )}
-                        <button className="small ghost" onClick={() => dismissDelivery(d.id)}>
+                        <button className="small ghost" onClick={() => deliveryIds(d).forEach((id) => dismissDelivery(id))}>
                           Not now
                         </button>
                       </>
@@ -363,10 +364,10 @@ function linesIn(d) {
 }
 
 // Where those lines are now in the student's repertoire (a delivery keeps its
-// ids on the way in — lib/cloud/share applyDelivery): the first chapter they
-// went into, and the line itself when there's one.
+// ids on the way in, or takes the ones here — lib/cloud/share applyDelivery):
+// the first chapter they went into, and the line itself when there's one.
 function landingOf(state, d) {
-  for (const o of d?.openings ?? []) {
+  for (const o of arrivingOpenings(state, d)) {
     const opening = state?.openings?.find((x) => x.id === o.id);
     for (const c of o.chapters ?? []) {
       const chapter = opening?.chapters?.find((x) => x.id === c.id);

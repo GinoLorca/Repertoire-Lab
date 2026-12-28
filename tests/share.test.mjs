@@ -6,9 +6,10 @@ import {
   eligibleGameDelivery, deliveryPayload, applyDelivery,
   lessonPosition, lessonPositions, lessonDocs, applyLesson, lessonTaken, isLesson, isAnyLesson, LESSON_MAX,
   lessonPlan, takenByLessonApp, lessonRecipient, canSendLesson, sendLessonToStudent, acceptDelivery, sendProblem,
+  sendLines, lineDocs, partsOf, joinParts, deliveryIds, PART_BYTES,
 } from '../src/lib/cloud/share.js';
 import { recycledCopy, groupPositions, renameFolder } from '../src/lib/savedPositions.js';
-import { server, resetServer } from './fakes/firebase.mjs';
+import { server, resetServer, cloud } from './fakes/firebase.mjs';
 import { mergeBackup } from '../src/lib/backup.js';
 
 const d = (extra = {}) => ({ id: 'd1', kind: 'game', v: 1, fromUid: 'x', ...extra });
@@ -53,6 +54,152 @@ test('one that was sent with an owner still lands in the student\'s own repertoi
   const healed = applyDelivery(hidden, { openings: deliveryPayload([built()]) });
   assert.equal(healed.openings.length, 1);
   assert.equal(healed.openings[0].ownerId ?? null, null);
+});
+
+test('what’s sent says nothing about stars that aren’t there, and holds no undefined', () => {
+  const [sent] = deliveryPayload([built({
+    starred: false, tags: undefined,
+    chapters: [{ id: 'c1', name: 'Main', starred: false, section: undefined, variations: [
+      { id: 'v1', name: 'A', moves: ['d4'], starred: false, startFen: undefined },
+      { id: 'v2', name: 'B', moves: ['e4'], starred: true, comments: { 0: undefined, 1: 'Hi' } },
+    ] }],
+  })]);
+  const [c] = sent.chapters;
+  assert.ok(!('starred' in sent) && !('starred' in c) && !('starred' in c.variations[0]));
+  assert.equal(c.variations[1].starred, true, 'a star of the coach’s goes with the line');
+  assert.deepEqual(sent, JSON.parse(JSON.stringify(sent)), 'Firestore refuses a whole document over one undefined');
+  assert.ok(!('tags' in sent) && !('section' in c) && !('startFen' in c.variations[0]));
+  // So a line sent again leaves the star the student has put on it.
+  const mineNow = { openings: [{ id: 'o1', name: 'Jobava', starred: true, chapters: [{ id: 'c1', name: 'Main', starred: true, variations: [{ id: 'v1', name: 'A', moves: ['d4'], starred: true }] }] }], players: [] };
+  const [o] = applyDelivery(mineNow, { openings: [sent] }).openings;
+  assert.deepEqual([o.starred, o.chapters[0].starred, o.chapters[0].variations[0].starred], [true, true, true]);
+});
+
+// ---------------------------------------------------------------------------
+// A big send goes in parts, and arrives as one.
+// ---------------------------------------------------------------------------
+const many = (at, k, words = 40) => Array.from({ length: k }, (_, i) => ({
+  id: `${at}${i}`, name: `Line ${i}`, moves: ['d4', 'd5'], comments: { 1: 'é'.repeat(words) },
+}));
+const big = () => [
+  { id: 'o1', name: 'Jobava', color: 'white', ownerId: 'card', freeChapterOrder: true, courses: [{ id: 'k', name: 'Course' }], chapters: [
+    { id: 'c2', name: 'Second made, first shown', courseId: 'k', variations: many('a', 30) },
+    { id: 'c1', name: 'First', variations: many('b', 25) },
+  ] },
+  { id: 'o2', name: 'Caro-Kann', color: 'black', ownerId: 'card', chapters: [{ id: 'c3', name: 'Main', variations: many('c', 20) }] },
+];
+const who = { to: { uid: 'student1', name: 'student' }, from: { uid: 'coach1', screenName: 'coach', role: 'coach' } };
+const lineIds = (openings) => openings.flatMap((o) => o.chapters.flatMap((c) => c.variations.map((v) => v.id)));
+const bytes = (x) => new TextEncoder().encode(JSON.stringify(x)).length;
+
+test('a send that fits is one delivery, exactly as it always was', () => {
+  const [doc, ...rest] = lineDocs({ ...who, openings: big(), message: 'Hi' });
+  assert.equal(rest.length, 0);
+  assert.deepEqual(Object.keys(doc).sort(), ['acceptedAt', 'dismissedAt', 'fromName', 'fromRole', 'fromUid', 'message',
+    'openings', 'readAt', 'sentAt', 'summary', 'toName', 'toUid'].sort());
+  assert.deepEqual(doc.openings, deliveryPayload(big()));
+  assert.equal(doc.summary, '2 openings · 3 chapters · 75 lines');
+});
+
+test('one that doesn’t is cut between lines: none lost, none twice, none too big', () => {
+  const payload = deliveryPayload(big());
+  // (An opening's kid card alone is 6 KB.)
+  const parts = partsOf(payload, 9000);
+  assert.ok(parts.length > 2 && parts.length < 12);
+  assert.ok(parts.every((p) => bytes(p) <= 9000), 'counted in bytes, not letters');
+  assert.deepEqual(parts.flatMap(lineIds), lineIds(payload));
+  for (const p of parts) for (const o of p) assert.ok(o.chapters.length && o.chapters.every((c) => c.variations.length), 'and no empty shells');
+  // Said once: see partsOf.
+  assert.deepEqual(parts.map((p) => p.some((o) => o.freeChapterOrder)), parts.map((_, i) => i === 0));
+  // A line too big for a part still goes, in one of its own.
+  assert.deepEqual(partsOf(payload, 10).map((p) => lineIds(p).length), Array(75).fill(1));
+  assert.ok(PART_BYTES < 1048576 * 0.8, 'well inside what a document holds');
+});
+
+test('a big send: every part passes the deliveries rules, and says which it is', async () => {
+  resetServer();
+  // 900 lines with a page of notes each: more than one document holds.
+  const openings = [{ ...big()[0], chapters: [{ id: 'c1', name: 'All', variations: many('x', 900, 700) }] }];
+  const ids = await sendLines({ ...who, openings, message: 'For the summer' });
+  const docs = ids.map((id) => server.get(`deliveries/${id}`));
+  assert.equal(docs.length, 2);
+  assert.deepEqual(docs.map((x) => [x.part, x.parts, x.summary]), [
+    [1, 2, `Part 1 of 2 · 1 opening · 1 chapter · ${lineIds(docs[0].openings).length} lines`],
+    [2, 2, `Part 2 of 2 · 1 opening · 1 chapter · ${lineIds(docs[1].openings).length} lines`],
+  ]);
+  assert.equal(docs[0].batch, docs[1].batch);
+  for (const x of docs) {
+    assert.ok(Object.keys(x).length < 30 && x.fromUid === 'coach1' && x.toUid === 'student1');
+    assert.ok(bytes(x) < 1048576);
+    assert.deepEqual([x.readAt, x.acceptedAt, x.dismissedAt], [null, null, null]);
+  }
+  assert.equal([...server.keys()].length, 2);
+});
+
+test('a very big send that fails on the way is taken back: all of it or none', async () => {
+  resetServer();
+  const { firestore } = await cloud();
+  const real = firestore.writeBatch;
+  let saves = 0;
+  firestore.writeBatch = (db) => {
+    const batch = real(db);
+    return { ...batch, commit: async () => { saves += 1; if (saves === 2) throw Object.assign(new Error('gone'), { code: 'unavailable' }); await batch.commit(); } };
+  };
+  try {
+    const openings = [{ ...big()[0], chapters: [{ id: 'c1', name: 'All', variations: many('x', 3500, 450) }] }];
+    await assert.rejects(sendLines({ ...who, openings, message: '' }), /gone/);
+    assert.equal(saves, 2);
+    assert.deepEqual([...server.keys()], []);
+  } finally { firestore.writeBatch = real; }
+});
+
+const parted = (max = 9000) => lineDocs({ ...who, openings: big(), message: 'Hi', batch: 'b1', sentAt: 7, max })
+  .map((x, i) => ({ id: `d${i + 1}`, ...x }));
+
+test('the bell shows the parts as the one send they are', () => {
+  const docs = parted();
+  const other = { id: 'z', fromUid: 'coach1', openings: [built()], summary: 'one more' };
+  // (However the server hands them over: they were saved at one moment.)
+  const shown = joinParts([docs[2], other, docs[0], docs[1], ...docs.slice(3)]);
+  assert.deepEqual(shown.map((x) => x.id), ['d1', 'z']);
+  assert.deepEqual(deliveryIds(shown[0]), docs.map((x) => x.id));
+  assert.deepEqual(deliveryIds(shown[1]), ['z']);
+  assert.deepEqual(shown[0].openings, deliveryPayload(big()));
+  assert.deepEqual([shown[0].summary, shown[0].message, shown[0].sentAt, shown[0].acceptedAt], ['2 openings · 3 chapters · 75 lines', 'Hi', 7, null]);
+  assert.equal(shown[1], other, 'anything else is as it was');
+});
+
+test('parts of somebody else’s are never joined to these, and taken ones stay apart', () => {
+  const docs = parted();
+  const forged = { ...docs[1], id: 'evil', fromUid: 'stranger' };
+  assert.deepEqual(joinParts([docs[0], forged]).map((x) => x.id), ['d1', 'evil']);
+  const half = joinParts(docs.map((x, i) => (i === 0 ? { ...x, acceptedAt: 1 } : x)));
+  assert.equal(half.length, 2);
+  assert.deepEqual([half[0].id, Boolean(half[0].acceptedAt), half[0].summary.startsWith('Part 1')], ['d1', true, true]);
+  assert.deepEqual([deliveryIds(half[1]).length, Boolean(half[1].acceptedAt)], [docs.length - 1, false]);
+  assert.equal(joinParts(docs.map((x) => ({ ...x, readAt: 3 })))[0].readAt, 3);
+  assert.equal(joinParts(docs.map((x, i) => ({ ...x, readAt: i ? 3 : null })))[0].readAt, null, 'read when all of them are');
+});
+
+test('taken together or one by one, in either order, it comes to the same', () => {
+  const docs = parted();
+  const empty = { openings: [], players: [] };
+  const once = applyDelivery(empty, joinParts(docs)[0]).openings;
+  assert.deepEqual(once.map((o) => o.chapters.map((c) => [c.id, c.variations.length])), [[['c2', 30], ['c1', 25]], [['c3', 20]]]);
+  const oneByOne = docs.reduce((st, x) => applyDelivery(st, x), empty).openings;
+  assert.deepEqual(oneByOne, once);
+  const backwards = [...docs].reverse().reduce((st, x) => applyDelivery(st, x), empty).openings;
+  assert.deepEqual(new Set(lineIds(backwards)), new Set(lineIds(once)));
+  assert.deepEqual(backwards.find((o) => o.id === 'o1').chapters.map((c) => c.id), ['c2', 'c1'], 'the coach’s order of chapters');
+});
+
+test('an opening they were sent before, under other ids: added to in the app, not doubled', () => {
+  const before = applyDelivery({ openings: [], players: [] }, { openings: deliveryPayload([built({ ownerId: null })]) });
+  const card = built({ id: 'copy', chapters: [{ id: 'copy-c', name: 'main', variations: [
+    { id: 'copy-v', name: 'A', moves: ['d4'] }, { id: 'copy-w', name: 'B', moves: ['d4', 'd5'] }] }] });
+  const [o, ...rest] = applyDelivery(before, { openings: deliveryPayload([card]) }).openings;
+  assert.equal(rest.length, 0);
+  assert.deepEqual([o.id, o.chapters.map((c) => [c.id, c.variations.map((v) => v.id)])], ['o1', [['c1', ['v1', 'copy-w']]]]);
 });
 
 // ---------------------------------------------------------------------------

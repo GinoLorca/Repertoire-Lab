@@ -15,17 +15,19 @@ import {
   joinFolder, subOf, topOf, normalFolder, cleanFolderName,
 } from '../folderTree';
 import { kidArtwork } from '../kidArtwork';
+import { lineUp } from '../give';
 
 // Deliveries are text. Artwork, avatars and photos are stripped rather than
 // sent: they're megabytes, they'd need cross-account Storage permissions to
 // read, and nobody is waiting on a course cover — they're waiting on the
-// moves.
+// moves. (Nor does a field with nothing in it: Firestore refuses the whole
+// document over one `undefined`.)
 function stripImages(value) {
   if (typeof value === 'string') return value.startsWith('data:') ? null : value;
-  if (Array.isArray(value)) return value.map(stripImages);
+  if (Array.isArray(value)) return value.map((v) => stripImages(v) ?? null);
   if (value && typeof value === 'object') {
     const out = {};
-    for (const [k, v] of Object.entries(value)) out[k] = stripImages(v);
+    for (const [k, v] of Object.entries(value)) if (v !== undefined) out[k] = stripImages(v);
     return out;
   }
   return value;
@@ -34,12 +36,17 @@ function stripImages(value) {
 // Progress is personal. A coach sending a chapter they've drilled to level 6
 // shouldn't hand the student their review schedule, or mark lines the student
 // has never seen as learned.
+//
+// A star the coach put there goes. The lack of one doesn't: said out loud
+// (`starred: false`), it would clear the star the student put on their own
+// copy of the line.
+const starIfAny = ({ starred, ...x }) => (starred ? { ...x, starred } : x);
 function asFreshLines(openings) {
   return openings.map((o) => ({
-    ...o,
+    ...starIfAny(o),
     chapters: (o.chapters ?? []).map((c) => ({
-      ...c,
-      variations: (c.variations ?? []).map((v) => ({ ...v, learned: false, srs: null })),
+      ...starIfAny(c),
+      variations: (c.variations ?? []).map((v) => ({ ...starIfAny(v), learned: false, srs: null })),
     })),
   }));
 }
@@ -76,27 +83,168 @@ export function describePayload(openings) {
   return bits.join(' · ') || 'nothing';
 }
 
-export async function sendLines({ to, from, openings, message }) {
-  const c = await cloud();
-  const { collection, addDoc, serverTimestamp } = c.firestore;
+// ---------- A big send, in parts ----------
+//
+// A document holds 1 MB, and a repertoire with its notes can be more: 750
+// lines with eight notes each come to over 800 KB. So what was picked goes as
+// one delivery while it fits, and as several when it doesn't: cut between
+// lines, each part the same opening and chapters with some of their lines,
+// and all of them arrive or none does. The student's bell shows them as the
+// one thing they are (joinParts). An app from before parts shows each by
+// itself, "Part 1 of 3", and taking them one by one comes to the same.
+export const PART_BYTES = 700000;
+// One save takes 10 MB, and a line weighs up to three times as much on its way
+// there (every move is wrapped in its type): four parts at once.
+const PARTS_AT_ONCE = 4;
+
+const encoder = new TextEncoder();
+// (…and the comma after it.)
+const bytesOf = (value) => encoder.encode(JSON.stringify(value)).length + 1;
+
+export function partsOf(payload, max = PART_BYTES) {
+  const parts = [];
+  let part = null;
+  let size = 0;
+  for (const { chapters, ...opening } of payload) {
+    const openingBytes = bytesOf({ ...opening, chapters: [] });
+    // "Arranged by hand" goes with the first of its parts only: said again in
+    // the next, an app that takes them one by one would put that part's
+    // chapters first (lib/backup mergeOpening).
+    const { freeChapterOrder: _order, ...again } = opening;
+    let started = false;
+    let o = null; // this opening, in the part being filled
+    for (const { variations, ...chapter } of chapters ?? []) {
+      const chapterBytes = bytesOf({ ...chapter, variations: [] });
+      let c = null;
+      for (const line of variations ?? []) {
+        const n = bytesOf(line);
+        if (part && size + n + (c ? 0 : chapterBytes) + (o ? 0 : openingBytes) > max) {
+          part = null; o = null; c = null;
+        }
+        if (!part) { part = []; size = 2; parts.push(part); }
+        if (!o) { o = { ...(started ? again : opening), chapters: [] }; part.push(o); size += openingBytes; started = true; }
+        if (!c) { c = { ...chapter, variations: [] }; o.chapters.push(c); size += chapterBytes; }
+        c.variations.push(line);
+        size += n;
+      }
+    }
+  }
+  return parts;
+}
+
+// The delivery documents for a send: one, or one for each part, which then
+// say so (`batch` is what they have in common). `sentAt` is the server's
+// timestamp, passed in so this stays plain.
+export function lineDocs({
+  to, from, openings, message, batch = null, sentAt = null, max = PART_BYTES,
+}) {
   const payload = deliveryPayload(openings);
-  const doc = {
+  const parts = partsOf(payload, max);
+  // (Nothing with a line in it: as it is.)
+  const all = parts.length ? parts : [payload];
+  return all.map((part, i) => ({
     toUid: to.uid,
     toName: to.name ?? '',
     fromUid: from.uid,
     fromName: from.screenName ?? '',
     fromRole: from.role ?? 'coach',
     message: (message ?? '').slice(0, 500),
-    summary: describePayload(payload),
-    openings: payload,
-    sentAt: serverTimestamp(),
+    summary: `${all.length > 1 ? `Part ${i + 1} of ${all.length} · ` : ''}${describePayload(part)}`,
+    openings: part,
+    ...(all.length > 1 ? { batch, part: i + 1, parts: all.length } : {}),
+    sentAt,
     readAt: null,
     acceptedAt: null,
     dismissedAt: null,
-  };
-  const ref = await addDoc(collection(c.db, 'deliveries'), doc);
-  return ref.id;
+  }));
 }
+
+// Sends it. Returns the ids of the deliveries it went as — one, nearly always.
+export async function sendLines({ to, from, openings, message }) {
+  const c = await cloud();
+  const {
+    collection, addDoc, doc, writeBatch, deleteDoc, serverTimestamp,
+  } = c.firestore;
+  const docs = lineDocs({
+    to, from, openings, message, sentAt: serverTimestamp(),
+    batch: Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
+  });
+  if (docs.length === 1) return [(await addDoc(collection(c.db, 'deliveries'), docs[0])).id];
+  const sent = [];
+  try {
+    for (let i = 0; i < docs.length; i += PARTS_AT_ONCE) {
+      const save = writeBatch(c.db);
+      const these = docs.slice(i, i + PARTS_AT_ONCE).map((d) => {
+        const ref = doc(collection(c.db, 'deliveries'));
+        save.set(ref, d);
+        return ref;
+      });
+      await save.commit();
+      sent.push(...these);
+    }
+  } catch (err) {
+    // All of it or none of it: what did get there is taken back.
+    await Promise.all(sent.map((ref) => deleteDoc(ref).catch(() => {})));
+    throw err;
+  }
+  return sent.map((ref) => ref.id);
+}
+
+const isPart = (d) => typeof d?.batch === 'string' && d.parts > 1 && Array.isArray(d.openings);
+
+// The parts of one opening, chapter by chapter and line by line, back in one.
+function rejoined(openings) {
+  const out = [];
+  for (const o of openings) {
+    const have = out.find((x) => x.id === o.id);
+    if (!have) { out.push({ ...o, chapters: [...(o.chapters ?? [])] }); continue; }
+    for (const c of o.chapters ?? []) {
+      const at = have.chapters.findIndex((x) => x.id === c.id);
+      if (at < 0) have.chapters.push(c);
+      else {
+        const half = have.chapters[at];
+        have.chapters[at] = { ...half, variations: [...(half.variations ?? []), ...(c.variations ?? [])] };
+      }
+    }
+  }
+  return out;
+}
+
+// Deliveries as the bell shows them: the parts of one send as a single one,
+// where the first of them was. It stands for all of them — `ids`, for marking
+// each one read, taken or not now. Parts taken already (one by one, in an app
+// from before this) and parts still waiting stay apart.
+export function joinParts(deliveries) {
+  const out = [];
+  const sends = new Map();
+  for (const d of deliveries ?? []) {
+    if (!isPart(d)) { out.push(d); continue; }
+    const key = `${d.fromUid}|${d.batch}|${d.acceptedAt ? 'taken' : 'waiting'}`;
+    if (sends.has(key)) { sends.get(key).push(d); continue; }
+    const parts = [d];
+    sends.set(key, parts);
+    out.push(parts);
+  }
+  return out.map((parts) => {
+    if (!Array.isArray(parts)) return parts;
+    if (parts.length === 1) return parts[0];
+    const inOrder = [...parts].sort((a, b) => a.part - b.part);
+    const openings = rejoined(inOrder.flatMap((d) => d.openings));
+    const all = (field) => (inOrder.every((d) => d[field]) ? inOrder[0][field] : null);
+    return {
+      ...inOrder[0],
+      ids: inOrder.map((d) => d.id),
+      openings,
+      summary: describePayload(openings),
+      readAt: all('readAt'),
+      acceptedAt: all('acceptedAt'),
+      dismissedAt: all('dismissedAt'),
+    };
+  });
+}
+
+// Every document a delivery in the bell stands for.
+export const deliveryIds = (d) => d.ids ?? [d.id];
 
 // Everything addressed to this account that hasn't been dealt with, live.
 export async function watchInbox(uid, onChange) {
@@ -133,6 +281,15 @@ export async function dismissDelivery(id) {
   await updateDoc(doc(c.db, 'deliveries', id), { dismissedAt: serverTimestamp() });
 }
 
+// The openings in a delivery as they go into this app. They're the student's
+// own from here, so nobody else's: a delivery sent before deliveryPayload
+// cleared the owner still carries the coach's card id, and it's cleared on the
+// way in. And one the student has already, under other ids — sent from the
+// coach's own repertoire before, from the student's card now — takes the ids
+// it has here (lib/give lineUp), so it's added to instead of doubled.
+export const arrivingOpenings = (state, delivery) => (Array.isArray(delivery?.openings)
+  ? lineUp(state?.openings, asTheirOwn(delivery.openings)) : []);
+
 // Folds a delivery into the local repertoire. Same merge as Restore and sync:
 // new lines arrive, existing ones take the coach's corrections, and the
 // student's own progress is never rolled back.
@@ -143,10 +300,7 @@ export function applyDelivery(state, delivery) {
   if (isAnyLesson(delivery)) return state;
   // The coach's arrangement is the newer one: lines they've since sent to a
   // sub-variation arrive there, once, with the student's progress on them.
-  // A delivery sent before deliveryPayload cleared the owner still carries
-  // the coach's card id, so it's cleared here as well, on the way in.
-  const openings = Array.isArray(delivery.openings) ? asTheirOwn(delivery.openings) : [];
-  return mergeBackup(state, { openings }, { structure: 'incoming' });
+  return mergeBackup(state, { openings: arrivingOpenings(state, delivery) }, { structure: 'incoming' });
 }
 
 // A lesson is marked taken in a way only an app that knows lessons writes —

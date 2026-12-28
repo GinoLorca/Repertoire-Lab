@@ -689,7 +689,9 @@ button.cv-name:hover svg { color: var(--accent); }
 
 /* Handing openings to students. */
 .share-modal { max-width: 720px; }
-.share-cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin: 12px 0; }
+.share-from { align-self: flex-start; max-width: 100%; }
+.share-from select { min-width: 0; }
+.share-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin: 12px 0; }
 .share-col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .share-list {
   max-height: 260px; overflow-y: auto;
@@ -728,7 +730,7 @@ button.cv-name:hover svg { color: var(--accent); }
   display: flex; flex-direction: column; gap: 3px; font-size: 13px;
 }
 @media (max-width: 620px) {
-  .share-cols { grid-template-columns: 1fr; }
+  .share-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* The Lab notebook under the analysis board. */
@@ -3374,9 +3376,61 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 
 /* ---------- Picking what to send a student ---------- */
 
-.send-modal { max-width: 640px; max-height: 88vh; display: flex; flex-direction: column; }
+.send-modal {
+  /* 100%: never taller than what's on screen with an iPhone's bars showing. */
+  max-width: 640px; max-height: min(88vh, 100%); display: flex; flex-direction: column; gap: 0; overflow-y: auto;
+}
+.send-modal.share-modal { max-width: 720px; max-height: 100%; }
+/* What's above the buttons scrolls; the buttons stay. (Beside each other, not one over the other: some themes draw a
+   frame inside the window's edge, and it shows all the way round.) */
+.send-body {
+  flex: 0 1 auto; min-height: 96px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+  margin: -14px -22px 0; padding: 14px 22px;
+}
+.send-body > *, .send-foot { flex-shrink: 0; }
+.send-body .pick-tree, .send-body .share-cols { margin: 0; }
+.send-foot { padding-top: 12px; border-top: 1px solid var(--border); }
+.send-modal .page-head, .send-modal .page-head h2, .send-modal .settings-row { margin: 0; }
+.modal .send-foot p.hint { margin-bottom: 10px; color: var(--red); overflow-wrap: anywhere; }
+.send-foot .modal-actions { align-items: center; }
+.send-foot .send-sum { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  /* What's going on a line of its own, not squeezed beside the buttons. */
+  .send-foot .modal-actions { flex-wrap: wrap; }
+  .send-foot .send-sum { flex: 1 0 100%; }
+}
+/* From whose repertoire (SendToStudent). */
+.send-from { font-size: 14px; font-weight: 600; color: var(--text); }
+.send-from select { flex: 0 1 auto; min-width: 0; max-width: 100%; font-weight: 400; }
+/* The copy on the student's card, and lines they have in another version. */
+.send-copy .give-app { padding: 0; align-items: flex-start; color: var(--text); }
+.send-copy .give-app input { flex: 0 0 auto; width: 16px; height: 16px; margin: 1px 0 0; accent-color: var(--accent); }
+.send-copy-count { margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.send-differs {
+  margin-top: 8px; padding: 9px 12px; font-size: 13.5px;
+  border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 8px; background: var(--card);
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+}
+.send-differs p { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
+.send-differs label { display: flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 600; }
+.send-differs input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+/* Another student's name in what's going (NameQuestion). */
+.name-q-list {
+  list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.name-q-list li { padding: 9px 12px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.name-q-list li:last-child { border-bottom: none; }
+.name-q-where { display: block; font-size: 12px; color: var(--muted); }
+.name-q-text { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; }
+.name-q mark {
+  padding: 0 3px; border-radius: 4px; font-weight: 700; color: var(--text);
+  background: color-mix(in srgb, var(--amber) 38%, transparent);
+}
+.name-q .name-q-actions { flex-wrap: wrap; }
 .pick-tree {
-  flex: 1; min-height: 160px; max-height: 42vh; overflow-y: auto;
+  max-height: 42vh; overflow-y: auto;
   background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 8px; margin: 12px 0;
 }

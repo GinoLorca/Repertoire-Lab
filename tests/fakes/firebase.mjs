@@ -15,6 +15,12 @@ export const log = globalThis.__fakeLog ??= [];
 const clone = (v) => structuredClone(v);
 const device = () => deviceContext.getStore()?.device ?? 'default';
 const ref = (_db, ...segs) => ({ path: segs.join('/') });
+// doc(collection): a new document's place, under an id of the database's choosing.
+const docRef = (parent, ...segs) => {
+  if (segs.length || !parent?.path) return ref(parent, ...segs);
+  autoIds += 1;
+  return { path: `${parent.path}/auto${autoIds}`, id: `auto${autoIds}` };
+};
 const snapOf = (path) => {
   const d = server.get(path);
   return { exists: () => d !== undefined, data: () => clone(d), id: path.split('/').pop(), metadata: { fromCache: false } };
@@ -50,7 +56,7 @@ const serverRead = () => {
 
 const firestore = {
   collection: ref,
-  doc: ref,
+  doc: docRef,
   query: (r) => r,
   where: () => null,
   getDocsFromServer: async (r) => { await tick(); serverRead(); return { docs: docsUnder(r.path) }; },
@@ -68,6 +74,14 @@ const firestore = {
   },
   updateDoc: async (r, data) => { server.set(r.path, { ...(server.get(r.path) ?? {}), ...clone(data) }); },
   deleteDoc: async (r) => { server.delete(r.path); },
+  // Several documents saved together, or none of them.
+  writeBatch: () => {
+    const writes = [];
+    return {
+      set: (r, data) => { writes.push([r.path, clone(data)]); },
+      commit: async () => { online(); for (const [path, data] of writes) write(path, data); },
+    };
+  },
   serverTimestamp: () => Date.now(),
   runTransaction: async (_db, fn) => {
     online();

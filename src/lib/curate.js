@@ -20,14 +20,16 @@ export const GUIDE_NAME = 'Quickstarter Guide';
 
 const norm = (s) => String(s ?? '').trim().toLowerCase();
 export const sameName = (a, b) => norm(a) === norm(b);
+// Where a line starts, and its moves.
+export const movesKey = (v) => `${v.startFen ? fen4(v.startFen) : ''}|${(v.moves ?? []).join(' ')}`;
 // The same line: the same name, start and moves (the reducer's own test).
-export const lineKey = (v) => `${norm(v.name)}|${v.startFen ? fen4(v.startFen) : ''}|${(v.moves ?? []).join(' ')}`;
+export const lineKey = (v) => `${norm(v.name)}|${movesKey(v)}`;
 
 const isCoachOwn = (o) => (o.ownerId ?? null) === null;
 
 // A copy of one of the coach's lines for a student: its moves, notes, badges,
 // arrows and themes; progress of its own.
-function freshLine(v, newId) {
+export function freshLine(v, newId) {
   return {
     ...v,
     id: newId(),

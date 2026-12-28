@@ -15,6 +15,7 @@ import { arrangeTop, arrangeFolder, gatherIntoFolder } from './lib/chapterOrder'
 import { sendToChapter } from './lib/chapterTransfer';
 import { curateInto, reorganise } from './lib/curate';
 import { collectionPlan } from './lib/collectionCopy';
+import { giveInto } from './lib/give';
 import { withSpot } from './lib/videoSpots';
 import {
   videosOf, addVideo, replaceVideo, removeVideo, withVideoCloud, withVideoTitle, linkLine,
@@ -523,6 +524,16 @@ function reduce(state, action) {
       const items = collectionPlan(s.openings, { tag, from, to }).lines.filter((l) => l.there)
         .map((l) => ({ chapterId: l.there.chapter.id, variationId: l.there.variation.id }));
       return items.length ? reduce(s, { type: 'tagLines', tag, items }) : s;
+    }
+    // Picked lines into a student's repertoire from yours, or from another
+    // student's (lib/give.js — the Send window, the Library's Copy from…):
+    // like copyOpeningsToPlayers, but a line they have in another version can
+    // be brought up to date (`replace`), and the other student's name in the
+    // notes can become this one's (`names`, `swap`). `ids`: the ids the window
+    // gave things when it worked the copy out — what it sends to their app.
+    case 'giveLines': {
+      const { openings } = giveInto(state.openings, action, uid);
+      return openings === state.openings ? state : { ...state, openings };
     }
     case 'importOpeningsForPlayer': {
       const arriving = action.openings.map((o) => {

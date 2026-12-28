@@ -41,6 +41,7 @@ import PlayerInsights from './PlayerInsights';
 import { PLAYER_TABS } from '../lib/routes';
 import { ARCADE_TABS } from '../lib/positionsTab';
 import { lineFor as lineToOpen } from '../lib/curate';
+import { giveSources } from '../lib/give';
 import { parseDoc, docFromGame, docIsEmpty } from '../lib/analysisDoc';
 import { seedFor } from '../lib/studioSeed';
 import ReviewsInProgress from './ReviewsInProgress';
@@ -596,18 +597,12 @@ function PlayerPage({
   const index = sorted ? positionIndexFor(state.openings, book) : null;
   // For a button pressed in that moment: the index, whatever it takes.
   const indexNow = () => index ?? positionIndexFor(state.openings, book);
-  // What's on offer to send: the lines built for this student, and the coach's
-  // own repertoire — a coach teaching their own openings shouldn't have to
-  // copy them into the student's file first just to send them.
-  const sendable = useMemo(() => {
-    const theirs = myOpenings;
-    const mine = state.openings.filter((o) => (o.ownerId ?? null) === null);
-    // An opening with no lines in it can't be sent, so it shouldn't count
-    // towards whether there's anything to send.
-    return [...theirs, ...mine].filter(
-      (o) => o.chapters.some((c) => (c.variations ?? []).length > 0),
-    );
-  }, [myOpenings, state.openings]);
+  // Whether there's anything to send: lines built for this student, the
+  // coach's own, or another student's (SendToStudent asks from whose).
+  const canSend = useMemo(
+    () => giveSources(state.openings, state.players, player.id).length > 0,
+    [state.openings, state.players, player.id],
+  );
   const viewingGame = player.games.find((g) => g.id === viewingGameId);
 
   // Favorites and themes the coach has starred/tagged inside this student's
@@ -976,7 +971,7 @@ function PlayerPage({
                 {' · '}shows automatically when you analyze one of their games below
               </div>
             </div>
-            {me && sendable.length > 0 && (
+            {me && canSend && (
               <button
                 className="small primary"
                 title={`Pick openings, chapters or single lines and send them straight to ${player.name}'s app`}
@@ -1207,7 +1202,6 @@ function PlayerPage({
 
       {sending && me && (
         <SendToStudent
-          openings={sendable}
           from={me}
           student={player}
           // Typed once, then remembered on the student's own record — a coach

@@ -27,7 +27,10 @@ import {
 } from '../components/Icons';
 import SendToStudent from '../components/SendToStudent';
 import CurateLines from '../components/CurateLines';
+import NameQuestion from '../components/NameQuestion';
 import { GUIDE_NAME, guidePlan } from '../lib/curate';
+import { giveSources, giveInto, nameMentions } from '../lib/give';
+import { subsetOf } from '../lib/cloud/share';
 import { fullBackup } from '../lib/backup';
 import { cloudConfigured } from '../lib/cloud/config';
 import { watchAuth } from '../lib/cloud/auth';
@@ -871,9 +874,11 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
   const [scope, setScope] = useState('me');
   useEffect(() => { if (initialScope) setScope(initialScope); }, [initialScope]);
   const students = state.players.filter((p) => p.kind === 'student');
-  // Your own openings stay in view regardless of which repertoire is on screen —
-  // they're the source when handing lines to a student.
-  const myOpenings = state.openings.filter((o) => (o.ownerId ?? null) === null);
+  // Whose lines there are to copy into a student's repertoire (or, with none in
+  // particular, into anyone's): yours and the other students', whichever
+  // repertoire is on screen, where there's somebody to have them.
+  const shareFrom = (toId) => giveSources(state.openings, state.players, toId)
+    .filter((x) => !x.own && students.some((s) => (toId ? s.id === toId : s.id !== x.id)));
   const openings = state.openings.filter((o) => (o.ownerId ?? null) === (scope === 'me' ? null : scope));
   const scopedStudent = scope !== 'me' ? students.find((p) => p.id === scope) : null;
   // A student's openings not yet laid out as curated chapters: what
@@ -1065,16 +1070,17 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
             now does it from Coaches Corner instead of by sending a file. */}
         {/* Students who play their coach's lines shouldn't need them typed in
             again. From your own page this hands openings to any number of
-            students at once; from a student's page it pulls yours in. */}
-        {(myOpenings.length > 0 && students.length > 0) && (
+            students at once; from a student's page it pulls yours in, or
+            another student's — whose is asked in the window. */}
+        {shareFrom(scopedStudent?.id ?? null).length > 0 && (
           <button
             className="ghost"
             title={scopedStudent
-              ? `Copy openings from your own repertoire into ${scopedStudent.name}'s`
-              : 'Copy openings from your repertoire into one or more students’'}
+              ? `Copy openings into ${scopedStudent.name}'s repertoire, from yours or another student's`
+              : 'Copy openings into one or more students’ repertoires, from yours or another student’s'}
             onClick={() => setModal({ kind: 'shareRepertoire', target: scopedStudent?.id ?? null })}
           >
-            <UsersIcon size={15} /> {scopedStudent ? 'Copy from mine' : 'Give to students'}
+            <UsersIcon size={15} /> {scopedStudent ? 'Copy from…' : 'Give to students'}
           </button>
         )}
         {guideFor.length > 0 && (
@@ -1998,13 +2004,13 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
 
       {modal?.kind === 'shareRepertoire' && (
         <ShareRepertoire
-          myOpenings={myOpenings}
+          sources={shareFrom(modal.target)}
           students={students}
           allOpenings={state.openings}
           lockedTo={modal.target}
           onClose={() => setModal(null)}
-          onCopy={({ variationIds, playerIds }) => {
-            dispatch({ type: 'copyOpeningsToPlayers', variationIds, playerIds });
+          onCopy={(gives) => {
+            for (const give of gives) dispatch({ type: 'giveLines', ...give });
             setModal(null);
           }}
         />
@@ -2246,7 +2252,8 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
   );
 }
 
-// Handing a coach's lines to students who play the same repertoire.
+// Handing lines to students: yours, to students who play your repertoire, or
+// another student's, to start a new one off with what worked for them.
 //
 // It copies rather than links, because the two have to be able to diverge: a
 // student's notes, their progress and any edits made for them are theirs, and
@@ -2256,14 +2263,26 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
 // way to tick a lot of them at once, which is why the checkboxes above them are
 // derived from what's selected underneath rather than being selections of their
 // own.
-function ShareRepertoire({ myOpenings, students, allOpenings, lockedTo, onClose, onCopy }) {
-  const everyLine = React.useMemo(() => myOpenings.flatMap(
+//
+// What a copy takes and leaves is lib/give.js. Lines a student has already,
+// in whatever version, are left as they are.
+function ShareRepertoire({ sources, students, allOpenings, lockedTo, onClose, onCopy }) {
+  const [fromId, setFromId] = useState(() => sources[0]?.id ?? null);
+  const source = sources.find((x) => x.id === fromId) ?? sources[0] ?? { id: null, name: null, openings: [] };
+  const everyLine = React.useMemo(() => source.openings.flatMap(
     (o) => o.chapters.flatMap((c) => c.variations.map((v) => v.id)),
-  ), [myOpenings]);
-  const [selected, setSelected] = useState(() => new Set(everyLine));
-  const [playerIds, setPlayerIds] = useState(() => (lockedTo ? [lockedTo] : []));
+  ), [source.openings]);
+  // Everything, to begin with; each repertoire keeps its own ticks.
+  const [ticks, setTicks] = useState({});
+  const selected = React.useMemo(() => ticks[source.id ?? ''] ?? new Set(everyLine), [ticks, source.id, everyLine]);
+  const setSelected = (next) => setTicks((t) => ({ ...t, [source.id ?? '']: typeof next === 'function' ? next(selected) : next }));
+  const [ticked, setPlayerIds] = useState(() => (lockedTo ? [lockedTo] : []));
+  // Never whoever they come from.
+  const others = students.filter((s) => s.id !== source.id);
+  const playerIds = ticked.filter((id) => id !== source.id);
   const [open, setOpen] = useState({}); // which openings/chapters are expanded
-  useBackGuard(true, onClose);
+  const [asking, setAsking] = useState(null); // where the other student's name comes up
+  useBackGuard(true, asking ? () => setAsking(null) : onClose);
 
   const setMany = (ids, on) => setSelected((prev) => {
     const next = new Set(prev);
@@ -2293,158 +2312,192 @@ function ShareRepertoire({ myOpenings, students, allOpenings, lockedTo, onClose,
 
   const toggleOpen = (key) => setOpen((o) => ({ ...o, [key]: !o[key] }));
 
-  // What each student will actually receive, counted the same way the reducer
-  // does it, so the button isn't a leap of faith.
-  const summary = playerIds.map((pid) => {
-    const student = students.find((s) => s.id === pid);
-    const theirs = allOpenings.filter((o) => (o.ownerId ?? null) === pid);
-    const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-    let lines = 0;
-    for (const o of myOpenings) {
-      const mine = theirs.find((t) => same(t.name, o.name));
-      for (const c of o.chapters) {
-        const picked = c.variations.filter((v) => selected.has(v.id));
-        if (picked.length === 0) continue;
-        const theirChapter = mine?.chapters.find((x) => same(x.name, c.name));
-        if (!theirChapter) { lines += picked.length; continue; }
-        const have = new Set(theirChapter.variations.map((v) => v.name.trim().toLowerCase()));
-        lines += picked.filter((v) => !have.has(v.name.trim().toLowerCase())).length;
-      }
-    }
-    return { name: student?.name ?? 'Student', lines };
-  });
+  // What each student would receive: the copy itself, worked out before it's
+  // made, so the button isn't a leap of faith.
+  const variationIds = React.useMemo(() => everyLine.filter((id) => selected.has(id)), [everyLine, selected]);
+  const gives = React.useMemo(() => playerIds.map((to) => {
+    const student = students.find((s) => s.id === to);
+    return { to, variationIds, names: source.name ? { was: source.name, now: student?.name ?? '' } : null };
+  }), [playerIds.join(), variationIds, source.name, students]);
+  const summary = React.useMemo(() => gives.map((give) => {
+    const { openings, lines } = giveInto(allOpenings, give, uid);
+    const count = (was) => lines.filter((l) => l.was === was).length;
+    return {
+      id: give.to, name: give.names?.now ?? students.find((s) => s.id === give.to)?.name ?? 'Student',
+      openings, lines, fresh: count('new'), same: count('same'), differs: count('differs'),
+    };
+  }), [gives, allOpenings, students]);
 
-  const ready = selected.size > 0 && playerIds.length > 0;
+  const ready = variationIds.length > 0 && playerIds.length > 0;
+
+  const copy = () => {
+    // Another student's name in what they'd be given: shown before it's theirs.
+    const found = summary.map((x) => (source.name ? nameMentions(
+      subsetOf(x.openings.filter((o) => o.ownerId === x.id), new Set(x.lines.map((l) => l.to))), source.name, x.name,
+    ) : [])).sort((a, b) => b.length - a.length)[0];
+    if (found?.length) setAsking(found); else onCopy(gives);
+  };
+
+  if (asking) {
+    return (
+      <div className="modal-overlay" onClick={() => setAsking(null)}>
+        <NameQuestion
+          mentions={asking}
+          was={source.name}
+          now={summary.map((x) => x.name)}
+          onBack={() => setAsking(null)}
+          onKeep={() => onCopy(gives)}
+          onSwap={() => onCopy(gives.map((give) => ({ ...give, swap: true })))}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal share-modal" onClick={(e) => e.stopPropagation()}>
-        <h3>Give your lines to students</h3>
-        <p className="hint">
-          Tick a whole opening, a chapter, or single lines. The moves, comments and badges are
-          copied across; progress isn't — recall belongs to whoever does the practicing. After this
-          the two repertoires are completely separate: editing one never touches the other.
-        </p>
+      <div className="modal send-modal share-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="send-body">
+          <h3>{lockedTo ? `Copy into ${students.find((s) => s.id === lockedTo)?.name ?? 'their'}’s repertoire` : 'Give lines to students'}</h3>
+          <p className="hint">
+            Tick a whole opening, a chapter, or single lines. The moves, comments and badges are
+            copied across; progress isn't — recall belongs to whoever does the practicing. After this
+            the two repertoires are completely separate: editing one never touches the other.
+          </p>
+          {sources.length > 1 && (
+            <label className="curate-from send-from share-from">
+              From
+              <select value={source.id ?? ''} onChange={(e) => setFromId(e.target.value || null)}>
+                {sources.map((x) => (
+                  <option key={x.id ?? ''} value={x.id ?? ''}>{x.id === null ? 'My repertoire' : `${x.name}’s`}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
-        <div className="share-cols">
-          <div className="share-col">
-            <div className="share-col-head">
-              <strong>Lines</strong>
-              <span className="muted-note">{selected.size} of {everyLine.length}</span>
-              <button
-                className="small ghost"
-                onClick={() => setSelected(selected.size === everyLine.length ? new Set() : new Set(everyLine))}
-              >
-                {selected.size === everyLine.length ? 'None' : 'All'}
-              </button>
-            </div>
-            <div className="share-list share-tree">
-              {myOpenings.map((o) => {
-                const openingLines = o.chapters.flatMap((c) => c.variations.map((v) => v.id));
-                if (openingLines.length === 0) return null;
-                const oKey = `o:${o.id}`;
-                return (
-                  <div key={o.id} className="tree-opening">
-                    <div className="tree-row">
-                      <button className="tree-caret" onClick={() => toggleOpen(oKey)}>
-                        {open[oKey] ? '▾' : '▸'}
-                      </button>
-                      <Tri ids={openingLines} />
-                      <span className="tree-name"><strong>{o.name}</strong></span>
-                      <span className="muted-note">{openingLines.length}</span>
-                    </div>
-                    {open[oKey] && o.chapters.map((c) => {
-                      const chapterLines = c.variations.map((v) => v.id);
-                      if (chapterLines.length === 0) return null;
-                      const cKey = `c:${c.id}`;
-                      return (
-                        <div key={c.id} className="tree-chapter">
-                          <div className="tree-row">
-                            <button className="tree-caret" onClick={() => toggleOpen(cKey)}>
-                              {open[cKey] ? '▾' : '▸'}
-                            </button>
-                            <Tri ids={chapterLines} />
-                            <span className="tree-name">{c.name}</span>
-                            <span className="muted-note">{chapterLines.length}</span>
-                          </div>
-                          {open[cKey] && c.variations.map((v) => (
-                            <label key={v.id} className="tree-row tree-line">
-                              <input
-                                type="checkbox"
-                                checked={selected.has(v.id)}
-                                onChange={() => setMany([v.id], !selected.has(v.id))}
-                              />
-                              <span className="tree-name">{v.name}</span>
-                              <span className="muted-note">{v.moves.length}</span>
-                            </label>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="share-col">
-            <div className="share-col-head">
-              <strong>Students</strong>
-              {!lockedTo && (
+          <div className="share-cols">
+            <div className="share-col">
+              <div className="share-col-head">
+                <strong>Lines</strong>
+                <span className="muted-note">{variationIds.length} of {everyLine.length}</span>
                 <button
                   className="small ghost"
-                  onClick={() => setPlayerIds(
-                    playerIds.length === students.length ? [] : students.map((s) => s.id),
-                  )}
+                  onClick={() => setSelected(variationIds.length === everyLine.length ? new Set() : new Set(everyLine))}
                 >
-                  {playerIds.length === students.length ? 'None' : 'All'}
+                  {variationIds.length === everyLine.length ? 'None' : 'All'}
                 </button>
-              )}
+              </div>
+              <div className="share-list share-tree">
+                {source.openings.map((o) => {
+                  const openingLines = o.chapters.flatMap((c) => c.variations.map((v) => v.id));
+                  if (openingLines.length === 0) return null;
+                  const oKey = `o:${o.id}`;
+                  return (
+                    <div key={o.id} className="tree-opening">
+                      <div className="tree-row">
+                        <button className="tree-caret" onClick={() => toggleOpen(oKey)}>
+                          {open[oKey] ? '▾' : '▸'}
+                        </button>
+                        <Tri ids={openingLines} />
+                        <span className="tree-name"><strong>{o.name}</strong></span>
+                        <span className="muted-note">{openingLines.length}</span>
+                      </div>
+                      {open[oKey] && o.chapters.map((c) => {
+                        const chapterLines = c.variations.map((v) => v.id);
+                        if (chapterLines.length === 0) return null;
+                        const cKey = `c:${c.id}`;
+                        return (
+                          <div key={c.id} className="tree-chapter">
+                            <div className="tree-row">
+                              <button className="tree-caret" onClick={() => toggleOpen(cKey)}>
+                                {open[cKey] ? '▾' : '▸'}
+                              </button>
+                              <Tri ids={chapterLines} />
+                              <span className="tree-name">{c.name}</span>
+                              <span className="muted-note">{chapterLines.length}</span>
+                            </div>
+                            {open[cKey] && c.variations.map((v) => (
+                              <label key={v.id} className="tree-row tree-line">
+                                <input
+                                  type="checkbox"
+                                  checked={selected.has(v.id)}
+                                  onChange={() => setMany([v.id], !selected.has(v.id))}
+                                />
+                                <span className="tree-name">{v.name}</span>
+                                <span className="muted-note">{v.moves.length}</span>
+                              </label>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <div className="share-list">
-              {students.map((s) => (
-                <label key={s.id} className={`share-item${lockedTo && lockedTo !== s.id ? ' dimmed' : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={playerIds.includes(s.id)}
-                    disabled={!!lockedTo && lockedTo !== s.id}
-                    onChange={() => setPlayerIds(
-                      playerIds.includes(s.id)
-                        ? playerIds.filter((x) => x !== s.id)
-                        : [...playerIds, s.id],
+
+            <div className="share-col">
+              <div className="share-col-head">
+                <strong>Students</strong>
+                {!lockedTo && (
+                  <button
+                    className="small ghost"
+                    onClick={() => setPlayerIds(
+                      playerIds.length === others.length ? [] : others.map((s) => s.id),
                     )}
-                  />
-                  <span><strong>{s.name}</strong></span>
-                </label>
+                  >
+                    {playerIds.length === others.length ? 'None' : 'All'}
+                  </button>
+                )}
+              </div>
+              <div className="share-list">
+                {others.map((s) => (
+                  <label key={s.id} className={`share-item${lockedTo && lockedTo !== s.id ? ' dimmed' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={playerIds.includes(s.id)}
+                      disabled={!!lockedTo && lockedTo !== s.id}
+                      onChange={() => setPlayerIds(
+                        playerIds.includes(s.id)
+                          ? playerIds.filter((x) => x !== s.id)
+                          : [...playerIds, s.id],
+                      )}
+                    />
+                    <span><strong>{s.name}</strong></span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {summary.length > 0 && (
+            <div className="share-summary">
+              {summary.map((s) => (
+                <div key={s.id}>
+                  <strong>{s.name}</strong>{' '}
+                  <span className="muted-note">
+                    {s.fresh === 0
+                      ? 'already has every line you\u2019ve picked'
+                      : `gets ${s.fresh} new line${s.fresh === 1 ? '' : 's'}`}
+                    {s.fresh > 0 && s.same + s.differs > 0 && ` \u00b7 ${s.same + s.differs} already there`}
+                    {s.differs > 0 && ` \u00b7 ${s.differs} with other notes or moves, left as ${s.differs === 1 ? 'it is' : 'they are'}`}
+                  </span>
+                </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
 
-        {summary.length > 0 && (
-          <div className="share-summary">
-            {summary.map((s) => (
-              <div key={s.name}>
-                <strong>{s.name}</strong>{' '}
-                <span className="muted-note">
-                  {s.lines === 0
-                    ? 'already has every line you\u2019ve picked'
-                    : `gets ${s.lines} new line${s.lines === 1 ? '' : 's'}`}
-                </span>
-              </div>
-            ))}
+        <div className="send-foot">
+          <div className="modal-actions">
+            <button onClick={onClose}>Cancel</button>
+            <button
+              className="primary"
+              disabled={!ready}
+              onClick={copy}
+            >
+              Copy across
+            </button>
           </div>
-        )}
-
-        <div className="modal-actions">
-          <button onClick={onClose}>Cancel</button>
-          <button
-            className="primary"
-            disabled={!ready}
-            onClick={() => onCopy({ variationIds: [...selected], playerIds })}
-          >
-            Copy across
-          </button>
         </div>
       </div>
     </div>
