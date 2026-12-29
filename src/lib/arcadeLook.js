@@ -27,12 +27,14 @@ import { useStore } from '../store';
 import { boardColors, squareOutlinesOn } from './theme';
 import { profileOf } from './arrowProfiles';
 import { drawnByTrees } from './pieceStyles';
+import { osPref } from './spaceStation';
 
 // A piece ink a theme gives as var(--x, #colour) (Uptown, Court Cards) goes
 // across as the plain colour after the comma: the frame can't see --x.
 const plain = (c) => (typeof c === 'string' ? (c.match(/^var\(--[\w-]+,\s*([^()]+)\)$/)?.[1] ?? c).trim() : null);
 
-export function currentLook(settings) {
+// inPage: the frame is one part of a page that shows this app's own sky (a player's tabs), not a screen of its own.
+export function currentLook(settings, { inPage = false } = {}) {
   const root = document.documentElement;
   const skin = root.dataset.skin || 'custom';
   const theme = root.dataset.theme === 'light' ? 'light' : 'dark';
@@ -55,6 +57,9 @@ export function currentLook(settings) {
     // Stained Glass's weather as it is here, already decided (lib/glassLight.js writes it on <html> as data-sg-wx:
     // clear, partly, cloudy, rain or snow), so the review shows the same sky and never asks for it itself
     weather: skin === 'glass' ? (root.dataset.sgWx || 'clear') : undefined,
+    // Outer Space's space station, as it's set here (Settings → Themes → Space station); with Theme wallpaper off, none,
+    // and none in a frame inside a page either: one Earth is drawn at a time, this app's
+    station: skin === 'outerspace' ? (inPage || settings?.skinWallpaper === false ? 'off' : osPref(settings)) : undefined,
     colors: {
       accent: v('--accent'),
       bg: v('--bg'),
@@ -73,16 +78,16 @@ export function currentLook(settings) {
 }
 
 // api: () => the frame's window.__rlReview (or null); ready: the frame said so.
-export function useArcadeLook(api, ready) {
+export function useArcadeLook(api, ready, { inPage = false } = {}) {
   const { state } = useStore();
   useEffect(() => {
     if (!ready) return undefined;
-    const push = () => { try { api()?.look?.(currentLook(state.settings)); } catch { /* frame gone */ } };
+    const push = () => { try { api()?.look?.(currentLook(state.settings, { inPage })); } catch { /* frame gone */ } };
     push();
     const watch = new MutationObserver(push);
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'data-theme', 'data-pset', 'style', 'data-sg-wx'] });
     return () => watch.disconnect();
-  }, [ready, state.settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, state.settings, inPage]); // eslint-disable-line react-hooks/exhaustive-deps
   // The arrow colour profile too: one setting for both apps' boards. One
   // picked inside the frame comes back as its 'arrowProfile' message
   // (onArcadeArrows), and is kept here.

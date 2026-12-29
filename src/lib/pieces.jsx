@@ -43,11 +43,16 @@ const paint = (style, light, dark) => {
   return out;
 };
 
-function render(node, light, dark, key, viewBox) {
+// `color` (a theme whose tint is worked into the drawings: LIT, below) gives every color as the theme's filter would show it.
+function render(node, light, dark, key, viewBox, color) {
   if (node == null || typeof node !== 'object') return node;
-  if (Array.isArray(node)) return node.map((n, i) => render(n, light, dark, i));
+  if (Array.isArray(node)) return node.map((n, i) => render(n, light, dark, i, undefined, color));
   const props = { ...node.p, key };
   if (props.style) props.style = paint(props.style, light, dark);
+  if (color) {
+    if (props.style) for (const k of Object.keys(props.style)) props.style[k] = color(props.style[k]);
+    for (const k of ['fill', 'stroke']) if (typeof props[k] === 'string') props[k] = color(props[k]);
+  }
   // The board decides the size; the original's fixed 45px would ignore it.
   // The drawing is decoration: the square says which piece stands there.
   if (node.t === 'svg') {
@@ -57,7 +62,7 @@ function render(node, light, dark, key, viewBox) {
     props['aria-hidden'] = 'true';
     props.focusable = 'false';
   }
-  const kids = 'c' in node ? render(node.c, light, dark) : undefined;
+  const kids = 'c' in node ? render(node.c, light, dark, undefined, undefined, color) : undefined;
   return React.createElement(node.t, props, kids);
 }
 
@@ -74,15 +79,17 @@ const treesOf = (set) => (drawnByTrees(set) || !own(PIECE_ART, set) ? TREES : PI
 // data-ps names the set (Court Cards' own look keys on it, wherever it's drawn).
 // Each piece's drawing is made once, here, and the same element handed back on
 // every render, so React never walks an unchanged piece again.
-export function makePieces(light = DEFAULT_PIECE_LIGHT, dark = DEFAULT_PIECE_DARK, set = 'default') {
+// `lit` (piecesFor, below): { color } where the theme's tint is worked into the drawing; data-lit says so to styles.css.
+export function makePieces(light = DEFAULT_PIECE_LIGHT, dark = DEFAULT_PIECE_DARK, set = 'default', lit = null) {
   const known = knownSet(set);
   const trees = treesOf(known);
   const viewBox = trees === TREES ? undefined : (fitViewBox(known) ?? undefined);
   const pieces = {};
   for (const [code, tree] of Object.entries(trees)) {
-    const svg = trees === TREES ? render(tree, light, dark) : render(tree, undefined, undefined, undefined, viewBox);
+    const svg = trees === TREES ? render(tree, light, dark, undefined, undefined, lit?.color)
+      : render(tree, undefined, undefined, undefined, viewBox, lit?.color);
     pieces[code] = ({ squareWidth }) => (
-      <span data-pc={code} data-ps={known} style={{ width: squareWidth, height: squareWidth, display: 'block' }}>
+      <span data-pc={code} data-ps={known} data-lit={lit ? '' : undefined} style={{ width: squareWidth, height: squareWidth, display: 'block' }}>
         {svg}
       </span>
     );
@@ -114,13 +121,29 @@ function lru(size) {
 // from CSS, so it's one map whatever the inks. 16 looks are kept: a board in
 // use has always just asked for its own, so dragging Custom's color picker
 // through many inks can't push it out.
+//
+// Outer Space tints every piece with a CSS filter, and Safari works a filter
+// out again for all 32 pieces whenever anything on the board changes: 56 ms a
+// frame on an iPad against 17 without (Chess Arcade, 2026-12-28). So there the
+// tint is worked out once, here: each color goes through the theme's filter as
+// a number (THEME_DRAWING_FILTERS, the sums the pictures below use), and
+// styles.css leaves such a piece (data-lit) the glow alone, which
+// lib/pieceGlow.js then turns into a picture. One map per look and its colors.
+// (The Court Cards set turns a theme's filter off, so it has no tint.)
+const LIT = new Set(['outerspace']);
 const pieceMaps = lru(16);
 export function piecesFor(look) {
   const set = knownSet(look?.set);
   const light = look?.light ?? DEFAULT_PIECE_LIGHT;
   const dark = look?.dark ?? DEFAULT_PIECE_DARK;
-  const key = treesOf(set) === TREES ? `${set}|${light}|${dark}` : set;
-  return pieceMaps(key, () => makePieces(light, dark, set));
+  const inks = treesOf(set) === TREES ? `${set}|${light}|${dark}` : set;
+  if (LIT.has(look?.skin) && set !== 'courtCards') {
+    const tokens = look.tokens ?? {};
+    const steps = THEME_DRAWING_FILTERS[look.skin];
+    const color = (v) => (typeof v === 'string' ? filterColor(literalColor(v, tokens), steps) : v);
+    return pieceMaps(`${inks}|${look.skin}|${JSON.stringify(tokens)}`, () => makePieces(light, dark, set, { color }));
+  }
+  return pieceMaps(inks, () => makePieces(light, dark, set));
 }
 
 // One piece as a picture to lay on a square: an SVG data URL at `opacity` —

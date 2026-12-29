@@ -68,12 +68,12 @@ export default function PlayerInsights({
   const api = () => {
     try { return frameRef.current?.contentWindow?.__rlReview ?? null; } catch { return null; }
   };
-  useArcadeLook(api, ready);
 
   // A board in the tab (Play it out from a position): the frame has the whole
   // window while it's up, as Game Review does. Its own link back, Esc and the
   // phone's Back all put the tab back as it was.
   const [board, setBoard] = useState(false);
+  useArcadeLook(api, ready, { inPage: !fill && !board });
   useBackGuard(board, () => { if (!api()?.back?.()) setBoard(false); });
   useEffect(() => {
     if (!board) return undefined;

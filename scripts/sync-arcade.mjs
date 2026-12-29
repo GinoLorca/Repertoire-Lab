@@ -90,7 +90,7 @@ const USES = [
   'rpMake', 'rpQueue', 'saveLookPrefs', 'showView', 'ttPractice', 'setAnnoProfile', 'annoProfile',
   'hrSave', 'hrLoad', 'hrSig', 'hrEncScore', 'hrDecScore', 'hrValidEntry', 'hrReadStore', 'hrJob',
   'hrRenderAll', 'hvRedraw', 'HR_BY_ID', 'HR_BY_CODE', 'GH_FILTERS', 'PIECE_SETS', 'HRS_VER', 'OJ_RS', 'OJ_VER',
-  'ctModel', 'ctRender', 'sgLight', 'sgWxUi',
+  'ctModel', 'ctRender', 'sgLight', 'sgWxUi', 'osSky', 'osView',
   // the suggestions Larry-Duet has on the game (suggest, in the bridge)
   'HV_TAC_BOX', 'dzBar', 'hvBoardEl', 'hvCalcEnd', 'hvCalcOn', 'hvComCard', 'hvComText', 'hvEl', 'hvGoNode', 'hvHlDraw',
   'hvMenuClose', 'hvMvGo', 'hvNodeLabel', 'hvPeekTo', 'hvPlay', 'hvRenderMoveList', 'hvRevealBoard', 'hvSay', 'marksHv',
@@ -104,7 +104,7 @@ const USES_POSITIONS = [
   'psOpen', 'pxAfter', 'pxBackText',
 ];
 // …and the parts of its page it reaches for (or hides: a renamed one would show again).
-const USES_IDS = ['home-fab', 'view-history', 'gh-oj', 'piece-style-row', 'custom-piece-stroke-field', 'sg-wx-field',
+const USES_IDS = ['home-fab', 'view-history', 'gh-oj', 'piece-style-row', 'custom-piece-stroke-field', 'sg-wx-field', 'os-field',
   'hv-movelist', 'hv-pane-moves', 'hv-com-card'];
 
 // Inside the app's own closure, so it can reach the review's functions and
@@ -160,6 +160,8 @@ const BRIDGE = String.raw`
       '#settings-overlay .field:has(#piece-style-row)', '#custom-piece-stroke-field',
       // Stained Glass's weather: Repertoire Lab's own (Settings → Themes → Weather), handed over already decided (look)
       '#settings-overlay #sg-wx-field',
+      // Outer Space's space station: Repertoire Lab's own too (Settings → Themes → Space station), handed over (look)
+      '#settings-overlay #os-field',
       // Square outlines: only while Repertoire Lab's own black ones are on (look), which it couldn't change
       'html.rl-embed.rl-sq-lines #settings-overlay .field:has(#sq-stroke-row)'];
     const css = document.createElement('style');
@@ -923,11 +925,20 @@ const BRIDGE = String.raw`
         // shows that sky and never asks Open-Meteo itself. A change of weather alone is not saved: it repaints the light.
         const WX = ['clear','partly','cloudy','rain','snow'];
         const wx = skin==='glass' && WX.indexOf(o.weather)>=0 ? o.weather : null;
+        // Outer Space's space station, as Repertoire Lab's own setting has it: live, still or off. Saved, so the next load
+        // starts with the right sky; a change of it alone redraws the sky and nothing else.
+        const os = skin==='outerspace' && ['live','still','off'].indexOf(o.station)>=0 ? o.station : null;
         // Black outlines on the squares (Repertoire Lab's Settings, Appearance): over whatever Square outlines this copy
         // has picked, which is left as it is and comes back when they're off. A class alone: nothing to redraw or save.
         document.documentElement.classList.toggle('rl-sq-lines', o.squareLines===true);
         const sig = skin+'|'+theme+'|'+JSON.stringify(colors)+'|'+hold+'|'+(pieces || '');
         if(sig===lookSig){
+          if(os && (lookPrefs.osView || 'live')!==os){
+            lookPrefs.osView = os;
+            try{ saveLookPrefs(); }catch(e){}
+            try{ osSky(); }catch(e){}
+            return true;
+          }
           if(!wx || lookPrefs.sgWeather===wx) return false;
           lookPrefs.sgWeather = wx;
           try{ sgLight(true); sgWxUi(); }catch(e){}
@@ -935,6 +946,7 @@ const BRIDGE = String.raw`
         }
         lookSig = sig;
         if(wx) lookPrefs.sgWeather = wx;
+        if(os) lookPrefs.osView = os;
         lookPrefs.skin = skin;
         lookPrefs.holdDrawPieces = hold;
         if(colors) lookPrefs.customColors = colors;

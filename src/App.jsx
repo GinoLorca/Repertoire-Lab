@@ -35,6 +35,7 @@ import {
   loadSession, saveSessionPart, shouldRestore, markBootResume, boardsFromNav, subFromNav,
 } from './lib/session';
 import { warmLibrary } from './lib/positionsWarm';
+import { osPref, osShown } from './lib/spaceStation';
 
 // What the dot on the Settings icon means.
 const SYNC_ALERT = {
@@ -348,6 +349,27 @@ function AppInner() {
       .catch(() => { /* offline before it was ever loaded: the theme in its colors, without its pictures */ });
     return () => { live = false; };
   }, [neonOn, neonTwilight, themeSettings?.theme]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Outer Space's sky (lib/spaceSky.js, Chess Arcade's): the space station over the live Earth, the moon and the stars,
+  // and its glass board. Loaded only while it shows (its wallpaper on, no picture of your own over it, Settings > Themes >
+  // Space station not Off); another view or tab and the station looks for a clear place again.
+  const spaceOn = osShown(themeSettings);
+  const spacePref = osPref(themeSettings);
+  useEffect(() => {
+    if (!spaceOn && !document.getElementById('os-sky')) return undefined;
+    let live = true;
+    import('./lib/spaceSky.js')
+      .then((m) => { if (live) m.spaceSky({ on: spaceOn, pref: spacePref, where: `${view}/${sub ?? ''}` }); })
+      .catch(() => { /* offline before it was ever loaded: the theme with its plain stars */ });
+    return () => { live = false; };
+  }, [spaceOn, spacePref, themeSettings?.theme, view, sub]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // …and the glow round its pieces, as a picture instead of a filter worked out at every move (lib/pieceGlow.js), with the
+  // sky or without it. It follows the theme, the piece set and day and night by itself.
+  const glowOn = themeSettings?.skin === 'outerspace';
+  useEffect(() => {
+    if (glowOn) import('./lib/pieceGlow.js').then((m) => m.pieceGlow()).catch(() => { /* offline: the filter stays */ });
+  }, [glowOn]);
 
   useEffect(() => {
     applyBackground(themeSettings);

@@ -34,10 +34,12 @@ export default function PromotionPicker({
 
   // Same source as the board underneath it — see boardColors and
   // boardPieces in lib/theme: its squares, and its set in its colors.
+  // Without the skin: Outer Space's tint is baked into the board's pieces
+  // (lib/pieces LIT), and no theme's filter reaches this picker.
   const chosen = boardColors(state.settings);
   const squareLight = chosen.squareLight ?? DEFAULT_SQUARE_LIGHT;
   const squareDark = chosen.squareDark ?? DEFAULT_SQUARE_DARK;
-  const pieces = piecesFor(boardPieces(state.settings));
+  const pieces = piecesFor({ ...boardPieces(state.settings), skin: null });
 
   const size = boardWidth / 8;
   const cell = squareCell(square, orientation);

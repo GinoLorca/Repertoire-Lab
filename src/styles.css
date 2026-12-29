@@ -2478,6 +2478,11 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
   filter: sepia(0.3) saturate(1.5) hue-rotate(-6deg) contrast(1.1) brightness(1.03)
     drop-shadow(0 0 2px var(--skin-focus)) drop-shadow(0 0 5px var(--skin-focus));
 }
+/* The boards' pieces carry the tint in their own colors (data-lit: lib/pieces.jsx piecesFor), so the filter is left with the
+   glow, until lib/pieceGlow.js has that as a picture: Safari works a filter out again for all 32 pieces at every change. */
+:root[data-skin="outerspace"] :not(.bpv-sq):not(.promotion-option) > [data-pc][data-lit]:not([data-ps="courtCards"]) > svg {
+  filter: drop-shadow(0 0 2px var(--skin-focus)) drop-shadow(0 0 5px var(--skin-focus));
+}
 
 /* --- Bauhaus: hard black rules, on the board as much as on the cards. Every
        square is ruled and the board itself is framed, which is what makes the
@@ -3040,6 +3045,9 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 .board-preview[data-pv="outerspace"] [data-pc]:not([data-ps="courtCards"]) > svg {
   filter: sepia(0.3) saturate(1.5) hue-rotate(-6deg) contrast(1.1) brightness(1.03)
     drop-shadow(0 0 2px var(--skin-focus, #5eead4)) drop-shadow(0 0 5px var(--skin-focus, #5eead4));
+}
+.board-preview[data-pv="outerspace"] [data-pc][data-lit]:not([data-ps="courtCards"]) > svg {
+  filter: drop-shadow(0 0 2px var(--skin-focus, #5eead4)) drop-shadow(0 0 5px var(--skin-focus, #5eead4));
 }
 /* @pieces:end */
 /* ---------- Theme wallpapers (Chess Arcade) ---------- */

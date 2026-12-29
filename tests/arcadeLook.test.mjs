@@ -64,3 +64,15 @@ test('a named theme never sends an outline: the frame knows the theme’s own', 
     assert.equal(l.colors.pieceStroke, null, skin);
   }
 });
+
+test('Outer Space: its space station setting goes across, Off when the wallpaper is off; no other theme sends one', () => {
+  page({ skin: 'outerspace', theme: 'light', pset: 'default' });
+  assert.equal(currentLook({ skin: 'outerspace' }).station, 'live');
+  for (const v of ['still', 'off']) assert.equal(currentLook({ skin: 'outerspace', osView: v }).station, v);
+  assert.equal(currentLook({ skin: 'outerspace', osView: 'still', skinWallpaper: false }).station, 'off');
+  // a player's tabs stand on this app's own sky: no second Earth in them, unless one has the window
+  assert.equal(currentLook({ skin: 'outerspace' }, { inPage: true }).station, 'off');
+  assert.equal(currentLook({ skin: 'outerspace', osView: 'still' }, { inPage: false }).station, 'still');
+  page({ skin: 'uptown', theme: 'light', pset: 'default' });
+  assert.equal(currentLook({ skin: 'uptown', osView: 'still' }).station, undefined);
+});

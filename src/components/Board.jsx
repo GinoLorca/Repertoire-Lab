@@ -146,10 +146,10 @@ function BoardCoords({
   return (
     <div className="board-coords" aria-hidden="true" style={{ fontSize: size }}>
       {[...ranks].map((r, i) => (
-        <span key={r} style={{ left: pad, top: i * sq + pad * 0.6, color: dark1(leftFile, r) ? light : dark }}>{r}</span>
+        <span key={r} data-on={dark1(leftFile, r) ? 'dark' : 'light'} style={{ left: pad, top: i * sq + pad * 0.6, color: dark1(leftFile, r) ? light : dark }}>{r}</span>
       ))}
       {[...files].map((f, i) => (
-        <span key={f} style={{ right: boardWidth - (i + 1) * sq + pad, bottom: pad * 0.4, color: dark1(f, bottomRank) ? light : dark }}>{f}</span>
+        <span key={f} data-on={dark1(f, bottomRank) ? 'dark' : 'light'} style={{ right: boardWidth - (i + 1) * sq + pad, bottom: pad * 0.4, color: dark1(f, bottomRank) ? light : dark }}>{f}</span>
       ))}
     </div>
   );

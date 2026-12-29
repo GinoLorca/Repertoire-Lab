@@ -31,6 +31,7 @@ registerHooks({
   },
 });
 const { makePieces, piecesFor, pieceImage, DEFAULT_PIECE_LIGHT, DEFAULT_PIECE_DARK } = await import('../src/lib/pieces.jsx');
+const { readShadows } = await import('../src/lib/pieceGlow.js');
 
 // What HEAD (61b3aa9, before any piece style) drew: makePieces' markup for all
 // 12 pieces in Tournament Felt's inks at 60px, and pieceImage's data URLs.
@@ -163,6 +164,41 @@ test('Chess Arcade’s sets as pictures: literal colors, the theme’s filter, f
   // Card Crown keeps its own colors on every theme
   const crown = svgOf(pieceImage('wQ', { set: 'cardCrown', skin: 'drivethru', tokens: pieceTokens({ skin: 'drivethru' }, 'drivethru', 'light') }, 1));
   assert.ok(crown.includes('fill:#f2e6cb') && !crown.includes('#ffc72c'), crown.slice(0, 300));
+});
+
+test('Outer Space: the theme’s tint is in the drawings’ own colors (data-lit), and in no other theme’s', () => {
+  const none = Object.fromEntries(PIECE_TOKEN_NAMES.map((n) => [n, null]));
+  const steps = THEME_DRAWING_FILTERS.outerspace;
+  const paints = (html) => [...html.matchAll(/(?:fill|stroke)(?::|=")([^;"]+)/g)].map((m) => m[1]);
+  for (const set of ['default', ...ART]) {
+    const look = { set, skin: 'outerspace', light: '#f5f0dc', dark: '#20242c', tokens: none };
+    const plain = piecesFor({ ...look, skin: 'uptown' });
+    for (const code of CODES) {
+      const was = draw(plain, code);
+      const lit = draw(piecesFor(look), code);
+      assert.ok(!was.includes('data-lit'), `${set} ${code}: another theme`);
+      assert.ok(lit.startsWith(`<span data-pc="${code}" data-ps="${set}" data-lit=""`), `${set} ${code}: ${lit.slice(0, 80)}`);
+      assert.deepEqual(paints(lit), paints(was).map((v) => filterColor(literalColor(v, none), steps)), `${set} ${code}`);
+      assert.ok(!lit.includes('var('), `${set} ${code}: no var()`);
+    }
+    assert.notDeepEqual(paints(draw(piecesFor(look), 'wQ')), paints(draw(plain, 'wQ')), `${set}: tinted`);
+    assert.equal(piecesFor({ ...look }), piecesFor(look), 'one map per look');
+  }
+  // the Court Cards set turns a theme's filter off, so it has no tint to carry
+  const cards = { set: 'courtCards', light: '#f5f0dc', dark: '#20242c' };
+  assert.equal(piecesFor({ ...cards, skin: 'outerspace', tokens: none }), piecesFor(cards));
+  // the theme's own piece colors, where a look has them, are what gets the tint
+  const gold = { ...none, '--pw-white-fill': '#ffc72c' };
+  const lit = draw(piecesFor({ set: 'minimalOne', skin: 'outerspace', tokens: gold }), 'wK');
+  assert.ok(lit.includes(`fill:${filterColor('#ffc72c', steps)}`), lit.slice(0, 300));
+});
+
+test('the piece glow is read off the stylesheet: shadows only, else the filter stays', () => {
+  assert.deepEqual(readShadows('none'), []);
+  assert.deepEqual(readShadows('drop-shadow(rgb(94, 234, 212) 0px 0px 2px) drop-shadow(rgba(0, 0, 0, 0.4) 0px 1px 1.5px)'), [
+    { color: 'rgb(94, 234, 212)', x: 0, y: 0, r: 2 }, { color: 'rgba(0, 0, 0, 0.4)', x: 0, y: 1, r: 1.5 },
+  ]);
+  assert.equal(readShadows('sepia(0.3) drop-shadow(rgb(94, 234, 212) 0px 0px 2px)'), null, 'a tint isn’t a glow');
 });
 
 test('boardPieces: the set, its inks and the theme’s piece colors, for every board', () => {

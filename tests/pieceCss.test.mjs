@@ -46,7 +46,8 @@ test('every theme rule on a piece\'s drawing keys on the span and leaves the Cou
       const skin = sel.match(/data-skin="(\w+)"/)[1];
       skins.add(skin);
       assert.ok(!/\[data-piece[^\]]*\]\s+svg/.test(sel), `${sel}: keyed on react-chessboard's [data-piece] svg`);
-      assert.ok(/ > \[data-pc[^\]]*\](\[data-ps="default"\]|:not\(\[data-ps="default"\]\))?(:not\(\[data-ps="courtCards"\]\))? > svg$/.test(sel.replace(/>/g, ' > ').replace(/\s+/g, ' ')),
+      // ([data-lit]: Outer Space's drawings with the tint in their own colors, lib/pieces.jsx)
+      assert.ok(/ > \[data-pc[^\]]*\](\[data-lit\])?(\[data-ps="default"\]|:not\(\[data-ps="default"\]\))?(:not\(\[data-ps="courtCards"\]\))? > svg$/.test(sel.replace(/>/g, ' > ').replace(/\s+/g, ' ')),
         `${sel}: not the span's own svg`);
       assert.ok(/\[data-ps="default"\]/.test(sel) || /:not\(\[data-ps="courtCards"\]\)/.test(sel), `${sel}: reaches the Court Cards set`);
       assert.ok(!/:has\(/.test(sel), `${sel}: :has()`);

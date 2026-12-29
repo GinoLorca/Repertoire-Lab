@@ -91758,6 +91758,8 @@ void main(){
       '#settings-overlay .field:has(#piece-style-row)', '#custom-piece-stroke-field',
       // Stained Glass's weather: Repertoire Lab's own (Settings → Themes → Weather), handed over already decided (look)
       '#settings-overlay #sg-wx-field',
+      // Outer Space's space station: Repertoire Lab's own too (Settings → Themes → Space station), handed over (look)
+      '#settings-overlay #os-field',
       // Square outlines: only while Repertoire Lab's own black ones are on (look), which it couldn't change
       'html.rl-embed.rl-sq-lines #settings-overlay .field:has(#sq-stroke-row)'];
     const css = document.createElement('style');
@@ -92521,11 +92523,20 @@ void main(){
         // shows that sky and never asks Open-Meteo itself. A change of weather alone is not saved: it repaints the light.
         const WX = ['clear','partly','cloudy','rain','snow'];
         const wx = skin==='glass' && WX.indexOf(o.weather)>=0 ? o.weather : null;
+        // Outer Space's space station, as Repertoire Lab's own setting has it: live, still or off. Saved, so the next load
+        // starts with the right sky; a change of it alone redraws the sky and nothing else.
+        const os = skin==='outerspace' && ['live','still','off'].indexOf(o.station)>=0 ? o.station : null;
         // Black outlines on the squares (Repertoire Lab's Settings, Appearance): over whatever Square outlines this copy
         // has picked, which is left as it is and comes back when they're off. A class alone: nothing to redraw or save.
         document.documentElement.classList.toggle('rl-sq-lines', o.squareLines===true);
         const sig = skin+'|'+theme+'|'+JSON.stringify(colors)+'|'+hold+'|'+(pieces || '');
         if(sig===lookSig){
+          if(os && (lookPrefs.osView || 'live')!==os){
+            lookPrefs.osView = os;
+            try{ saveLookPrefs(); }catch(e){}
+            try{ osSky(); }catch(e){}
+            return true;
+          }
           if(!wx || lookPrefs.sgWeather===wx) return false;
           lookPrefs.sgWeather = wx;
           try{ sgLight(true); sgWxUi(); }catch(e){}
@@ -92533,6 +92544,7 @@ void main(){
         }
         lookSig = sig;
         if(wx) lookPrefs.sgWeather = wx;
+        if(os) lookPrefs.osView = os;
         lookPrefs.skin = skin;
         lookPrefs.holdDrawPieces = hold;
         if(colors) lookPrefs.customColors = colors;
@@ -92630,6 +92642,8 @@ void main(){
         try{ void ctRender; }catch(e){ gone.push('ctRender'); }
         try{ void sgLight; }catch(e){ gone.push('sgLight'); }
         try{ void sgWxUi; }catch(e){ gone.push('sgWxUi'); }
+        try{ void osSky; }catch(e){ gone.push('osSky'); }
+        try{ void osView; }catch(e){ gone.push('osView'); }
         try{ void HV_TAC_BOX; }catch(e){ gone.push('HV_TAC_BOX'); }
         try{ void dzBar; }catch(e){ gone.push('dzBar'); }
         try{ void hvBoardEl; }catch(e){ gone.push('hvBoardEl'); }
@@ -92667,7 +92681,7 @@ void main(){
         try{ void pxAfter; }catch(e){ gone.push('pxAfter'); }
         try{ void pxBackText; }catch(e){ gone.push('pxBackText'); }
         }
-        return gone.concat(["home-fab","view-history","gh-oj","piece-style-row","custom-piece-stroke-field","sg-wx-field","hv-movelist","hv-pane-moves","hv-com-card"].filter((id)=> !document.getElementById(id)).map((id)=> '#'+id));
+        return gone.concat(["home-fab","view-history","gh-oj","piece-style-row","custom-piece-stroke-field","sg-wx-field","os-field","hv-movelist","hv-pane-moves","hv-com-card"].filter((id)=> !document.getElementById(id)).map((id)=> '#'+id));
       },
     };
     tell('ready');
