@@ -271,6 +271,7 @@ export const SKIN_SOUNDS = {
   // Grand Theft: the user's own recordings (2026-12-07), the same files as Chess Arcade 6eb02dc's: move, capture (the
   // engine blower), castle, check, promotion, the match's start for a session, and one sound for checkmate that is a
   // won game's too (Chess Arcade's win), so it marks a finished line here. Check plays alone on a checking move.
+  // All of them 2 dB louder since 2026-12-30, to be heard over music.
   neon: {
     move: '/sounds/themes/neon/move.mp3',
     capture: '/sounds/themes/neon/capture.mp3',
@@ -293,6 +294,18 @@ export const SKIN_SOUNDS = {
     sessionStart: '/sounds/themes/dino/matchStart.mp3',
     complete: '/sounds/themes/dino/win.mp3',
   },
+  // Outer Space: the user's own sound effects (2026-12-30), the same files as Chess Arcade's: move, capture, castle,
+  // check and checkmate (each alone on a checking or mating move), promotion, and the start of a game for a session.
+  // None was sent for a won game, so a finished line keeps the plain sound.
+  outerspace: {
+    move: '/sounds/themes/outerspace/move.mp3',
+    capture: '/sounds/themes/outerspace/capture.mp3',
+    castle: '/sounds/themes/outerspace/castle.mp3',
+    check: '/sounds/themes/outerspace/check.mp3',
+    checkmate: '/sounds/themes/outerspace/checkmate.mp3',
+    promote: '/sounds/themes/outerspace/promote.mp3',
+    sessionStart: '/sounds/themes/outerspace/matchStart.mp3',
+  },
 
   // Court Cards: move, capture, castle, check and checkmate are the user's own
   // playing-card recordings (2026-11-15), the same files as Chess Arcade's,
@@ -312,7 +325,7 @@ export const SKIN_SOUNDS = {
 };
 
 let soundSkin = null;
-const CHECK_ALONE_SKINS = new Set(['cards', 'glass', 'neon', 'dino']);
+const CHECK_ALONE_SKINS = new Set(['cards', 'glass', 'neon', 'dino', 'outerspace']);
 
 // Called wherever the theme is applied, so the board starts sounding like the
 // theme it's wearing.
