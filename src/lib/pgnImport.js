@@ -1,4 +1,6 @@
-import { splitPgnGames, movetextToLines, validateLine } from './pgn';
+import {
+  splitPgnGames, movetextToLines, validateLine, PGN_SITE,
+} from './pgn';
 import { normalizeFen, canonicalStartFen } from './startPos';
 
 // Turn pasted text or the contents of a .pgn file into variations ready to be
@@ -33,6 +35,11 @@ export function setUpOf(h) {
   return startFen ? { startFen } : {};
 }
 
+// A file this app wrote: the marks it put into comments as words ("Best
+// move.") come back as marks. Anybody else's comment is left exactly as it is,
+// however it starts.
+const isOurs = (h) => h?.Site === PGN_SITE;
+
 export function nameFor(h, gi) {
   if (real(h.White) && real(h.Black)) return `${h.White} – ${h.Black}`;
   return real(h.White) || real(h.Black) || real(h.Event) || `Game ${gi + 1}`;
@@ -46,7 +53,7 @@ export function parsePastedLine(text) {
   const setUp = game ? setUpOf(game.headers) : {};
   if (setUp.error) return { error: `That game ${setUp.error}.` };
   const { startFen } = setUp;
-  const lines = movetextToLines(game ? game.movetext : text, { startFen });
+  const lines = movetextToLines(game ? game.movetext : text, { startFen, words: isOurs(game?.headers) });
   if (!lines.length) return { error: 'No moves found in that text.' };
   return { startFen, line: lines[0], parsed: validateLine(lines[0].moves, startFen) };
 }
@@ -68,7 +75,7 @@ export function gameEntries(games, { mainLineOnly = false } = {}) {
     }
     // Every line of a set-up game — its side lines too — starts there.
     const { startFen } = setUp;
-    const lines = movetextToLines(game.movetext, { startFen });
+    const lines = movetextToLines(game.movetext, { startFen, words: isOurs(h) });
     // Nothing to play — a position with only a note, say — is listed too.
     if (!lines.length) {
       entries.push({

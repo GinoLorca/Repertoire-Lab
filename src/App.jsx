@@ -27,6 +27,7 @@ import SettingsView from './views/SettingsView';
 import CoachesView from './views/CoachesView';
 import MigratePlayersModal from './components/MigratePlayersModal';
 import ErrorBoundary from './components/ErrorBoundary';
+import ExportedToast from './components/ExportedToast';
 import Inbox from './components/Inbox';
 import { ReviewReaderHost, openReview } from './components/ReviewReader';
 import { TelestratorProvider } from './components/Telestrator';
@@ -1338,6 +1339,7 @@ export default function App() {
               <ReviewReaderHost />
               <CoachGamesToast />
               <StudentGamesToast />
+              <ExportedToast />
               <UpdateBar />
             </TelestratorProvider>
           </DuetProvider>

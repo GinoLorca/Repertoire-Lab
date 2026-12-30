@@ -25,7 +25,7 @@ export const BADGE_BY_ID = Object.fromEntries(BADGES.map((b) => [b.id, b]));
 export const badgeAt = (badges, ply) => (badges ? BADGE_BY_ID[badges[ply]] ?? null : null);
 
 // The suffix a badge contributes to a move in exported PGN. Only the ones with
-// a standard glyph — a "Book move" has no notation of its own.
+// a standard glyph — a "Book move" has no notation of its own (markInWords).
 export const badgeSuffix = (badge) => {
   if (!badge) return '';
   return ['brilliant', 'great', 'interesting', 'inaccuracy', 'mistake', 'blunder'].includes(badge.id)
@@ -33,15 +33,52 @@ export const badgeSuffix = (badge) => {
     : '';
 };
 
-// The read side of the same round trip: only the six badges with a real PGN
-// notation ever had a chance of surviving export in the first place — "Best"/
-// "Excellent"/"Good"/"Book move" are this app's own vocabulary, with nothing
+// The read side of the same round trip, for the six badges with a real PGN
+// notation — "Best"/"Excellent"/"Good"/"Book move"/"Miss" have nothing
 // standard to write or read back.
 const BADGE_ID_BY_NAG = Object.fromEntries(BADGES.filter((b) => b.nag != null).map((b) => [b.nag, b.id]));
 const BADGE_ID_BY_GLYPH = Object.fromEntries(BADGES.filter((b) => b.nag != null).map((b) => [b.symbol, b.id]));
 
 export const badgeIdForNag = (n) => BADGE_ID_BY_NAG[n] ?? null;
 export const badgeIdForGlyph = (g) => BADGE_ID_BY_GLYPH[g] ?? null;
+
+// The other five go into an exported PGN as words at the start of the move's
+// comment — "Best move.  It hits the knight." — which any app shows.
+//
+// Two spaces follow the words. No app shows the difference, and it's how they
+// are told, when the file is read back here, from a note somebody typed that
+// happens to start the same way.
+const IN_WORDS = {
+  best: 'Best move', excellent: 'Excellent move', good: 'Good move', book: 'Book move', miss: 'Miss',
+};
+// A note that opens by saying it already: "Best move: …", "Excellent! Now …",
+// "The best move here …" — not "Good move order", which says something else.
+const SAYS = '(?:(?:the |an? )?(?:best|excellent|good|book) move(?! order)\\b|(?:best|excellent|good|book|miss)(?=[.,:;!?]|$| [\u2014\u2013-]))';
+const OPENS_WITH = new RegExp(`^(${SAYS}[.,:;!?]*)\\s*`, 'i');
+const SAID_FOR_US = new RegExp(`^(${SAYS}[.,:;!?]*) {2}`, 'i');
+const markNamed = (said) => said.match(/best|excellent|good|book|miss/i)[0].toLowerCase();
+
+// The comment to write for a move with this mark, or null for a mark that has
+// a sign of its own.
+export function markInWords(id, comment = '') {
+  const words = IN_WORDS[id];
+  if (!words) return null;
+  const note = String(comment ?? '').trim();
+  const own = note.match(OPENS_WITH);
+  return own && markNamed(own[1]) === id
+    ? `${own[1]}  ${note.slice(own[0].length)}`
+    : `${words}.  ${note}`;
+}
+
+// …and read back: { id, rest } — the mark, and the comment without the words
+// (left as they are when they were the note's own) — or null for a comment
+// that doesn't carry one.
+export function markFromWords(comment) {
+  const said = String(comment ?? '').match(SAID_FOR_US)?.[1];
+  if (!said) return null;
+  const id = markNamed(said);
+  return { id, rest: said === `${IN_WORDS[id]}.` ? comment.slice(said.length) : comment };
+}
 
 // A badge, drawn straight onto the board — the way chess.com's game review
 // does it: the square the move landed on tinted in the badge's own colour,

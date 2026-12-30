@@ -4,7 +4,8 @@ import { ocrImage, textToLine } from '../lib/ocr';
 import {
   transcribeImages, prepareImage, testKey, friendlyError, isHeic, readerFor, rawTokensFrom,
 } from '../lib/vision';
-import { movetextToLines, validateLine, splitPgnGames, variationToPgn, downloadText } from '../lib/pgn';
+import { movetextToLines, validateLine, splitPgnGames, variationToPgn } from '../lib/pgn';
+import { savePgn } from '../lib/pgnExport';
 import MoveText from '../components/MoveText';
 import ScanProgress from '../components/ScanProgress';
 import PgnMarksHint from '../components/PgnMarksHint';
@@ -419,7 +420,7 @@ export default function ImportView({ onDone, onAnalyze, onVerify, resumePhoto, o
     const pgn = validPending
       .map((v) => variationToPgn(v, { event: 'Imported', white: v.name, black: '?' }))
       .join('\n');
-    downloadText('converted.pgn', pgn);
+    savePgn('converted', pgn);
   };
 
   // A game record always starts from the beginning; a line set up from a

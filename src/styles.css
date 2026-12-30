@@ -4118,7 +4118,10 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, SFMono-Regu
 .recycle-note { margin: 0; padding: 2px 12px 10px; font-size: 14px; color: var(--muted); flex: 0 0 auto; }
 .recycle-note.recycle-full { color: var(--text); padding-top: 10px; }
 .recycle-back { color: var(--muted); }
-.recycle-toast span { min-width: 0; overflow-wrap: anywhere; }
+.recycle-toast span, .export-toast span { min-width: 0; overflow-wrap: anywhere; }
+/* As wide as its words need, up to the most a message may take — not the half
+   of a phone's screen that `left: 50%` leaves it. */
+.export-toast { width: max-content; }
 
 .cmp-pickers { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .cmp-picker {

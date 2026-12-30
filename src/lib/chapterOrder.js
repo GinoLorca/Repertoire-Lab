@@ -30,6 +30,21 @@ export function topItems(opening, courseId = null) {
   return [...keys.filter((k) => k.startsWith('s:')), ...keys.filter((k) => k.startsWith('c:'))];
 }
 
+// A course's chapters one after another as its grid shows them: each folder's
+// together where the folder is, the chapter it's of ahead of its
+// sub-variations.
+export function chaptersShown(opening, courseId = null) {
+  const mine = opening.chapters.filter(inCourse(courseId));
+  return topItems(opening, courseId).flatMap((key) => {
+    const here = mine.filter((c) => itemKeyOf(c) === key);
+    const subs = [...new Set(here.map((c) => c.subsection).filter(Boolean))];
+    return [
+      ...here.filter((c) => !c.subsection),
+      ...subs.flatMap((sub) => here.filter((c) => c.subsection === sub)),
+    ];
+  });
+}
+
 // Put `chosen` (in their new order) back into the places `isPlaced` chapters
 // held in the flat array.
 function refill(chapters, isPlaced, chosen) {

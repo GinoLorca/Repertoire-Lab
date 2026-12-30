@@ -1,5 +1,8 @@
-import { badgeIdForNag, badgeIdForGlyph, badgeSuffix, BADGE_BY_ID } from './badges';
-import { withoutArrow } from './marks';
+import {
+  badgeIdForNag, badgeIdForGlyph, badgeSuffix, markInWords, markFromWords, BADGE_BY_ID,
+} from './badges';
+import { withoutArrow, parseMarks } from './marks';
+import { chaptersShown } from './chapterOrder';
 import {
   START_FEN, newGameAt, replay, isWhiteMove, moveNumberOf, canonicalStartFen,
 } from './startPos';
@@ -20,7 +23,9 @@ const NOT_A_MOVE = new Set([
 const castleZeros = (w) => w.replace(/^0-0(-0)?(?=$|[+#!?])/, (x) => x.replace(/0/g, 'O'));
 const GLYPH_ONLY = /^(\?\?|!!|!\?|\?!|[!?])$/;
 
-function tokenize(input) {
+// `words`: a file this app wrote — a mark it put into a comment as words (see
+// badges markInWords) comes back out as the mark.
+function tokenize(input, { words = false } = {}) {
   // A pasted game usually arrives with its PGN tag pairs attached. They aren't
   // moves, so drop them before reading the movetext.
   const movetext = input.replace(/\[\s*\w+\s+"[^"]*"\s*\]/g, ' ');
@@ -31,7 +36,11 @@ function tokenize(input) {
     if (/\s/.test(c)) { i += 1; continue; }
     if (c === '{') {
       const end = movetext.indexOf('}', i);
-      const text = movetext.slice(i + 1, end === -1 ? movetext.length : end).replace(/\s+/g, ' ').trim();
+      const raw = movetext.slice(i + 1, end === -1 ? movetext.length : end);
+      // (They're only ever written straight after the move they're about.)
+      const mark = words && tokens[tokens.length - 1]?.type === 'san' ? markFromWords(raw) : null;
+      if (mark) tokens.push({ type: 'mark', id: mark.id });
+      const text = (mark ? mark.rest : raw).replace(/\s+/g, ' ').trim();
       if (text) tokens.push({ type: 'comment', text });
       i = end === -1 ? movetext.length : end + 1;
       continue;
@@ -125,14 +134,14 @@ function parseSequence(tokens, pos) {
       pos += 1;
       continue;
     }
-    if (t.type === 'nag') {
+    if (t.type === 'nag' || t.type === 'mark') {
       // A $N always refers to the move immediately before it; a glyph
       // attached straight to the SAN ("Nf6??") already set the badge when the
       // token was pushed below, so a redundant $4 alongside it — which real
       // PGN exports do write — isn't allowed to overwrite that with a
       // possibly-different reading of the same move.
       if (moves.length > 0 && !moves[moves.length - 1].badge) {
-        moves[moves.length - 1].badge = badgeIdForNag(t.n);
+        moves[moves.length - 1].badge = t.type === 'mark' ? t.id : badgeIdForNag(t.n);
       }
       pos += 1;
       continue;
@@ -226,9 +235,10 @@ function squaresOf(sans, san, startFen) {
 // Comments keep their [%cal]/[%csl] arrow and square codes (lib/marks.js);
 // the starting position's comment is keyed -1. `startFen`: a game set up from
 // a position ([FEN …]) — its moves are read from there, whatever numbers the
-// movetext gives them.
-export function movetextToLines(movetext, { startFen = START_FEN } = {}) {
-  const tokens = tokenize(movetext);
+// movetext gives them. `words`: written by this app, so marks it put into the
+// comments as words are read back as marks.
+export function movetextToLines(movetext, { startFen = START_FEN, words = false } = {}) {
+  const tokens = tokenize(movetext, { words });
   const { moves, lead } = parseSequence(tokens, 0);
   return expandTree(moves, [], lead, null, startFen || START_FEN)
     .filter(({ items }) => items.length > 0)
@@ -306,13 +316,23 @@ export function splitPgnGames(text) {
 // ---------- Generation ----------
 
 // Numbered from where the line starts: a line set up with Black to move at
-// move 12 reads "12...e4 13.Nd2 …".
-export function movesToMovetext(moves, comments = {}, badges = {}, startFen = START_FEN) {
+// move 12 reads "12...e4 13.Nd2 …". `words`: the marks PGN has no sign for
+// (Best, Excellent, Good, Book, Miss) go in as words — for a file that leaves
+// the app; text that stays in it (a game's edit box) keeps to its own notes.
+export function movesToMovetext(moves, comments = {}, badges = {}, startFen = START_FEN, { words = false } = {}) {
   const parts = [];
   let forceNumber = false;
+  const noteAt = (i) => {
+    const note = String(comments?.[i] ?? '').replace(/[{}]/g, '');
+    if (!words) return note;
+    // One space at a time in a note: two together are how a mark's own words
+    // are known when the file comes back.
+    const spaced = note.replace(/[^\S\n]{2,}/g, ' ');
+    return markInWords(badges?.[i], spaced) ?? spaced;
+  };
   // The starting position's comment (and arrows) before the first move.
-  const start = comments?.[-1];
-  if (start) parts.push(`{${String(start).replace(/[{}]/g, '')}}`);
+  const start = noteAt(-1);
+  if (start) parts.push(`{${start}}`);
   moves.forEach((san, i) => {
     // The glyph rides directly on the move ("Nf6??"), the way a human
     // annotates a game — the $N NAG comes right after, since that's the
@@ -327,9 +347,9 @@ export function movesToMovetext(moves, comments = {}, badges = {}, startFen = ST
     else parts.push(sanOut);
     forceNumber = false;
     if (suffix && badge.nag != null) parts.push(`$${badge.nag}`);
-    const c = comments?.[i];
-    if (c) {
-      parts.push(`{${String(c).replace(/[{}]/g, '')}}`);
+    const note = noteAt(i);
+    if (note) {
+      parts.push(`{${note}}`);
       forceNumber = true;
     }
   });
@@ -422,10 +442,14 @@ function pgnDate() {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 }
 
+// What a PGN written here says of where it's from — and how one is known when
+// it comes back (pgnImport).
+export const PGN_SITE = 'Repertoire Lab';
+
 export function variationToPgn(variation, { event, white, black }) {
   const headers = [
     ['Event', event || 'Repertoire'],
-    ['Site', 'Repertoire Lab'],
+    ['Site', PGN_SITE],
     ['Date', pgnDate()],
     ['Round', '-'],
     ['White', white || '?'],
@@ -436,7 +460,9 @@ export function variationToPgn(variation, { event, white, black }) {
   const startFen = canonicalStartFen(variation.startFen);
   if (startFen) headers.push(['SetUp', '1'], ['FEN', startFen]);
   const headerText = headers.map(([k, v]) => `[${k} "${v.replace(/"/g, "'")}"]`).join('\n');
-  const movetext = movesToMovetext(variation.moves, variation.comments, variation.badges, startFen ?? START_FEN);
+  const movetext = movesToMovetext(
+    variation.moves, variation.comments, variation.badges, startFen ?? START_FEN, { words: true },
+  );
   return `${headerText}\n\n${movetext} *\n`;
 }
 
@@ -454,8 +480,35 @@ export function chapterToPgn(opening, chapter) {
   return chapter.variations.map((v) => variationPgn(opening, chapter, v)).join('\n');
 }
 
+// One course of an opening, its chapters in the order the Library shows them.
+export function courseToPgn(opening, courseId) {
+  return chaptersShown(opening, courseId)
+    .filter((ch) => ch.variations.length)
+    .map((ch) => chapterToPgn(opening, ch))
+    .join('\n');
+}
+
 export function openingToPgn(opening) {
   return opening.chapters.map((ch) => chapterToPgn(opening, ch)).join('\n');
+}
+
+// What a PGN written here holds, read out of the file itself: its lines, the
+// comments with something to read in them, the arrows and highlighted squares
+// drawn on its moves, and the moves with a mark.
+export function pgnCounts(pgn) {
+  const n = { lines: 0, comments: 0, arrows: 0, highlights: 0, marks: 0 };
+  for (const { movetext } of splitPgnGames(pgn)) {
+    n.lines += 1;
+    for (const t of tokenize(movetext, { words: true })) {
+      if (t.type === 'mark' || (t.type === 'san' && t.glyph)) n.marks += 1;
+      if (t.type !== 'comment') continue;
+      const { text, cal, csl } = parseMarks(t.text);
+      if (text) n.comments += 1;
+      n.arrows += cal.length;
+      n.highlights += csl.length;
+    }
+  }
+  return n;
 }
 
 export function downloadText(filename, text) {

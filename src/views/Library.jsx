@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore, uid } from '../store';
-import { chapterToPgn, openingToPgn, downloadText, safeFilename } from '../lib/pgn';
+import { downloadText, safeFilename } from '../lib/pgn';
+import {
+  exportChapter, exportCourse, exportOpening, exportOpenings,
+} from '../lib/pgnExport';
 import {
   dueCount, learnedCount, practicedCount, chapterPracticed, openingPracticed,
 } from '../lib/srs';
@@ -695,7 +698,7 @@ function ChapterCard({
                   label: 'Export chapter (PGN)',
                   icon: <DownloadIcon size={16} />,
                   disabled: total === 0,
-                  onClick: () => downloadText(`${safeFilename(chapter.name)}.pgn`, chapterToPgn(opening, chapter)),
+                  onClick: () => exportChapter(opening, chapter),
                 },
                 { sep: true },
                 ...subItems,
@@ -738,7 +741,7 @@ function ChapterCard({
         <button
           className="small ghost"
           title="Export this chapter as PGN"
-          onClick={() => downloadText(`${safeFilename(chapter.name)}.pgn`, chapterToPgn(opening, chapter))}
+          onClick={() => exportChapter(opening, chapter)}
         >
           <DownloadIcon size={14} /> PGN
         </button>
@@ -795,7 +798,7 @@ function ChapterCard({
             label: 'Export chapter (PGN)',
             icon: <DownloadIcon size={16} />,
             disabled: total === 0,
-            onClick: () => downloadText(`${safeFilename(chapter.name)}.pgn`, chapterToPgn(opening, chapter)),
+            onClick: () => exportChapter(opening, chapter),
           },
           onMove && { sep: true },
           onMove && { label: 'Move up', icon: '▲', onClick: () => onMove(-1) },
@@ -920,11 +923,7 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
 
   // Scoped to whichever tab is open — exporting a student's repertoire
   // shouldn't silently bundle in your own.
-  const exportAll = () => {
-    const pgn = openings.map(openingToPgn).join('\n');
-    const stamp = scopedStudent ? safeFilename(scopedStudent.name) : 'all';
-    downloadText(`repertoire-${stamp}.pgn`, pgn);
-  };
+  const exportAll = () => exportOpenings(openings, scopedStudent ? safeFilename(scopedStudent.name) : 'all');
 
 
 
@@ -1259,7 +1258,7 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
                           label: 'Export opening (PGN)',
                           icon: <DownloadIcon size={16} />,
                           disabled: opening.chapters.length === 0,
-                          onClick: () => downloadText(`${safeFilename(opening.name)}.pgn`, openingToPgn(opening)),
+                          onClick: () => exportOpening(opening),
                         },
                         {
                           label: 'Save progress',
@@ -1429,7 +1428,7 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
                   <button
                     className="small ghost"
                     disabled={opening.chapters.length === 0}
-                    onClick={() => downloadText(`${safeFilename(opening.name)}.pgn`, openingToPgn(opening))}
+                    onClick={() => exportOpening(opening)}
                   >
                     <DownloadIcon size={15} /> Export opening
                   </button>
@@ -1827,6 +1826,12 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
                                     }),
                                   },
                                   {
+                                    label: 'Export course (PGN)',
+                                    icon: <DownloadIcon size={16} />,
+                                    disabled: t.variations === 0,
+                                    onClick: () => exportCourse(opening, course),
+                                  },
+                                  {
                                     label: 'Save progress',
                                     icon: <DownloadIcon size={16} />,
                                     disabled: t.variations === 0,
@@ -1929,6 +1934,14 @@ export default function Library({ onOpenChapter, onPractice, revealChapterId, in
                                 onClick={() => onPracticeGroup(opening.id, courseChapters)}
                               >
                                 <PlayIcon size={14} /> Practice course{t.due > 0 ? ` (${t.due})` : ''}
+                              </button>
+                              <button
+                                className="small ghost"
+                                disabled={t.variations === 0}
+                                title={`Every chapter of ${course.name} in one PGN file, with its comments, arrows, highlights and marks`}
+                                onClick={() => exportCourse(opening, course)}
+                              >
+                                <DownloadIcon size={14} /> Export course
                               </button>
                               <SaveProgressButton
                                 openingId={opening.id}

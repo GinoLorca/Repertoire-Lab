@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import ChapterVideos from '../components/ChapterVideos';
 import { fmtTime } from '../lib/videoLinks';
 import { videosOf, videoOfLine, videoLabel } from '../lib/chapterVideos';
-import { chapterToPgn, downloadText, safeFilename } from '../lib/pgn';
+import { exportChapter } from '../lib/pgnExport';
 import {
   isDue, unlearnedCount, isPracticed, dueLabel, levelLabel, intervalLabel, practicedCount, dueCount,
 } from '../lib/srs';
@@ -340,7 +340,7 @@ export default function ChapterView({
                 chapter.variations.length > 0 && {
                   label: 'Export chapter (PGN)',
                   icon: <DownloadIcon size={16} />,
-                  onClick: () => downloadText(`${safeFilename(chapter.name)}.pgn`, chapterToPgn(opening, chapter)),
+                  onClick: () => exportChapter(opening, chapter),
                 },
                 chapter.variations.length > 0 && {
                   label: 'Browse as a tree',
@@ -482,7 +482,7 @@ export default function ChapterView({
           <PencilIcon size={15} /> Rename all
         </button>
         <button
-          onClick={() => downloadText(`${safeFilename(chapter.name)}.pgn`, chapterToPgn(opening, chapter))}
+          onClick={() => exportChapter(opening, chapter)}
           disabled={chapter.variations.length === 0}
         >
           <DownloadIcon size={15} /> Export chapter (PGN)
