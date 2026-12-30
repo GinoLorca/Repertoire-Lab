@@ -81,6 +81,9 @@ test('check-in: field by field, Repertoire Lab’s games only', () => {
   assert.equal(cleanCheckIn({ ...HB, st: 'dancing' }).st, 'idle');
   assert.equal(cleanCheckIn({ ...HB, st: 'paused', pr: 'night', pu: 5 }).pr, 'night');
   assert.equal(cleanCheckIn({ ...HB, pr: 'night' }).pr, '', 'a reason only when paused');
+  // how much each reviews study holds, from a Mac that says
+  assert.deepEqual(h.parts, []);
+  assert.deepEqual(cleanCheckIn({ ...HB, parts: [['AbCdEfGh', 31, 1765576000000, 'odd'], ['short', 3, 5], ['AbCdEfGi', -1, 5], 'x', ['AbCdEfGj', 2, 'now']] }).parts, [['AbCdEfGh', 31, 1765576000000]]);
 });
 
 test('the desk: the newest check-in, the newest request a game, the pause switch', () => {
@@ -102,6 +105,7 @@ test('the desk: the newest check-in, the newest request a game, the pause switch
   assert.equal(desk.rq.get('r_bbbbbb').pri, 1);
   assert.equal(desk.rq.get('r_bbbbbb').chapterId, 'Ch000003');
   assert.deepEqual(desk.pz, { at: 1765571000000, on: 1 });
+  assert.equal(desk.n, 4, 'every chapter counts towards what the desk can hold');
 });
 
 test('requests: written and read back; a tampered or misnamed one is no request', () => {

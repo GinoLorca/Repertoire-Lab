@@ -20,8 +20,9 @@ import {
   toCloud, fromCloud, hashOf, localBlobIndex, keepLocalImages, encodeForStore, decodeFromStore,
 } from './shape';
 import { makeInlineStore } from './blobs';
-import { DEFAULT_SETTINGS } from '../settingsDefaults';
+import { DEFAULT_SETTINGS, APP_NOTES } from '../settingsDefaults';
 import { settleSettings } from '../settingStamps';
+import { joinNotes, withoutNotes } from '../duet/joining';
 import {
   mergeState, merge3, same, toBaseline, SYNCED_COLLECTIONS,
 } from './merge3';
@@ -409,7 +410,7 @@ function reconcileThreeWay(localState, remoteState, remoteDocs, meta, defaults, 
       ),
     };
   } else {
-    merged = mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaults);
+    merged = mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaults, { had: baseline.settings });
   }
 
   // What the merge dropped that the cloud still has: exactly the documents
@@ -525,7 +526,7 @@ function reconcileTwoWay(
   return { merged, goneHere };
 }
 
-function mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaults, { careful = false } = {}) {
+function mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaults, { careful = false, had = null } = {}) {
   // Settings are one object rather than a set of records, so recency decides
   // rather than sync order. Two rules:
   //
@@ -550,8 +551,10 @@ function mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaul
   // Only on a first sync: a device that has synced before and is on the
   // defaults got there deliberately — switched back to them — and that's a
   // choice like any other.
+  const chosenHere = { ...(localState.settings ?? {}) };
+  for (const key of APP_NOTES) delete chosenHere[key]; // the app's own, not a choice
   const untouchedHere = neverSyncedHere && defaults
-    && localSettingsHash === hashOf(JSON.stringify(defaults));
+    && hashOf(JSON.stringify(chosenHere)) === hashOf(JSON.stringify(defaults));
   const remoteHasSettings = remoteState.settings && Object.keys(remoteState.settings).length > 0;
   const takeTheirs = remoteHasSettings && (untouchedHere || (!changedHere && !neverSyncedHere && remoteIsNewer));
   const whole = takeTheirs ? { ...merged, settings: { ...localState.settings, ...remoteState.settings } } : merged;
@@ -566,8 +569,15 @@ function mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaul
   // Not a first sync, which keeps this device's look or takes the account's,
   // whole, as described above — and nothing to settle where neither side has
   // news.
-  if (neverSyncedHere || !remoteHasSettings || (!changedHere && !takeTheirs)) return whole;
-  return {
+  //
+  // The coach's notes about games and students aren't a look, and are never
+  // one side's whole: the account's come to a device on its first sync
+  // whatever it looks like, and where both sides have news each game and each
+  // student is joined on its own (lib/duet/joining).
+  const withNotes = (st) => ({ ...st, settings: joinNotes(st.settings ?? {}, localState.settings, remoteState.settings, had) });
+  if (!remoteHasSettings || (!neverSyncedHere && !changedHere && !takeTheirs)) return whole;
+  if (neverSyncedHere) return withNotes(whole);
+  const settled = {
     ...whole,
     settings: settleSettings(whole.settings ?? {}, localState.settings ?? {}, remoteState.settings, {
       // A state older than every baseline here (`careful`) is likelier stale
@@ -577,6 +587,7 @@ function mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaul
       same,
     }),
   };
+  return changedHere ? withNotes(settled) : settled;
 }
 
 // ---------------------------------------------------------------------------
@@ -701,10 +712,11 @@ async function syncOnce(localState, { onProgress, inbound = [], coachNames = {} 
   let reconciled;
   if (owner && owner !== uid) {
     await set(STASH_PREFIX + owner, localState);
-    const replaced = { ...localState };
+    const replaced = withoutNotes(localState); // (the last person's own: not for this account)
+    const look = { ...localState, settings: replaced.settings };
     for (const key of SYNCED_COLLECTIONS) replaced[key] = remoteState[key] ?? [];
     reconciled = {
-      merged: mergeSettings(replaced, localState, remoteState, remoteDocs, meta, DEFAULT_SETTINGS),
+      merged: mergeSettings(replaced, look, remoteState, remoteDocs, meta, DEFAULT_SETTINGS),
       goneHere: {},
     };
   } else if (ancestor.kind === 'match') {

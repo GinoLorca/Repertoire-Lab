@@ -124,6 +124,8 @@ export function cleanCheckIn(o) {
     pr: st === 'paused' && /^[a-z-]{1,16}$/.test(String(o.pr || '')) ? String(o.pr) : '',
     pu: isInt(o.pu, 0, 1e14) ? o.pu : 0,
     lv: isInt(o.lv, 1, 999) ? o.lv : 0, // it reads what a student already knows (levelLine)
+    // each reviews study: its chapters, and the newest delivery in it (the list d is only the last few)
+    parts: rows(o.parts, 200).filter((x) => SID.test(String(x[0])) && isInt(x[1], 0, 999) && isInt(x[2], 0, 1e15)).map((x) => x.slice(0, 3)),
   };
   return h;
 }
@@ -165,7 +167,7 @@ export function levelLine(level) {
 // ---------- The desk, read ----------
 
 // Every chapter of the desk: the newest check-in, the requests waiting there
-// (id -> the newest one), the pause switch.
+// (id -> the newest one), the pause switch, and how many chapters it has.
 export function readDesk(chapters) {
   let hb = null;
   let pz = null;
@@ -185,7 +187,9 @@ export function readDesk(chapters) {
       if (!c || c.at < q.at) rq.set(q.id, { ...q, chapterId: ch.chapterId, studyId: ch.studyId });
     }
   }
-  return { hb, rq, pz };
+  return {
+    hb, rq, pz, n: chapters?.length ?? 0,
+  };
 }
 
 // ---------- The Mac's line, in words ----------

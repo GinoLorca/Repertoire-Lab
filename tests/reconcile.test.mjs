@@ -51,7 +51,7 @@ test('with no baseline yet, the old two-way rules run (once per device)', () => 
 
 // --- settings: their own rules, on both paths ----------------------------------
 
-const fresh = { ...DEFAULT_SETTINGS };
+const fresh = { ...DEFAULT_SETTINGS, kidArtDone: true }; // (as the app leaves them the first time it opens)
 const withSettings = (settings) => ({ ...st([]), settings });
 const neverSynced = meta({ settingsHash: null, settingsAt: 0 });
 

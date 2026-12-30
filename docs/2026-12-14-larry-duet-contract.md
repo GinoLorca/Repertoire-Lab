@@ -78,7 +78,7 @@ the game itself**, its moves as played, with one comment before them:
 | `n` | the number of plies in the game's moves |
 | `s` | FNV-1a (32-bit, over the string's UTF-16 code units, as 8 lower-case hex digits: Chess Arcade's `gnFnv`) of the moves in UCI, joined by single spaces — the same `s` the packet carries |
 | `dt` | the game's date (ms, noon that day); 0 when unknown |
-| `pri` | `1` when the coach has the game open and is waiting on it; else `0` |
+| `pri` | `1` when the coach has the game open and is waiting on it, or has pressed *Analyse next* for its player (below); else `0` |
 | `by` | the asking device (6 characters), as Chess Arcade's |
 | `h` | FNV-1a of `id|at|pk|me|s` |
 
@@ -124,6 +124,21 @@ wait in Repertoire Lab until the Mac has taken some (the one-time scan of the
 library goes through that way). It never writes a request for a game whose
 delivery it already has, unless the coach asks again.
 
+*Added 2026-12-30* (nothing new in the request's form):
+
+- **Analyse next.** On a player's page the coach can move all of that player's
+  waiting games to the front of the line. Repertoire Lab asks for each with
+  `pri=1`: at once for as many as the desk has room for, the rest as the Mac
+  takes some. A game already in the Mac's line is asked for again that way and
+  moves up (3 above); one that failed starts over.
+- **Once more, by itself.** A game that came to nothing is asked for one more
+  time: `failed` with any code but `game`, or a delivery that was refused or
+  can't be read, an hour later; or a game asked for more than two hours ago
+  that is nowhere — not in the desk, not in the line, not in the reviews
+  studies — while the Mac is idle. Never a third time, unless the coach asks.
+- The `at` of such a request is always later than the `ms` of the failure it
+  follows, even where the two clocks differ.
+
 ## 4. The pause switch
 
 `pz-mac` in Repertoire Lab's desk, written and read exactly as Chess Arcade's
@@ -160,6 +175,14 @@ only:
   it Repertoire Lab sends no such note, and its requests are as they were.
 - `d`: the deliveries made, `[id, x, studyId, chapterId]`, so Repertoire Lab
   reads only the chapters that changed.
+- *Added 2026-12-30, optional:* `parts`, as for Chess Arcade: how much each
+  reviews study holds, `[studyId, chapters, x]`: how many chapters with a
+  delivery, and the newest one's `x`.
+  `d` lists only the newest deliveries, so those made while Repertoire Lab was
+  closed can have dropped off it; with `parts` Repertoire Lab sees that a study
+  holds more than it knows, and reads that study whole, once. Without `parts`
+  it reads every reviews study whole once on each device, and again every six
+  hours while a game it asked for is unaccounted for.
 - `st`, `g`, `since`, `pr`, `pu`, `pz` as for Chess Arcade. `nw` is not used:
   there are no nightly passes for Repertoire Lab (section 6).
 - Every 30 minutes while idle, and at every change of state.
@@ -275,9 +298,13 @@ their data.
   stays as it is (and nothing is suggested there), and a comment goes after
   the coach's words. A game's review holds 10,000 characters; what doesn't fit
   stays a suggestion, and the coach is told.
+- *Added 2026-12-30:* a player's page tells the coach how many of the player's
+  games are analysed, being analysed, waiting or stopped, with *Analyse next*;
+  a game's card says why its CLAMP letters are empty. The coach's alone, too.
 - What was taken in, accepted, dismissed, refused, or hidden is kept in the coach's own
-  account settings, which no student reads: a suggestion accepted and later
-  reworded or deleted isn't made again. Hide takes the suggestions off all the
+  account settings, which no student reads, and which stay with the coach's
+  account when somebody else signs in on the same device: a suggestion
+  accepted and later reworded or deleted isn't made again. Hide takes the suggestions off all the
   coach's devices until the coach asks again; what was accepted stays. A new
   delivery starts the suggestions over, less what the review already has: what
   was dismissed of the one before counts no more.

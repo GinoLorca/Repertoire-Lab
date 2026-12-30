@@ -8,6 +8,7 @@ import { watchSystemTheme } from './lib/theme';
 import { mergeLinkedGames, undoCoachChanges } from './lib/cloud/gameLink';
 import { foldInFlight } from './lib/cloud/merge3';
 import { stampChanges } from './lib/settingStamps';
+import { withWish } from './lib/duet/sending';
 import {
   sendLines, makeSub, leaveFolder, withFolderMates,
 } from './lib/subVariations';
@@ -1602,6 +1603,12 @@ function reduce(state, action) {
         next[id] = entry;
       }
       return { ...state, settings: { ...state.settings, duetGames: next } };
+    }
+    // Whose games the coach wants analysed next (lib/duet/sending wishesOf),
+    // until they've all gone to the Mac: at: null takes it out.
+    case 'setDuetNext': {
+      const settings = withWish(state.settings, action.playerId, action.at);
+      return settings === state.settings ? state : { ...state, settings };
     }
     // Where you left off in a chapter's video (lib/videoSpots.js) — set when
     // you pause or leave it, cleared (null) when it's watched to the end.

@@ -309,15 +309,15 @@ function library() {
     labEntries: [],
     analysisDraft: null,
     savedPositions: [],
-    settings: { ...DEFAULT_SETTINGS, skin: 'bauhaus' },
+    settings: { ...DEFAULT_SETTINGS, kidArtDone: true, skin: 'bauhaus' },
   };
 }
 
 // A fresh install: store.jsx emptyState(), hydrated with the default settings
-// the way StoreProvider does on a first run.
+// the way StoreProvider does on a first run (its marker, kidArtDone, with them).
 const freshInstall = () => ({
   openings: [], players: [], categories: [], playlists: [], labEntries: [],
-  analysisDraft: null, savedPositions: [], settings: { ...DEFAULT_SETTINGS },
+  analysisDraft: null, savedPositions: [], settings: { ...DEFAULT_SETTINGS, kidArtDone: true },
 });
 
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });

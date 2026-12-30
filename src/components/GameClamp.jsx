@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useDuetLayer } from './DuetProvider';
+import { useDuet, useDuetLayer } from './DuetProvider';
 import {
   BL_K, CLAMP_K, cardClamp, letterTitle, moveLabel,
 } from '../lib/clampCard';
@@ -13,10 +13,12 @@ import {
 //
 // Larry-Duet's marks count here on the coach's own devices (useDuetLayer;
 // never on a student's), until they're accepted into the game's review. A move
-// opens in Game Review, where its suggestion is with its Accept.
+// opens in Game Review, where its suggestion is with its Accept. Without a
+// letter, the coach is told why: not analysed yet, or analysed and none found.
 export default function GameClamp({
   game, player, onReviewAt, onAnalyzeAt,
 }) {
+  const duet = useDuet();
   const layer = useDuetLayer(game);
   const c = useMemo(() => cardClamp(game, player, layer), [game, player, layer]);
   const [open, setOpen] = useState(null); // a letter, or 'x' for the ??
@@ -29,6 +31,8 @@ export default function GameClamp({
   if (!(game.moves?.length > 0)) return null;
 
   const whose = player?.kind === 'self' || !player?.name ? 'Your' : `${player.name}’s`;
+  const none = CLAMP_K.every((L) => !c.letters[L.ch].length);
+  const why = none ? duet?.lettersWhy?.(game, whose === 'Your' ? 'your' : whose) : '';
   const nBl = c.blunders.length;
   const blTitle = `${whose} blunders: ${nBl} move${nBl === 1 ? '' : 's'}`;
   const toggle = (ch) => setOpen((o) => (o === ch ? null : ch));
@@ -76,6 +80,7 @@ export default function GameClamp({
             {nBl > 1 && <span className="gc-bl-n">{nBl}</span>}
           </button>
         )}
+        {why && <span className="gc-why">{why}</span>}
       </div>
 
       {K && (

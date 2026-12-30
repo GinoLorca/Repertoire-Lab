@@ -17,7 +17,7 @@ const BESIDE_DOT = { maxWidth: 'calc(100% - 14px)' };
 
 // A game's Larry-Duet line on its card: where it stands with the Mac, and a
 // button when there's something to press — Send now (before the automatic
-// send gets to it), Ask again (after the Mac couldn't), Hide. Under it, when
+// send gets to it), Ask again (after the Mac couldn't, or lost it), Hide. Under it, when
 // the button was pressed and nothing got to Lichess: that, and what to do.
 // The coach's alone: nothing on a student's device, nor on one not signed in
 // to Lichess, nor for a game that can't go (too short, from a set-up position).
@@ -32,7 +32,7 @@ export default function DuetChip({ game }) {
     return missed ? <span className="duet-chip duet-refused"><span className="duet-dot" aria-hidden="true" />{missed}</span> : null;
   }
   const button = st.key === 'soon' ? 'Send now'
-    : ['failed', 'undone', 'refused'].includes(st.key) ? 'Ask again' : st.key === 'added' ? 'Hide' : null;
+    : ['failed', 'undone', 'refused', 'lost'].includes(st.key) ? 'Ask again' : st.key === 'added' ? 'Hide' : null;
   // An analysis that's here: what it holds, and how much the coach has still to look over.
   const s = st.key === 'added' ? duet.suggestionsFor(game) : null;
   const all = s ? itemsOf(s.P).length : 0;

@@ -47,6 +47,16 @@ export function makeLichess(token, { fetchFn = fetch, now = () => Date.now(), na
       if (!res.ok) throw Object.assign(new Error(`Lichess answered ${res.status}`), { status: res.status });
       return chaptersOf(await res.text());
     },
+    // A reviews study read whole: { chapters, all } — all: false when the
+    // reply was cut off half-way (its last game has no end) — or null when the
+    // study isn't there.
+    async whole(studyId) {
+      const res = await call(`/api/study/${studyId}.pgn?comments=true&variations=false&clocks=false&orientation=false`, { headers: { Accept: 'application/x-chess-pgn' } });
+      if (res.status === 404) return null;
+      if (!res.ok) throw Object.assign(new Error(`Lichess answered ${res.status}`), { status: res.status });
+      const text = await res.text();
+      return { chapters: chaptersOf(text), all: !text.trim() || /(?:\*|1-0|0-1|1\/2-1\/2)\s*$/.test(text) };
+    },
     // One chapter's body (a delivery), or '' when it isn't there.
     async chapter(studyId, chapterId) {
       const res = await call(`/api/study/${studyId}/${chapterId}.pgn?comments=true&variations=false&clocks=false&orientation=false`, { headers: { Accept: 'application/x-chess-pgn' } });

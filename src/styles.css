@@ -7714,7 +7714,13 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 @keyframes duet-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .duet-chip.duet-working .duet-dot { animation: none; } }
 .duet-chip.duet-added .duet-dot { background: var(--green); }
-.duet-chip.duet-refused .duet-dot { background: var(--amber); }
+.duet-chip.duet-refused .duet-dot, .duet-chip.duet-lost .duet-dot { background: var(--amber); }
+/* How a player's games stand with Larry-Duet, on their page (components/DuetStanding). */
+.duet-standing { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; font-size: 13.5px; }
+.duet-standing .duet-dot { display: inline-block; margin-right: 7px; vertical-align: 1px; background: var(--accent); }
+.duet-standing .duet-dot.all { background: var(--green); }
+.duet-more { flex-basis: 100%; color: var(--muted); font-size: 12.5px; }
+@media (pointer: coarse) { .duet-standing button { min-height: 40px; } }
 /* The analysis board's Larry-Duet card, the coach's alone: each suggestion with its Accept (DuetSuggestions). */
 .duet-move-note { border-left: 3px solid var(--accent); padding: 10px 12px; }
 .duet-move-note .review-move-head .muted-note { text-transform: none; letter-spacing: 0; font-weight: 400; }
@@ -7810,6 +7816,7 @@ button.gc-bl:hover { background: var(--card-hover); }
   button.gc-letter, .gc-bl-disc { width: 32px; height: 32px; font-size: 14px; }
   .game-clamp-line { gap: 8px; }
 }
+.gc-why { margin-left: 4px; min-width: 0; color: var(--muted); font-size: 12.5px; }
 .gc-box { margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); padding: 8px 10px; max-width: 560px; }
 .gc-head { display: flex; align-items: center; gap: 8px; }
 .gc-head .gc-letter, .gc-head .gc-bl-disc { width: 22px; height: 22px; font-size: 11px; }

@@ -20,12 +20,16 @@ import { isStandardStart } from '../startPos';
 import { isoDay, localMoment } from '../gameDate';
 import { sideFromNames } from '../pov';
 import { fnvHex, requestLine, levelLine, isGameId } from './protocol';
+import { answered, lastOf } from './receiving';
 
 export const MIN_PLIES = 4;
 export const MAX_PLIES = 600;
 export const DESK_ROOM = 30; // requests waiting in the desk at once (contract 3)
-export const PER_LOOK = 10; // sent in one look at most
+export const DESK_CHAPTERS = 58; // …and all its chapters: the check-in, the switch, a request's older copy (Lichess holds 64)
+export const PER_LOOK = 10; // sent in one look at most (the games the coach wants next: all there's room for)
 export const SETTLE_MS = 2 * 60e3; // a game's moves unchanged this long before it goes (typing a scoresheet in)
+export const AGAIN_AFTER = 60 * 60e3; // one that couldn't be done is asked for once more, on its own, this long after
+const LOST_AFTER = 2 * 3600e3; // asked for this long, and nowhere to be found
 
 // ---------- A game, as the Mac reads it ----------
 
@@ -173,7 +177,8 @@ export function toSend({ games, marks, desk, seen, now, room = DESK_ROOM, per = 
     if (inDesk.has(g.id) && inDesk.get(g.id).s === g.moves.s) continue;
     // In the Mac's line with no mark here: asked from another of the coach's
     // devices whose settings haven't arrived yet. Never sent twice for that
-    // (a failed one is asked again from its button, not on its own).
+    // (one that failed there: from its button, as nothing here says whether
+    // it was asked for again already).
     if (inLine.has(g.id) && !marks?.[g.id]) continue;
     const first = seen?.get?.(g.id);
     if (!first || first[0] !== g.moves.s || now - first[1] < SETTLE_MS) continue;
@@ -198,6 +203,16 @@ export function requestFor(g, { at, by, pri = 0 }) {
   return { id: g.id, at, pk: 'deep', me: g.side, n: g.moves.n, s: g.moves.s, dt: g.dt, pri: pri ? 1 : 0, by };
 }
 
+// The moment an ask made now counts as made: after every answer it's made in
+// spite of, by whatever clock that has (the Mac's, another device's). An ask
+// that read as older than the failure it follows would change nothing.
+export function askMoment(g, marks, desk, now) {
+  const m = marks?.[g.id];
+  const q = (desk?.hb?.q ?? []).find((x) => x[0] === g.id);
+  const end = q?.[1] === 'failed' || q?.[1] === 'done' ? q[2] : 0;
+  return Math.max(now, 1 + Math.max(m?.a ?? 0, lastOf(m), end));
+}
+
 // The marks after sending: each sent game asked at `at` with its moves' hash.
 export function withAsked(marks, sent, at, { pri = false } = {}) {
   const out = { ...(marks ?? {}) };
@@ -210,12 +225,16 @@ export function withAsked(marks, sent, at, { pri = false } = {}) {
   return out;
 }
 
+// Where a game waits for the Mac, and where it stopped without an analysis.
+export const WAITING = ['soon', 'changed', 'sent', 'queued'];
+export const STOPPED = ['failed', 'refused', 'lost'];
+
 // How many times a game has been asked for again, once this ask goes: one more
 // after the Mac couldn't (or the door refused what it sent), as it was while
 // it's still waiting (moved up the line), none for a fresh start (its moves
 // changed, or an analysis that was hidden asked for anew). null: none.
 export function againCount(g, mark, key) {
-  if (key === 'failed' || key === 'refused') return (mark?.s === g.moves.s ? mark.r ?? 0 : 0) + 1;
+  if (STOPPED.includes(key)) return (mark?.s === g.moves.s ? mark.r ?? 0 : 0) + 1;
   if (mark?.s === g.moves.s && ['sent', 'queued', 'working'].includes(key)) return mark.r ?? null;
   return null;
 }
@@ -250,10 +269,25 @@ function checkText(q, sayWords) {
   return w ? ` (${w}${q[6] ? `: ${q[6]}` : ''})` : '';
 }
 
+// Asked for, and nobody has it: gone from the desk, not in the Mac's line —
+// the Mac has nothing left to do — and not in the reviews studies either, once
+// they were looked through (`searched`: DuetProvider's receive).
+function isLost(mark, q, desk) {
+  const hb = desk?.hb;
+  if (!desk?.searched || hb?.st !== 'idle') return false;
+  if (hb.q.some((x) => x[1] === 'asked' || x[1] === 'queued' || x[1] === 'working')) return false;
+  const since = doneSince(mark, q) ? q[2] : mark?.a;
+  return !!since && hb.at - since > LOST_AFTER;
+}
+// The Mac says it's done, and that's its answer to the last ask.
+const doneSince = (mark, q) => q?.[1] === 'done' && (!mark || q[2] >= mark.a);
+
 // { key, text } — key: 'none' (can't go), 'soon' (not sent yet), 'sent' (in the
 // desk), 'queued', 'working', 'failed', 'done' (the Mac finished; on its way),
-// 'changed' (asked with other moves: going again). `why`: the failure's words;
-// a failure has `at` too, when the Mac gave up: what tells a new one from the old.
+// 'lost' (nobody has it: isLost), 'changed' (asked with other moves: going
+// again), and once an answer came 'added', 'undone' (hidden) or 'refused'.
+// A failure has `at` too, when the Mac gave up — what tells a new one from the
+// old — and its `code`.
 export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   if (!g) return { key: 'none', text: '' };
   const mark = marks?.[g.id];
@@ -261,8 +295,8 @@ export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   const rq = desk?.rq?.get?.(g.id);
   if (mark && mark.s !== g.moves.s) return { key: 'changed', text: 'Larry-Duet: the moves changed, sending again' };
   // A delivery's fate, when that's the newest thing that happened (an ask after it starts over).
-  const last = Math.max(mark?.t ?? 0, mark?.ut ?? 0, mark?.ft ?? 0);
-  if (mark && last > mark.a) {
+  if (answered(mark)) {
+    const last = lastOf(mark);
     if (last === mark.t) return { key: 'added', text: 'Larry-Duet’s analysis is ready' };
     if (last === mark.ut) return { key: 'undone', text: 'Larry-Duet’s analysis is hidden on this game' };
     return { key: 'refused', text: `Larry-Duet’s analysis wasn’t added: ${sayWords[mark.fc] ?? 'it didn’t pass a check'}` };
@@ -271,10 +305,91 @@ export function statusOf(g, marks, desk, whyWords = {}, sayWords = {}) {
   // (failed or done since the last ask — as Chess Arcade reads it: asked again after, it's the new ask that stands)
   if (q?.[1] === 'failed' && (!mark || q[2] >= mark.a)) {
     const why = `${whyWords[q[3]] ?? 'it stopped'}${checkText(q, sayWords)}`;
-    return { key: 'failed', text: `Larry-Duet ${mark?.r ? 'tried again and ' : ''}couldn’t: ${why}`, at: q[2] };
+    return {
+      key: 'failed', text: `Larry-Duet ${mark?.r ? 'tried again and ' : ''}couldn’t: ${why}`, at: q[2], code: q[3],
+    };
   }
-  if (q?.[1] === 'done' && (!mark || q[2] >= mark.a)) return { key: 'done', text: 'Larry-Duet: done, on its way' };
+  if (!rq && isLost(mark, q, desk)) {
+    return { key: 'lost', text: `Larry-Duet: ${doneSince(mark, q) ? 'your Mac finished it, but its analysis isn’t on Lichess' : 'your Mac doesn’t have this game any more'}` };
+  }
+  if (doneSince(mark, q)) return { key: 'done', text: 'Larry-Duet: done, on its way' };
   if (q?.[1] === 'queued' || q?.[1] === 'asked') return { key: 'queued', text: 'Larry-Duet: in line on your Mac' };
   if (rq || mark) return { key: 'sent', text: `Larry-Duet: sent to your Mac${mark?.r ? ' again' : ''}` };
   return { key: 'soon', text: 'Larry-Duet: sending soon' };
+}
+
+// ---------- What goes to the Mac now ----------
+
+// Those to ask for once more, on their own: the Mac couldn't, or what it sent
+// was refused, or it's lost — once only (r), an hour later, so that whatever
+// was the matter has had time to pass. Not one whose moves the Mac can't use
+// ('game': they're the same moves), nor one made for another account.
+export function toAskAgain({ games, marks, desk, now }) {
+  return (games ?? []).filter((g) => {
+    const m = marks?.[g.id];
+    if (!m || m.r || m.s !== g.moves.s || desk?.rq?.has?.(g.id)) return false;
+    const st = statusOf(g, marks, desk);
+    if (st.key === 'failed') return st.code !== 'game' && now - st.at >= AGAIN_AFTER;
+    if (st.key === 'refused') return m.fc !== 'acct' && now - m.ft >= AGAIN_AFTER;
+    return st.key === 'lost';
+  });
+}
+
+// Analyse next: whose games the coach wants done first, as kept in settings
+// (settings.duetNext) until all of them have gone: { the card's id: asked at }.
+export function wishesOf(settings) {
+  const raw = settings?.duetNext;
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [who, at] of Object.entries(raw)) if (isInt(at)) out[who] = at;
+  return out;
+}
+export function withWish(settings, who, at) {
+  const now = wishesOf(settings);
+  if (!who || (now[who] ?? null) === (at ?? null)) return settings;
+  const next = { ...now };
+  if (at) next[who] = at; else delete next[who];
+  return { ...settings, duetNext: next };
+}
+
+// Of these games, the ones Analyse next moves to the front of the Mac's line:
+// those that wait, unless that's where they are (p), and those that stopped.
+export function upNext(games, marks, desk) {
+  return (games ?? []).filter((g) => {
+    const { key } = statusOf(g, marks, desk);
+    const m = marks?.[g.id];
+    return STOPPED.includes(key) || (WAITING.includes(key) && !(m?.p && m.s === g.moves.s));
+  });
+}
+// …and those of them not asked for since the button was pressed.
+export const stillToGo = (games, marks, desk, who, at) => (
+  upNext((games ?? []).filter((g) => g.player.id === who), marks, desk).filter((g) => !(marks?.[g.id]?.a >= at)));
+
+// Everything to send in this look, in order: the games wanted next (the last
+// button pressed first), then those never sent, then those to ask for once
+// more — as many as the desk has room for: [{ g, pri, r }].
+export function planSend({
+  games, marks, desk, seen, now, wishes = {},
+}) {
+  const list = [];
+  const taken = new Set();
+  const waiting = new Set(desk?.rq?.keys?.() ?? []);
+  let chapters = Math.max(desk?.n ?? 0, waiting.size);
+  const add = (g, pri) => {
+    if (taken.has(g.id) || chapters >= DESK_CHAPTERS || (!waiting.has(g.id) && waiting.size >= DESK_ROOM)) return false;
+    list.push({ g, pri, r: againCount(g, marks?.[g.id], statusOf(g, marks, desk).key) });
+    taken.add(g.id);
+    waiting.add(g.id);
+    chapters += 1;
+    return true;
+  };
+  for (const [who, at] of Object.entries(wishes).sort((p, q) => q[1] - p[1])) {
+    for (const g of stillToGo(games, marks, desk, who, at)) add(g, true);
+  }
+  const rest = [
+    ...toSend({ games: (games ?? []).filter((g) => !taken.has(g.id)), marks, desk, seen, now }),
+    ...toAskAgain({ games, marks, desk, now }),
+  ];
+  for (const g of rest) { if (list.length >= PER_LOOK) break; add(g, false); }
+  return list;
 }

@@ -32,6 +32,7 @@ export const SAY = {
   count: 'it has too many marks',
   text: 'it has characters that are not allowed',
   html: 'it contains a link or code',
+  unread: 'it could not be read on Lichess', // (tried a few times: lib/duet/receiving)
 };
 const no = (code, more = '') => ({ ok: false, code, say: SAY[code] + (more ? `: ${more}` : '') });
 

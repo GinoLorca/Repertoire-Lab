@@ -100,3 +100,14 @@ test('Lichess calls: the token on each, one at a time with a gap, a rest after 4
   await assert.rejects(li.addChapter('Desk0001', '[Event "x"] *'), /429/);
   await assert.rejects(li.chapters('Desk0001'), /slow down/);
 });
+
+test('a reviews study read whole: its chapters, whether all of it came, and one that isn’t there', async () => {
+  const text = '[Event "dz-r_aaaaaa"]\n[ChapterName "dz-r_aaaaaa"]\n[ChapterURL "https://lichess.org/study/Reviews1/Chap0001"]\n\n{ words } *';
+  const reply = (status, body) => makeLichess(TOKEN, { fetchFn: async () => json(status, body), nap: async () => {} }).whole('Reviews1');
+  const got = await reply(200, `${text}\n\n`);
+  assert.deepEqual([got.chapters.length, got.chapters[0].chapterId, got.all], [1, 'Chap0001', true]);
+  assert.equal((await reply(200, `${text}\n\n${text.slice(0, -4)}`)).all, false, 'cut off half-way');
+  assert.deepEqual(await reply(200, ''), { chapters: [], all: true }, 'an empty one');
+  assert.equal(await reply(404, ''), null);
+  await assert.rejects(reply(503, ''), /503/);
+});

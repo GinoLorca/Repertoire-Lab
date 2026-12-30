@@ -33,7 +33,7 @@ import { readFileSync } from 'node:fs';
 import { syncNow } from '../src/lib/cloud/sync.js';
 import { foldInFlight } from '../src/lib/cloud/merge3.js';
 import { hashOf, decodeFromStore } from '../src/lib/cloud/shape.js';
-import { DEFAULT_SETTINGS } from '../src/lib/settingsDefaults.js';
+import { DEFAULT_SETTINGS, APP_NOTES } from '../src/lib/settingsDefaults.js';
 import { mergeLinkedGames, undoCoachChanges } from '../src/lib/cloud/gameLink.js';
 import { defaultMonsterId } from '../src/lib/monsters.js';
 import { asDevice, resetServer, server } from './fakes/firebase.mjs';
@@ -1530,6 +1530,16 @@ test('whatever the order of syncs, sleeps and mid-sync changes, every setting en
       }
     }
   }
+});
+
+// The first sync tells a fresh install from a device somebody has set up by its
+// settings (sync.js, mergeSettings): whatever the app writes there on its own
+// has to be listed, or a new iPad keeps the factory look and none of the
+// account's notes — and then sends its own over them.
+test('opening for the first time leaves nothing in the settings but the defaults and what is listed as the app’s own', () => {
+  const st = reducer(null, { type: 'hydrate', state: { ...emptyState(), settings: { ...DEFAULT_SETTINGS } } });
+  const added = Object.keys(st.settings).filter((k) => JSON.stringify(st.settings[k]) !== JSON.stringify(DEFAULT_SETTINGS[k]));
+  assert.deepEqual(added.sort(), [...APP_NOTES].sort());
 });
 
 test('the store stamps a setting changed by something done here, and leaves alone settings that only arrived', () => {

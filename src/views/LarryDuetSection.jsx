@@ -81,7 +81,8 @@ export default function LarryDuetSection() {
       <p className="hint">
         Larry-Duet analyses the over-the-board games you add — yours and your students’ — on your Mac: badges, CLAMP letters,
         tactics, arrows, comments, side lines and a written review for each game. Every game you add goes to your Mac on its own,
-        and the games already in your library go once, newest first. What it finds comes to you as suggestions, on your devices
+        and the games already in your library go once, newest first. One your Mac couldn’t do is sent once more on its own, and
+        Analyse next on a player’s page moves their games to the front. What it finds comes to you as suggestions, on your devices
         only: in Game Review, on the analysis board and in your players’ CLAMP and Tactics. Accept one, or all of a game’s
         at once, and it becomes part of your review, which a linked student sees; what you don’t accept never reaches a
         student. Repertoire Lab talks to your Mac through two private studies on your

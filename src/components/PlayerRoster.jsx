@@ -46,6 +46,7 @@ import { parseDoc, docFromGame, docIsEmpty } from '../lib/analysisDoc';
 import { seedFor } from '../lib/studioSeed';
 import ReviewsInProgress from './ReviewsInProgress';
 import DuetChip from './DuetChip';
+import DuetStanding from './DuetStanding';
 import LevelNote from './LevelNote';
 import GameClamp from './GameClamp';
 import { useDuet } from './DuetProvider';
@@ -768,6 +769,8 @@ function PlayerPage({
 
       <ProfileLine profile={player.profile} />
       {player.kind === 'student' && <LevelNote player={player} />}
+      {/* How many of the games Larry-Duet has analysed, and Analyse next: the coach's alone. */}
+      <DuetStanding player={player} />
       {refreshError && <div className="muted-note"><AlertIcon size={13} /> {refreshError}</div>}
 
       {/* Anything about the link with their account that needs doing shows

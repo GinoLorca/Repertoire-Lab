@@ -78,3 +78,8 @@ export const DEFAULT_SETTINGS = {
   lightFrom: 7, // hour the light theme starts under 'auto'
   darkFrom: 19, // hour the dark theme starts under 'auto'
 };
+
+// What the app notes in the settings by itself as it opens for the first time
+// (store.jsx hydrate): nobody's choice, so a fresh install with one of them is
+// still a fresh install to its first sync (lib/cloud/sync.js).
+export const APP_NOTES = ['kidArtDone'];

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   gameMoves, gameSide, gameDateMs, requestPgn, duetGamesOf, libraryGames, toSend, updateSeen, requestFor, withAsked, statusOf,
-  againCount, askMiss, DESK_ROOM, SETTLE_MS,
+  againCount, askMiss, askMoment, toAskAgain, wishesOf, withWish, upNext, stillToGo, planSend, DESK_ROOM, DESK_CHAPTERS, PER_LOOK, SETTLE_MS, AGAIN_AFTER,
 } from '../src/lib/duet/sending.js';
 import { readRequest, chaptersOf, fnvHex, cleanCheckIn, WHY } from '../src/lib/duet/protocol.js';
 import { SAY } from '../src/lib/duet/door.js';
@@ -153,13 +153,13 @@ test('a failure says when, and a second one that the Mac tried again', () => {
   const g = libraryGames([{ ...ana, games: [game('g1')] }])[0];
   const s = g.moves.s;
   const first = statusOf(g, { [g.id]: { a: 1000, s } }, checkIn(g, 'failed', 2000, 'checks', 'deep'), WHY, SAY);
-  assert.deepEqual(first, { key: 'failed', text: FAIL, at: 2000 });
+  assert.deepEqual(first, { key: 'failed', text: FAIL, at: 2000, code: 'checks' });
   // asked again: counted, and sent until the Mac answers this ask, whatever its old answer was
   const r = againCount(g, { a: 1000, s }, first.key);
   assert.equal(r, 1);
   const asked = { [g.id]: { a: 3000, s, r } };
   assert.deepEqual(statusOf(g, asked, checkIn(g, 'failed', 2000, 'checks', 'deep'), WHY, SAY), { key: 'sent', text: 'Larry-Duet: sent to your Mac again' });
-  assert.deepEqual(statusOf(g, asked, checkIn(g, 'failed', 4000, 'checks', 'deep'), WHY, SAY), { key: 'failed', text: AGAIN, at: 4000 });
+  assert.deepEqual(statusOf(g, asked, checkIn(g, 'failed', 4000, 'checks', 'deep'), WHY, SAY), { key: 'failed', text: AGAIN, at: 4000, code: 'checks' });
   assert.equal(againCount(g, asked[g.id], 'failed'), 2);
 });
 
@@ -207,4 +207,128 @@ test('an ask that never left says so, and what to do', () => {
   assert.match(askMiss({ status: 400 }), /error 400/);
   assert.match(askMiss('desk'), /studies aren’t on your Lichess account/);
   assert.match(askMiss('game'), /can’t use this game’s moves/);
+});
+
+// ---- Once more on its own, and Analyse next (2026-12-30) ----
+
+const HOUR = 3600e3;
+const NOW = 1765580000000;
+const many = (n, who = ana, from = 0) => Array.from({ length: n }, (_, i) => game(`${who.id}${i}`, { date: Date.UTC(2026, 10, 28) - (from + i) * 864e5 }));
+const deskOf = ({ q = [], d = [], st = 'idle', at = NOW, rq = [], searched = true, n } = {}) => {
+  const m = new Map(rq.map((id) => [id, { id, s: 'x' }]));
+  return { hb: cleanCheckIn({ v: 1, at, st, cv: 1, q, d }), rq: m, n: n ?? m.size + 1, searched };
+};
+const settled = (G) => new Map(G.map((g) => [g.id, [g.moves.s, 0]]));
+
+test('one that couldn’t be done is asked for once more on its own, an hour later, and never again', () => {
+  const G = libraryGames([{ ...ana, games: many(6) }]);
+  const s = G[0].moves.s;
+  const failed = (g, ago, code = 'checks') => [g.id, 'failed', NOW - ago, code, 'deep'];
+  const marks = Object.fromEntries(G.map((g) => [g.id, { a: NOW - 9 * HOUR, s }]));
+  const desk = deskOf({ q: [failed(G[0], 5 * HOUR), failed(G[1], AGAIN_AFTER - 1e3), failed(G[2], 5 * HOUR, 'game'), failed(G[3], 5 * HOUR), failed(G[4], 5 * HOUR), [G[5].id, 'queued', NOW, '', 'deep']], rq: [G[4].id] });
+  marks[G[3].id].r = 1; // asked again already
+  assert.deepEqual(toAskAgain({ games: G, marks, desk, now: NOW }).map((g) => g.id), [G[0].id]);
+  const [x] = planSend({ games: G, marks, desk, seen: settled(G), now: NOW });
+  assert.deepEqual([x.g.id, x.pri, x.r], [G[0].id, false, 1]);
+  // sent, and failed again: the coach's to ask
+  marks[G[0].id] = { a: NOW, s, r: 1 };
+  assert.deepEqual(toAskAgain({ games: [G[0]], marks, desk: deskOf({ q: [failed(G[0], -2 * HOUR)], at: NOW + 9 * HOUR }), now: NOW + 9 * HOUR }), []);
+});
+
+test('one whose analysis was refused, too: not one made for another account', () => {
+  const G = libraryGames([{ ...ana, games: many(3) }]);
+  const no = (fc, ago) => ({ a: NOW - 9 * HOUR, s: G[0].moves.s, f: NOW - 8 * HOUR, fc, ft: NOW - ago });
+  const marks = { [G[0].id]: no('unread', 2 * HOUR), [G[1].id]: no('acct', 2 * HOUR), [G[2].id]: no('count', 60e3) };
+  assert.deepEqual(toAskAgain({ games: G, marks, desk: deskOf(), now: NOW }).map((g) => g.id), [G[0].id]);
+});
+
+test('one nobody has: said so, once the studies were looked through and the Mac has nothing left to do', () => {
+  const [g] = libraryGames([{ ...ana, games: many(1) }]);
+  const marks = { [g.id]: { a: NOW - 9 * HOUR, s: g.moves.s } };
+  const key = (o, m = marks) => statusOf(g, m, deskOf(o)).key;
+  assert.equal(key({}), 'lost');
+  assert.match(statusOf(g, marks, deskOf()).text, /your Mac doesn’t have this game any more$/);
+  assert.equal(key({ searched: false }), 'sent', 'not looked for yet');
+  assert.equal(key({ st: 'working' }), 'sent');
+  assert.equal(key({ q: [['r_other0', 'queued', NOW, '', 'deep']] }), 'sent', 'its line may be longer than the list');
+  assert.equal(key({ rq: [g.id] }), 'sent', 'in the desk still');
+  assert.equal(key({ at: NOW - 8 * HOUR }), 'sent', 'the Mac hasn’t looked in since');
+  assert.equal(key({ q: [[g.id, 'done', NOW - 60e3, '', 'deep']] }), 'done', 'just finished');
+  assert.equal(key({ q: [[g.id, 'done', NOW - 5 * HOUR, '', 'deep']] }), 'lost');
+  assert.equal(key({ q: [[g.id, 'done', NOW - 5 * HOUR, '', 'deep']] }, {}), 'lost', 'whether this library knew it was asked for or not');
+  assert.equal(key({}, {}), 'soon');
+  assert.deepEqual(toAskAgain({ games: [g], marks, desk: deskOf(), now: NOW }), [g]);
+  assert.equal(againCount(g, marks[g.id], 'lost'), 1);
+  assert.deepEqual(toAskAgain({ games: [g], marks: { [g.id]: { ...marks[g.id], r: 1 } }, desk: deskOf(), now: NOW }), [], 'once');
+});
+
+test('an ask counts as made after the answers it follows, by whatever clock they have', () => {
+  const [g] = libraryGames([{ ...ana, games: many(1) }]);
+  const s = g.moves.s;
+  const ahead = NOW + 3 * HOUR; // the Mac's clock
+  const desk = deskOf({ q: [[g.id, 'failed', ahead, 'checks', 'deep']], at: ahead });
+  const marks = { [g.id]: { a: NOW - HOUR, s } };
+  const at = askMoment(g, marks, desk, NOW);
+  assert.equal(at, ahead + 1);
+  assert.equal(statusOf(g, { [g.id]: { a: at, s, r: 1 } }, desk).key, 'sent', 'asked again: not the old failure still');
+  assert.equal(statusOf(g, { [g.id]: { a: NOW, s, r: 1 } }, desk).key, 'failed', '(as it would read by this device’s clock)');
+  assert.equal(askMoment(g, { [g.id]: { a: 5, s, f: 6, ft: NOW + 9 } }, deskOf(), NOW), NOW + 10);
+  assert.equal(askMoment(g, {}, deskOf({ q: [[g.id, 'queued', ahead, '', 'deep']] }), NOW), NOW, 'no answer: now');
+});
+
+test('Analyse next: whose games, kept until they’ve gone', () => {
+  assert.deepEqual(wishesOf({ duetNext: { ana: 5, bo: 'x', cy: null } }), { ana: 5 });
+  assert.deepEqual(wishesOf({ duetNext: [5] }), {});
+  const s = { theme: 'dark' };
+  const w = withWish(s, 'ana', 5);
+  assert.deepEqual(w, { theme: 'dark', duetNext: { ana: 5 } });
+  assert.equal(withWish(w, 'ana', 5), w);
+  assert.equal(withWish(w, 'bo', null), w);
+  assert.deepEqual(withWish(w, 'ana', null), { theme: 'dark', duetNext: {} });
+});
+
+test('Analyse next moves the games that wait, and those that stopped: not the ones done, on now, or at the front', () => {
+  const G = libraryGames([{ ...ana, games: many(8) }]);
+  const s = G[0].moves.s;
+  const at = NOW - 5 * HOUR;
+  const row = (i, st, ...more) => [G[i].id, st, NOW - 60e3, ...more];
+  const marks = Object.fromEntries(G.slice(0, 7).map((g) => [g.id, { a: at, s }]));
+  marks[G[0].id] = { a: at, s, x: NOW - 9, t: NOW - 5 }; // done
+  marks[G[1].id].p = at; // at the front already
+  marks[G[2].id] = { a: at, s, u: NOW - 9, ut: NOW - 5, x: NOW - 9, t: NOW - 7 }; // hidden by the coach
+  const desk = deskOf({ st: 'working', q: [row(1, 'queued', '', 'deep'), row(3, 'working', '', 'deep'), row(4, 'queued', '', 'deep'), row(5, 'failed', 'checks', 'deep')] });
+  assert.deepEqual(upNext(G, marks, desk).map((g) => g.id), [4, 5, 6, 7].map((i) => G[i].id));
+  // pressed: they go first, each once, a failed one counted as asked again
+  const list = planSend({ games: G, marks, desk, seen: new Map(), now: NOW, wishes: { ana: NOW } });
+  assert.deepEqual(list.map((x) => [x.g.id, x.pri, x.r]), [[G[4].id, true, null], [G[5].id, true, 1], [G[6].id, true, null], [G[7].id, true, null]]);
+  const after = { ...marks };
+  for (const x of list.slice(0, 3)) after[x.g.id] = { a: NOW + 1, s, p: NOW + 1 };
+  assert.deepEqual(stillToGo(G, after, desk, 'ana', NOW).map((g) => g.id), [G[7].id]);
+  // the failed one's old failure is before this ask: it waits, at the front
+  assert.deepEqual(upNext(G, after, desk).map((g) => g.id), [G[7].id]);
+});
+
+test('…a player’s, before anyone else’s, as many as the desk has room for; new games and second asks after', () => {
+  const bo = { id: 'bo', name: 'Bo K.', kind: 'student', profile: {}, games: many(40, { id: 'bo' }, 50) };
+  const G = libraryGames([{ ...ana, games: many(20) }, bo]);
+  const theirs = (who) => G.filter((g) => g.player.id === who);
+  const s = G[0].moves.s;
+  const marks = Object.fromEntries(theirs('bo').map((g) => [g.id, { a: NOW - HOUR, s }]));
+  const line = theirs('bo').map((g) => [g.id, 'queued', NOW, '', 'deep']);
+  const go = (o, wishes = { bo: NOW }) => planSend({ games: G, marks, desk: deskOf({ q: line, ...o }), seen: settled(G), now: NOW, wishes });
+  const list = go({});
+  assert.equal(list.length, DESK_ROOM);
+  assert.ok(list.every((x) => x.pri && x.g.player.id === 'bo'));
+  assert.equal(list[0].g.id, theirs('bo')[0].id, 'their newest first');
+  // the desk holds ten already, four of them theirs: those are moved up too, and its room is for the rest
+  const rq = [...theirs('bo').slice(0, 4), ...theirs('ana').slice(0, 6)].map((g) => g.id);
+  assert.equal(go({ rq }).length, 4 + DESK_ROOM - 10);
+  assert.equal(go({ rq, n: DESK_CHAPTERS - 5 }).length, 5, 'never more chapters than the desk can hold');
+  assert.equal(go({ n: DESK_CHAPTERS }).length, 0);
+  // two players: the last one pressed first
+  assert.equal(go({}, { bo: NOW - 5, ana: NOW })[0].g.player.id, 'ana');
+  // nobody wanted next: the new games, a look's worth, as before
+  const usual = go({}, {});
+  assert.equal(usual.length, PER_LOOK);
+  assert.ok(usual.every((x) => !x.pri && x.g.player.id === 'ana'));
 });
