@@ -4,7 +4,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  joinMark, joinNotes, withoutNotes, NOTES,
+  joinMark, joinNotes, holdsNotes, withoutNotes, NOTES,
 } from '../src/lib/duet/joining.js';
 import { answered } from '../src/lib/duet/receiving.js';
 import { stampChanges, STAMPS } from '../src/lib/settingStamps.js';
@@ -94,10 +94,16 @@ test('what this device had after its last sync: what was done here since stands'
   assert.equal(joinNotes({}, here, there).levelNotes.st1, 'Knows forks.');
 });
 
-test('taken out for somebody else, their stamps too', () => {
-  const st = { players: [], settings: { skin: 'walnut', duetGames: { r_g00001: { a: 1, s: S } }, duetNext: {}, levelNotes: { st1: 'x' }, [STAMPS]: { skin: 5, duetGames: 6, levelNotes: 7 } } };
-  assert.deepEqual(withoutNotes(st), { players: [], settings: { skin: 'walnut', [STAMPS]: { skin: 5 } } });
-  assert.equal(STAMPS in withoutNotes({ settings: { [STAMPS]: { duetGames: 6 } } }).settings, false);
+test('taken out of a student’s account: every list empty, everything else and every stamp as it was', () => {
+  const st = { skin: 'walnut', duetGames: { r_g00001: { a: 1, s: S } }, duetNext: {}, levelNotes: { st1: 'x' }, [STAMPS]: { skin: 5, duetGames: 6, levelNotes: 7 } };
+  const before = structuredClone(st);
+  assert.equal(holdsNotes(st), true);
+  const out = withoutNotes(st);
+  assert.deepEqual(out, { ...st, duetGames: {}, levelNotes: {} });
+  assert.deepEqual(st, before, 'the ones given are left alone');
+  assert.equal(holdsNotes(out), false);
+  assert.deepEqual(withoutNotes({ skin: 'felt' }), { skin: 'felt' }, 'none there, none made up');
+  for (const none of [undefined, null, {}, { duetGames: {} }, { duetGames: null }]) assert.equal(holdsNotes(none), false);
 });
 
 // ---------- Whole devices ----------

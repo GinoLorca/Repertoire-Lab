@@ -11,7 +11,8 @@
 // other device took it. So each game, each student, is joined on its own, and
 // nothing the other side knew is lost.
 //
-// They're one person's: never carried into another account (withoutNotes).
+// They're one person's: never carried into another account, and taken out of
+// a student's that has them (withoutNotes) — both in lib/cloud/sync.js.
 // Pure: tests/duetJoining.test.mjs.
 import { lastOf } from './receiving';
 import { stampsOf, STAMPS } from '../settingStamps';
@@ -82,11 +83,18 @@ export function joinNotes(settled, local, remote, had = null) {
   return out;
 }
 
-// A library's state without them, for the next person who signs in here.
-export function withoutNotes(state) {
-  const { [STAMPS]: at, ...settings } = state?.settings ?? {};
-  const stamps = { ...stampsOf({ [STAMPS]: at }) };
-  for (const key of NOTES) { delete settings[key]; delete stamps[key]; }
-  if (Object.keys(stamps).length) settings[STAMPS] = stamps;
-  return { ...state, settings };
+const some = (v) => isObj(v) && Object.keys(v).length > 0;
+
+// Whether there's anything of the kind in these settings.
+export const holdsNotes = (settings) => NOTES.some((key) => some(settings?.[key]));
+
+// These settings with every one of them taken out: for a student's account
+// they had gone into (lib/cloud/sync.js). The lists stay, empty, and stamped
+// as they were. Empty is enough for that person's other devices to let go of
+// theirs, whichever version of the app they're on; and nobody chose it just
+// now, so it can never pass for something newer than the coach's own.
+export function withoutNotes(settings) {
+  const out = { ...(settings ?? {}) };
+  for (const key of NOTES) if (some(out[key])) out[key] = {};
+  return out;
 }

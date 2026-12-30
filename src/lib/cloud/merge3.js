@@ -28,7 +28,9 @@
 import { legacyOrder, keepFoldersTogether } from '../chapterOrder';
 import { hashOf } from './shape';
 import { parseMarks, compose } from '../marks';
-import { settleSettings } from '../settingStamps';
+import {
+  settleSettings, stampsOf, takeAsIn, STAMPS,
+} from '../settingStamps';
 
 const isDataUrl = (v) => typeof v === 'string' && v.startsWith('data:');
 const isMark = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -454,11 +456,18 @@ export function foldInFlight(started, now, synced) {
   // the next sync, measuring against a baseline that had it, sent the old
   // values back as if they'd been chosen here. A video playing on a tablet
   // was enough: its place is a setting, and it moves every few seconds.)
+  //
+  // As the sync left it, its stamp included: what the sync took out on purpose
+  // (the last person's key, when somebody else has just signed in here) isn't
+  // put back for having been typed later than this account ever heard of it.
   if (same(now.settings, started.settings)) out.settings = synced.settings;
   else {
-    const mine = now.settings ?? {};
     const theirs = synced.settings ?? {};
     const from = started.settings ?? {};
+    const untouched = [...new Set([...Object.keys(from), ...Object.keys(now.settings ?? {}), ...Object.keys(theirs)])]
+      .filter((key) => key !== STAMPS && same(now.settings?.[key], from[key])
+        && stampsOf(now.settings)[key] === stampsOf(from)[key]);
+    const mine = takeAsIn(now.settings, theirs, untouched);
     out.settings = settleSettings(merge3(from, mine, theirs, 'local'), mine, theirs, { base: from, same });
   }
   // The generation of the sync that just finished: the baseline it wrote is

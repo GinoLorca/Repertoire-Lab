@@ -6,6 +6,7 @@ import {
 } from 'idb-keyval';
 import { useStore } from '../store';
 import { useMe } from '../lib/cloud/useMe';
+import { isCoachSide } from '../lib/duet/coach';
 import { useCloud } from '../lib/cloud/useCloud';
 import { readAuth, clearAuth, AUTH_EVENT } from '../lib/duet/lichessAuth';
 import { makeLichess, ourStudies } from '../lib/duet/lichessStudies';
@@ -94,12 +95,6 @@ const packets = () => {
   try { packetStore ??= createStore('rl-duet', 'packets'); } catch { packetStore = null; }
   return packetStore;
 };
-
-// Whether this is a coach's device: the account says Coach, or the library has
-// students in it. A student's own app never has either.
-export function isCoachSide(me, players) {
-  return me?.role === 'coach' || (players ?? []).some((p) => p.kind === 'student');
-}
 
 export function DuetProvider({ children }) {
   const { state, dispatch } = useStore();

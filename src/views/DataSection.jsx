@@ -6,6 +6,7 @@ import {
 } from '../lib/backup';
 import { DownloadIcon, UploadIcon } from '../components/Icons';
 import { stampChanges } from '../lib/settingStamps';
+import { accountOf, generation } from '../lib/cloud/whose';
 
 // Files: the way in and out that doesn't need an account, a network, or
 // anyone else's cooperation. Sync handles moving your own work between your
@@ -198,7 +199,7 @@ export default function DataSection() {
                     const restored = restoring.parsed.settings
                       ? { ...restoring.parsed, settings: stampChanges(state.settings, restoring.parsed.settings) }
                       : restoring.parsed;
-                    dispatch({ type: 'hydrate', state: { ...restored, syncGen: 'local-restore' } });
+                    dispatch({ type: 'hydrate', state: { ...restored, syncGen: generation(accountOf(state), 'local-restore') } });
                     setRestoring(null);
                     setNote('Replaced everything on this device.');
                   }}
@@ -244,7 +245,8 @@ export default function DataSection() {
               // Stamped as a reset, so a signed-in device's next sync brings the
               // account back instead of reading "empty" as "delete everything".
               dispatch({
-                type: 'hydrate', state: { ...emptyState(), settings: state.settings, syncGen: 'local-reset' },
+                type: 'hydrate',
+                state: { ...emptyState(), settings: state.settings, syncGen: generation(accountOf(state), 'local-reset') },
               });
               setNote('Cleared.');
             }

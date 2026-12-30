@@ -49,6 +49,21 @@ export function stampChanges(before, after, now = Date.now()) {
   return { ...after, [STAMPS]: next };
 }
 
+// `settings` with these `keys` as they are in `from`: the value and its stamp
+// both, so that nothing says a person here ever chose it. Not there (`from`
+// has no such key), not here.
+export function takeAsIn(settings, from, keys) {
+  const out = { ...(settings ?? {}) };
+  const at = { ...stampsOf(settings) };
+  const theirs = stampsOf(from);
+  for (const key of keys) {
+    if (from?.[key] === undefined) delete out[key]; else out[key] = from[key];
+    if (theirs[key] === undefined) delete at[key]; else at[key] = theirs[key];
+  }
+  if (Object.keys(at).length) out[STAMPS] = at; else delete out[STAMPS];
+  return out;
+}
+
 // Each setting, settled between this device and the account.
 //
 //   chosen  what the sync's own merge decided (field by field against the

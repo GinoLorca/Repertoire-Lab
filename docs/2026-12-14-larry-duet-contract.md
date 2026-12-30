@@ -277,6 +277,11 @@ their data.
   on all their devices, *Accept all* passes it over, and it is written nowhere
   but the coach's own account settings. The coach can bring back what they
   dismissed on a game.
+- *Added 2026-12-30:* **It stays with the coach's account.** What Repertoire
+  Lab notes for the coach alone (which games were sent and how they stand,
+  what was dismissed, each student's level note) never goes into the account
+  of somebody else who signs in on the coach's device. A student's account it
+  went into before this rule loses it at that student's next sync.
 - **No name on it.** A student reads an accepted review as their coach's, so
   nothing of a delivery says who made it: Repertoire Lab takes out the names
   Larry, Larry-Duet, Claude, ChatGPT and AI before the coach is even shown

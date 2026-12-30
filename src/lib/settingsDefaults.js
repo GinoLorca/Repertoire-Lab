@@ -83,3 +83,8 @@ export const DEFAULT_SETTINGS = {
 // (store.jsx hydrate): nobody's choice, so a fresh install with one of them is
 // still a fresh install to its first sync (lib/cloud/sync.js).
 export const APP_NOTES = ['kidArtDone'];
+
+// The keys to the AI services (Scan, a review reworded for a student): typed
+// by one person and charged to them. They go wherever that person's account
+// goes, and never into anybody else's (lib/cloud/sync.js).
+export const AI_KEYS = ['anthropicKey', 'geminiKey'];

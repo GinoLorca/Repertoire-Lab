@@ -20,9 +20,13 @@ import {
   toCloud, fromCloud, hashOf, localBlobIndex, keepLocalImages, encodeForStore, decodeFromStore,
 } from './shape';
 import { makeInlineStore } from './blobs';
-import { DEFAULT_SETTINGS, APP_NOTES } from '../settingsDefaults';
-import { settleSettings } from '../settingStamps';
-import { joinNotes, withoutNotes } from '../duet/joining';
+import { accountOf, generation } from './whose';
+import { DEFAULT_SETTINGS, APP_NOTES, AI_KEYS } from '../settingsDefaults';
+import { settleSettings, takeAsIn } from '../settingStamps';
+import {
+  joinNotes, holdsNotes, withoutNotes, NOTES,
+} from '../duet/joining';
+import { isCoachSide } from '../duet/coach';
 import {
   mergeState, merge3, same, toBaseline, SYNCED_COLLECTIONS,
 } from './merge3';
@@ -46,6 +50,12 @@ const DEVICE_KEY = 'repertoire-lab-device-id';
 const OWNER_KEY = 'repertoire-lab-library-owner';
 // Where a library is set aside when a different account signs in here.
 export const STASH_PREFIX = 'repertoire-lab-stash:';
+
+// The settings that are one person's own rather than a device's: the keys to
+// the AI services they pay for, and a coach's private notes about games and
+// students. A device keeps its look when somebody else signs in on it; these
+// stay with their account.
+const OWN = [...AI_KEYS, ...NOTES];
 
 const emptyMeta = () => ({ ids: {}, hashes: {}, settingsHash: null, lastSync: null });
 
@@ -243,7 +253,7 @@ class SyncConflict extends Error {
 // work stays in this device's own storage and goes up on the next sync with
 // a connection.
 async function push(
-  c, uid, docs, meta, removals, device, extraSets = [], seen = {}, writeSettings = false, restoreOrder = false,
+  c, uid, docs, meta, removals, device, extraSets = [], seen = {}, settingsDoc = null, restoreOrder = false,
 ) {
   const { doc, setDoc, runTransaction } = c.firestore;
   const hashes = {};
@@ -283,11 +293,11 @@ async function push(
   }
 
   const settingsHash = hashOf(JSON.stringify(docs.settings));
-  if (writeSettings) {
+  if (settingsDoc) {
     ops.push({
       key: 'singletons/settings',
       ref: doc(c.db, 'users', uid, 'singletons', 'settings'),
-      data: { value: encodeForStore(docs.settings), at: Date.now(), by: device },
+      data: { value: encodeForStore(settingsDoc.value), at: settingsDoc.at, by: device },
     });
     written += 1;
   }
@@ -590,6 +600,21 @@ function mergeSettings(merged, localState, remoteState, remoteDocs, meta, defaul
   return changedHere ? withNotes(settled) : settled;
 }
 
+// Whether the account is somebody's who isn't a coach (lib/duet/coach), with
+// these cards in it. Its profile is asked of the server, and if that can't be
+// read the answer is no: the notes stay where they are, and the next sync
+// asks again.
+async function isNoCoach(c, uid, players) {
+  if (isCoachSide(null, players)) return false;
+  const { doc, getDocFromServer } = c.firestore;
+  try {
+    const profile = await getDocFromServer(doc(c.db, 'users', uid, 'singletons', 'profile'));
+    return !isCoachSide(profile.exists() ? profile.data() : null, players);
+  } catch {
+    return false;
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 // One sync, retried when another device wrote in the middle of it: each retry
@@ -696,8 +721,9 @@ async function syncOnce(localState, { onProgress, inbound = [], coachNames = {} 
   // different account signed in here after the last one signed out. Merging
   // it would pour one person's openings into someone else's account, so the
   // account's own data replaces it, and the old library is set aside on this
-  // device — it's also still in its own account.
-  const owner = await get(OWNER_KEY);
+  // device — it's also still in its own account. What's one person's own in
+  // the settings (OWN) comes from this account too, and only from there.
+  const owner = accountOf(localState) ?? await get(OWNER_KEY);
   const ancestor = baselineFor(await readBaselines(uid), localState);
   // A lists document written by an app from before the order was kept says
   // nothing about order; the cloud's documents then come back in id order,
@@ -712,11 +738,12 @@ async function syncOnce(localState, { onProgress, inbound = [], coachNames = {} 
   let reconciled;
   if (owner && owner !== uid) {
     await set(STASH_PREFIX + owner, localState);
-    const replaced = withoutNotes(localState); // (the last person's own: not for this account)
-    const look = { ...localState, settings: replaced.settings };
+    const look = { ...localState, settings: takeAsIn(localState.settings, DEFAULT_SETTINGS, OWN) };
+    const replaced = { ...look };
     for (const key of SYNCED_COLLECTIONS) replaced[key] = remoteState[key] ?? [];
+    const theirs = mergeSettings(replaced, look, remoteState, remoteDocs, meta, DEFAULT_SETTINGS);
     reconciled = {
-      merged: mergeSettings(replaced, look, remoteState, remoteDocs, meta, DEFAULT_SETTINGS),
+      merged: { ...theirs, settings: takeAsIn(theirs.settings, { ...DEFAULT_SETTINGS, ...remoteState.settings }, OWN) },
       goneHere: {},
     };
   } else if (ancestor.kind === 'match') {
@@ -783,6 +810,22 @@ async function syncOnce(localState, { onProgress, inbound = [], coachNames = {} 
     }
   }
 
+  // A coach's private notes in the account of somebody who isn't one: they
+  // went along when that person signed in on the coach's device, before they
+  // were kept apart. They come out here, where what the account holds is
+  // known for certain, and nothing else in its settings is touched: not its
+  // look, nor when that was last changed.
+  let accountSettings = remoteState.settings;
+  let cleaned = null; // the account's settings without them, as they're stored
+  if ((holdsNotes(merged.settings) || holdsNotes(accountSettings))
+    && await isNoCoach(c, uid, [...(merged.players ?? []), ...(remoteState.players ?? [])])) {
+    merged = { ...merged, settings: withoutNotes(merged.settings) };
+    if (holdsNotes(accountSettings)) {
+      accountSettings = withoutNotes(accountSettings);
+      cleaned = { value: withoutNotes(remoteDocs.settings), at: remoteDocs.settingsAt };
+    }
+  }
+
   // Whether this sync's settings are the account's news.
   //
   // A device signing in with a look of its own keeps it (see mergeSettings) —
@@ -794,7 +837,7 @@ async function syncOnce(localState, { onProgress, inbound = [], coachNames = {} 
   // copy is actually different.
   const remoteHasSettings = Boolean(remoteState.settings && Object.keys(remoteState.settings).length);
   const localLook = hashOf(JSON.stringify(localState.settings ?? {}));
-  const differsFromAccount = !same(merged.settings ?? {}, remoteState.settings ?? {});
+  const differsFromAccount = !same(merged.settings ?? {}, accountSettings ?? {});
   let writeSettings = differsFromAccount;
   let settingsDiverged = Boolean(meta.settingsDiverged);
   if (meta.settingsHash == null && remoteHasSettings && differsFromAccount) {
@@ -833,7 +876,8 @@ async function syncOnce(localState, { onProgress, inbound = [], coachNames = {} 
   const docs = await toCloud(merged, upload);
   await Promise.all(uploads);
   const { hashes, written, deleted } = await push(
-    c, uid, docs, meta, goneHere, me, extraSets, remoteDocs.seen, writeSettings,
+    c, uid, docs, meta, goneHere, me, extraSets, remoteDocs.seen,
+    writeSettings ? { value: docs.settings, at: Date.now() } : cleaned,
     Boolean(remoteDocs.fromServer && remoteDocs.seen['singletons/lists'] !== ABSENT && !remoteDocs.lists?.order),
   );
 
@@ -867,7 +911,7 @@ async function syncOnce(localState, { onProgress, inbound = [], coachNames = {} 
   // Only now, with the push committed: this is what the cloud holds, so it's
   // what the next sync measures both sides' changes against — for the state
   // stamped with this generation, and no other.
-  const gen = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const gen = generation(uid, Math.random().toString(36).slice(2) + Date.now().toString(36));
   await writeMeta(uid, next);
   await writeBaseline(uid, merged, gen);
   await set(OWNER_KEY, uid);
