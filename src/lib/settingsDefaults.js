@@ -84,7 +84,8 @@ export const DEFAULT_SETTINGS = {
 // still a fresh install to its first sync (lib/cloud/sync.js).
 export const APP_NOTES = ['kidArtDone'];
 
-// The keys to the AI services (Scan, a review reworded for a student): typed
-// by one person and charged to them. They go wherever that person's account
-// goes, and never into anybody else's (lib/cloud/sync.js).
-export const AI_KEYS = ['anthropicKey', 'geminiKey'];
+// The keys one person typed in: to the AI services, which charge them for it
+// (Scan, a review reworded for a student), and to Lichess's opening explorer
+// (which has no default above). They go wherever that person's account goes,
+// and never into anybody else's (lib/cloud/sync.js).
+export const OWN_KEYS = ['anthropicKey', 'geminiKey', 'lichessToken'];

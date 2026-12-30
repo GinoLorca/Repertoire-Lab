@@ -114,7 +114,10 @@ export default function Inbox() {
   // the sync — it doesn't wait here to be clicked, and it doesn't ring the
   // bell. A game from anyone else does wait: it's a stranger offering to put
   // something in this account, and that's the student's call.
-  const activeCoaches = new Set(links.filter((l) => l.status === 'active').map((l) => l.coachUid));
+  // (A closed account has none, whoever opened it before it was: lib/cloud/closed.)
+  const activeCoaches = new Set(cloud.closed ? [] : links.filter((l) => l.status === 'active').map((l) => l.coachUid));
+  const shut = Boolean(cloud.closed && cloud.closedLive);
+  const hasStudents = (state?.players ?? []).some((p) => p.kind === 'student');
   // A coach's review (v2) is never offered for accepting: it's applied from a
   // linked coach, and one from anyone else is simply not shown.
   // A big send comes in parts, and is one thing here (joinParts).
@@ -172,6 +175,8 @@ export default function Inbox() {
           setOpen((o) => !o);
           waiting.filter((d) => !d.readAt).flatMap(deliveryIds).forEach((id) => markRead(id).catch(() => {}));
           if (links.length) markSeen(links.map((l) => l.id));
+          // (The server's rules may have been published since it was asked.)
+          if (cloud.closed && !shut) cloud.askClosedLive();
         }}
       >
         <BellIcon size={17} />
@@ -187,23 +192,25 @@ export default function Inbox() {
               <div key={l.id} className={`inbox-item${seen.has(l.id) ? ' done' : ' unread'}`}>
                 <div className="inbox-head">
                   <strong>{l.coachName || 'A coach'}</strong>
-                  <span className="practiced-pill"><CheckIcon size={12} /> Linked</span>
+                  {!shut && <span className="practiced-pill"><CheckIcon size={12} /> Linked</span>}
                 </div>
                 <div className="muted-note">
-                  Can see your games, repertoire and ratings, and can add games to your Games — marked
-                  “Added by …”. Can't change anything you've edited, or delete anything. Until you end it.
+                  {shut
+                    ? 'Opened your account before it was closed. They can’t see anything in it now, or add anything to it.'
+                    : `Can see your games, repertoire${hasStudents ? ', ratings and students' : ' and ratings'}, and can add games to your Games — marked
+                  “Added by …”. Can't change anything you've edited, or delete anything. Until you end it.`}
                 </div>
                 <div className="settings-row">
                   <button
                     className="small ghost"
                     disabled={busy === l.id}
                     onClick={async () => {
-                      if (!window.confirm(`Stop letting ${l.coachName || 'this coach'} see your account?`)) return;
+                      if (!shut && !window.confirm(`Stop letting ${l.coachName || 'this coach'} see your account?`)) return;
                       setBusy(l.id);
                       try { await endLink(l.id); } finally { setBusy(null); }
                     }}
                   >
-                    End link
+                    {shut ? 'Remove' : 'End link'}
                   </button>
                 </div>
               </div>

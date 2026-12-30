@@ -1018,7 +1018,7 @@ export default function SettingsView({ tab: routeTab, onTabChange }) {
         <p className="hint">
           Lichess has started refusing anonymous explorer requests (a 401). Paste a personal API
           token from lichess.org → Preferences → API access tokens to use it again. No scopes are
-          needed; it is stored on this device only.
+          needed. The token stays with you: on this device, and on your others once you’re signed in.
         </p>
         <input
           type="text"

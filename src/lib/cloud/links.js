@@ -6,13 +6,16 @@
 // A coach opens a link by account name and it's live immediately — no
 // approval step, so adding a student who already has their own account is
 // as fast as typing their name. The one protection left on the student's
-// side is that they can always end it. The link's id is fixed to
+// side is that they can always end it. An account that's closed can't be
+// opened at all: a coach's own (closed.js). The link's id is fixed to
 // `${coachUid}_${studentUid}`, so there's exactly one per pair. Firestore's
 // rules are what actually grant the read access; this file only ever asks
-// for it, it doesn't enforce it.
+// for it, it doesn't enforce it. (They grant what's read here and no more: a
+// new kind of document read here needs a line there.)
 import { cloud } from './app';
 import { findByScreenName, loadProfile } from './profile';
 import { fromCloud, decodeFromStore } from './shape';
+import { rulesLive } from './rules';
 
 const linkId = (coachUid, studentUid) => `${coachUid}_${studentUid}`;
 
@@ -95,8 +98,12 @@ export async function addLinkedStudent(coach, studentAccountName) {
       // raw message is "Missing or insufficient permissions", which reads as
       // "you're not allowed" when it actually means "the rules in Firebase
       // aren't the ones in this repo" — see the note at the top of
-      // firebase/firestore.rules.
+      // firebase/firestore.rules. With the right ones live, it means that
+      // this account is closed.
       if (err?.code === 'permission-denied') {
+        if (await rulesLive()) {
+          throw new Error('That account is closed, so nobody can open it. If it’s a student’s, they can open it to you in their Settings → Account.');
+        }
         throw new Error('Firebase refused that. The link rules published to this project are missing or out of date — run `npm run deploy:rules`, or paste firebase/firestore.rules into the Firebase console.');
       }
       throw err;

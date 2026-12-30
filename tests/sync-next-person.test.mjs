@@ -1,15 +1,15 @@
 // What stays with the account it belongs to when somebody else signs in on
-// the same device: the keys to the AI services one person pays for, and a
-// coach's private notes about games and students. And the notes that went
-// along before, taken out of a student's account again. Whole devices, the
-// real sync.
+// the same device: the keys one person typed in (to the AI services they pay
+// for, to Lichess's opening explorer), and a coach's private notes about games
+// and students. And the notes that went along before, taken out of a student's
+// account again. Whole devices, the real sync.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { syncNow } from '../src/lib/cloud/sync.js';
 import { foldInFlight } from '../src/lib/cloud/merge3.js';
 import { accountOf, generation } from '../src/lib/cloud/whose.js';
 import { stampChanges, STAMPS } from '../src/lib/settingStamps.js';
-import { DEFAULT_SETTINGS, APP_NOTES, AI_KEYS } from '../src/lib/settingsDefaults.js';
+import { DEFAULT_SETTINGS, APP_NOTES, OWN_KEYS } from '../src/lib/settingsDefaults.js';
 import { NOTES } from '../src/lib/duet/joining.js';
 import {
   asDevice, resetServer, server, signInAs, cloud, log,
@@ -34,10 +34,11 @@ const library = (settings, { openings = [], players = [] } = {}) => ({
 });
 
 // (Not the shape of a real key: made up, and nothing that looks like one.)
-const KEYS = { anthropicKey: 'coachs-claude-key', geminiKey: 'coachs-gemini-key' };
+const KEYS = { anthropicKey: 'coachs-claude-key', geminiKey: 'coachs-gemini-key', lichessToken: 'coachs-explorer-token' };
+const empty = (key) => DEFAULT_SETTINGS[key]; // as if nobody had typed one
 const MARKS = { r_g1: { a: 50, s: '0a1b2c3d', x: 60, t: 61, c: 'RevAAAA1/Chap0001', n: 'aaaa1' } };
 const NOTED = { duetGames: MARKS, duetNext: { st1: 70 }, levelNotes: { st1: 'Knows forks.' } };
-const PRIVATE = ['coachs-claude-key', 'coachs-gemini-key', 'Knows forks', 'RevAAAA1'];
+const PRIVATE = ['coachs-claude-key', 'coachs-gemini-key', 'coachs-explorer-token', 'Knows forks', 'RevAAAA1'];
 const coachsCards = () => [card('me', 'Coach', 'self'), card('st1', 'Student One', 'student')];
 // The keys typed before settings kept the time they were changed, or since.
 const coachsLibrary = ({ stamped = true } = {}) => {
@@ -68,8 +69,8 @@ for (const stamped of [true, false]) {
     assert.equal(settingsOf('coach').anthropicKey, KEYS.anthropicKey, 'the coach’s own account has it');
 
     signInAs('anna'); here = await sync('classroom', here);
-    for (const key of AI_KEYS) {
-      assert.equal(here.settings[key], '', `on the device: ${key} is empty`);
+    for (const key of OWN_KEYS) {
+      assert.equal(here.settings[key], empty(key), `on the device: ${key} is empty`);
       assert.ok(!settingsOf('anna')[key], `in the account: ${key} is empty`);
       assert.equal(here.settings[STAMPS]?.[key], undefined, 'and nothing says it was ever changed');
     }
@@ -86,13 +87,13 @@ for (const stamped of [true, false]) {
     let here = await coachsDevice({ stamped });
     for (let turn = 1; turn <= 2; turn += 1) {
       signInAs('ben'); here = await sync('classroom', here);
-      for (const key of AI_KEYS) assert.equal(here.settings[key], '');
+      for (const key of OWN_KEYS) assert.equal(here.settings[key], empty(key));
       here = await sync('classroom', change(here, { volume: turn / 10 }));
       assert.equal(settingsOf('ben').volume, turn / 10, 'their settings went up');
       nothingOfTheCoachs(everything('ben'), `their account, turn ${turn}`);
 
       signInAs('coach'); here = await sync('classroom', here);
-      for (const key of AI_KEYS) {
+      for (const key of OWN_KEYS) {
         assert.equal(here.settings[key], KEYS[key], `turn ${turn}: the coach’s again, on the device`);
         assert.equal(settingsOf('coach')[key], KEYS[key], `turn ${turn}: and never gone from the account`);
       }
@@ -157,7 +158,7 @@ test('a setting touched while that first sync runs doesn’t bring the last pers
     // (as the store takes a sync's result: folded over what was done meanwhile)
     const landed = foldInFlight(started, change(started, { volume: 0.2 }), synced);
     assert.equal(landed.settings.volume, 0.2, 'what was touched stays touched');
-    for (const key of AI_KEYS) assert.equal(landed.settings[key], '', `${uid}, on the device: ${key}`);
+    for (const key of OWN_KEYS) assert.equal(landed.settings[key], empty(key), `${uid}, on the device: ${key}`);
     for (const key of NOTES) assert.equal(landed.settings[key], undefined, `${uid}, on the device: ${key}`);
     const here = await sync('classroom', landed);
     assert.equal(settingsOf(uid).volume, 0.2);

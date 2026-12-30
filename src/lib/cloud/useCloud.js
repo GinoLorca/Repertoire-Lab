@@ -11,6 +11,7 @@ import { watchInbox, eligibleGameDelivery } from './share';
 import { eligibleReviewDelivery } from './reviews';
 import { watchStudentLinks } from './links';
 import { recordDevice } from './devices';
+import { useClosed } from './useClosed';
 
 // What sync cares about: lib/cloud/fingerprint.js (syncableHash) — read piece
 // by piece, so a change re-reads only what it replaced.
@@ -79,6 +80,10 @@ function useCloudEngine() {
   // localStorage so a yes survives a reload before the sync gets to it.
   const consented = useRef(readConsented());
   const refreshInbound = useRef(() => {});
+  // Whether anybody can open this account (closed.js).
+  const {
+    known: closedKnown, closed, live: closedLive, settle: settleClosed, choose: chooseClosed, askLive: askClosedLive,
+  } = useClosed(user);
 
   useEffect(() => {
     if (!cloudConfigured) return undefined;
@@ -179,6 +184,7 @@ function useCloudEngine() {
       // but not yet rendered could be missed and then overwritten by the
       // hydrate queued behind it.
       dispatch({ type: 'syncResult', started, synced: result.state });
+      settleClosed(result.state); // (a coach's account closes by itself)
       // What the cloud now holds, not what's on screen: if local work was
       // folded in above, the hashes differ and the quiet timer sends it.
       lastHash.current = syncableHash(result.state);
@@ -211,7 +217,7 @@ function useCloudEngine() {
         setTimeout(() => run(), 0);
       }
     }
-  }, [dispatch]);
+  }, [dispatch, settleClosed]);
 
   // Four ways a sync starts, and only one of them involves a person:
   //   · signing in
@@ -290,12 +296,15 @@ function useCloudEngine() {
   // The student's side of linked games. Two listeners — which coaches have
   // an active link to this account, and what's been delivered to it — and
   // any game delivery from one of those coaches (or accepted by hand) that
-  // this device hasn't seen yet starts a sync, which applies it.
+  // this device hasn't seen yet starts a sync, which applies it. A closed
+  // account has no coaches, whoever opened it before it was.
   useEffect(() => {
-    if (!user) return undefined;
+    if (!user || !closedKnown) return undefined;
+    let gone = false;
     let coaches = new Set();
     let items = [];
     const refresh = () => {
+      if (gone) return;
       const eligible = items.filter((d) => eligibleGameDelivery(d, coaches, consented.current)
         || eligibleReviewDelivery(d, coaches));
       const known = new Set(inbound.current.map((d) => d.id));
@@ -305,18 +314,22 @@ function useCloudEngine() {
     let stopLinks = () => {};
     let stopInbox = () => {};
     watchStudentLinks(user.uid, (links) => {
-      const active = links.filter((l) => l.status === 'active');
+      if (gone) return;
+      const active = closed ? [] : links.filter((l) => l.status === 'active');
       coaches = new Set(active.map((l) => l.coachUid));
       // Who a review is from, as the link says — not as the sender wrote it.
       coachNames.current = Object.fromEntries(active.map((l) => [l.coachUid, l.coachName ?? '']));
       refresh();
-    }).then((fn) => { stopLinks = fn; });
-    watchInbox(user.uid, (list) => { items = list; refresh(); }).then((fn) => { stopInbox = fn; });
+      settleClosed(); // (the last one who had it open may be gone)
+    }).then((fn) => { if (gone) fn(); else stopLinks = fn; });
+    watchInbox(user.uid, (list) => { items = list; refresh(); })
+      .then((fn) => { if (gone) fn(); else stopInbox = fn; });
     refreshInbound.current = refresh;
     return () => {
+      gone = true;
       stopLinks(); stopInbox(); inbound.current = []; refreshInbound.current = () => {};
     };
-  }, [user, run]);
+  }, [user, run, closedKnown, closed, settleClosed]);
 
   // "Add to my Games" on a game from someone the student isn't linked to.
   const acceptGameDelivery = useCallback((id) => {
@@ -381,6 +394,13 @@ function useCloudEngine() {
     clearCoachApplied: () => setCoachApplied([]),
     acceptGameDelivery,
     isGameConsented: (id) => consented.current.has(id),
+    // Whether nobody can open this account (null: nothing decided, once
+    // that's known), whether the server goes by it yet, and its owner's say.
+    closedKnown,
+    closed,
+    closedLive,
+    chooseClosed,
+    askClosedLive,
   };
 }
 
@@ -453,6 +473,11 @@ const OFF = {
   clearCoachApplied: () => {},
   acceptGameDelivery: () => {},
   isGameConsented: () => false,
+  closedKnown: false,
+  closed: null,
+  closedLive: null,
+  chooseClosed: async () => {},
+  askClosedLive: async () => {},
 };
 
 // What any screen reads: sign-in state and how the last sync went. Outside a

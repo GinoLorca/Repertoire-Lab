@@ -21,7 +21,7 @@ import {
 } from './shape';
 import { makeInlineStore } from './blobs';
 import { accountOf, generation } from './whose';
-import { DEFAULT_SETTINGS, APP_NOTES, AI_KEYS } from '../settingsDefaults';
+import { DEFAULT_SETTINGS, APP_NOTES, OWN_KEYS } from '../settingsDefaults';
 import { settleSettings, takeAsIn } from '../settingStamps';
 import {
   joinNotes, holdsNotes, withoutNotes, NOTES,
@@ -51,11 +51,11 @@ const OWNER_KEY = 'repertoire-lab-library-owner';
 // Where a library is set aside when a different account signs in here.
 export const STASH_PREFIX = 'repertoire-lab-stash:';
 
-// The settings that are one person's own rather than a device's: the keys to
-// the AI services they pay for, and a coach's private notes about games and
-// students. A device keeps its look when somebody else signs in on it; these
-// stay with their account.
-const OWN = [...AI_KEYS, ...NOTES];
+// The settings that are one person's own rather than a device's: the keys
+// they typed in (to the AI services they pay for, to Lichess's explorer), and
+// a coach's private notes about games and students. A device keeps its look
+// when somebody else signs in on it; these stay with their account.
+const OWN = [...OWN_KEYS, ...NOTES];
 
 const emptyMeta = () => ({ ids: {}, hashes: {}, settingsHash: null, lastSync: null });
 

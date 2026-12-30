@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { useStore } from '../store';
 import { useCloud } from '../lib/cloud/useCloud';
 import { BUILD, watchDevices } from '../lib/cloud/devices';
 import { signIn, signUp, sendReset, authMessage } from '../lib/cloud/auth';
 import {
   claimScreenName, loadProfile, screenNameProblem, setRealName,
 } from '../lib/cloud/profile';
+import { accountOf } from '../lib/cloud/whose';
+import { isCoachSide } from '../lib/duet/coach';
 
 const when = (ms) => {
   if (!ms) return 'never';
@@ -254,8 +257,66 @@ export default function AccountSection() {
         Pick one and save the name to record it. It only changes what the app offers you —
         a coach gets a Send button, a student gets the bell. Either can do both.
       </p>
+      <WhoCanOpen uid={user.uid} me={profile} />
       {error && <p className="hint" style={{ color: 'var(--red)' }}>{error}</p>}
       {note && <p className="hint" style={{ color: 'var(--green)' }}>{note}</p>}
+    </>
+  );
+}
+
+// Who can open this account by its name (lib/cloud/closed). Said to a coach,
+// and wherever it has been decided; a student's stays open to their coach, and
+// the bell shows who has it open.
+function WhoCanOpen({ uid, me }) {
+  const { state } = useStore();
+  const {
+    closedKnown, closed, closedLive, chooseClosed, askClosedLive,
+  } = useCloud();
+  const players = accountOf(state) === uid ? state.players : [];
+  const seen = isCoachSide(null, players) ? 'your games, your openings and your students' : 'your games and your openings';
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Asked again on every visit: the rules may have been published since.
+  useEffect(() => { if (closed) askClosedLive(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!closedKnown || (closed === null && !isCoachSide(me, players))) return null;
+  const act = (what) => async () => {
+    setBusy(true); setFailed(false);
+    try { await what(); } catch { setFailed(true); } finally { setBusy(false); }
+  };
+  const open = () => window.confirm(`Let any coach who types your account name open your account? They could see ${seen}.`)
+    && act(() => chooseClosed(false))();
+  return (
+    <>
+      <div className="settings-row" style={{ marginTop: 18 }}>
+        <span><strong>Who can open your account</strong></span>
+      </div>
+      {!closed && (
+        <p className="hint">
+          <strong>Any coach who types your account name.</strong> They can see {seen}.
+        </p>
+      )}
+      {closed && closedLive === true && (
+        <p className="hint">
+          <strong>Nobody.</strong> A coach opens a student’s account by typing its name. Yours is
+          closed to that.
+        </p>
+      )}
+      {closed && closedLive === false && (
+        <p className="hint">
+          <strong>Not closed yet.</strong> The new rules still have to be published in Firebase.
+        </p>
+      )}
+      {closed && closedLive === null && (
+        <p className="hint">Your account is closed. Whether Firebase goes by that yet can’t be checked right now.</p>
+      )}
+      <div className="settings-row">
+        {!closed && <button disabled={busy} onClick={act(() => chooseClosed(true))}>Close my account</button>}
+        {closed && closedLive !== true && <button disabled={busy} onClick={act(askClosedLive)}>Check again</button>}
+        {closed && closedLive === true && (
+          <button className="small ghost" disabled={busy} onClick={open}>Let a coach open it</button>
+        )}
+      </div>
+      {failed && <p className="hint" style={{ color: 'var(--red)' }}>That didn’t go through. Check your connection and try again.</p>}
     </>
   );
 }

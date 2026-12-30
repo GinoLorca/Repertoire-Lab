@@ -790,8 +790,8 @@ function PlayerPage({
           <div className="scope-card" style={{ cursor: 'default', background: 'var(--card)', display: 'block' }}>
             {access === 'no-access' && (
               <p className="hint" style={{ margin: '0 0 6px' }}>
-                Can't see {player.name}'s account right now — the link may have ended. Nothing has been
-                removed from this card.
+                Can't see {player.name}'s account right now — the link may have ended, or their account
+                is closed (their Settings → Account says so). Nothing has been removed from this card.
               </p>
             )}
             {cardOnly.length > 0 && (
