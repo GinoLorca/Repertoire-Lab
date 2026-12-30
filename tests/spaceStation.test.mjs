@@ -1,5 +1,6 @@
-// Outer Space's sky (Chess Arcade 657890f, 2026-12-29): the space station over the live Earth, its glass board, the choice in
-// Settings. (Its pieces, their tint and their glow: tests/pieceRender.test.mjs.) The look itself was checked in a browser.
+// Outer Space's sky (Chess Arcade's, 2026-12-29, the bigger station): the space station over the live Earth, its flight, its
+// glass board, the choice in Settings. (Its pieces, their tint and their glow: tests/pieceRender.test.mjs.) The look itself was
+// checked in a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -79,11 +80,85 @@ test('its stylesheet touches Outer Space alone, and rests without the sky', () =
   assert.ok(!read('src/styles.css').includes('data-os'), 'nothing of it in the stylesheet everybody loads');
 });
 
+test('its flight: never behind glass or words, and once a round all of it in view', () => {
+  // the sums by themselves (they need no page), against made-up screens: columns of cards, or cards anywhere, some of them glass
+  const code = page.slice(page.indexOf('const OS_EYE'), page.indexOf('// over from one place to another'));
+  const { osWindow, osPose, osReach, osMost } = new Function(`${code}; return { osWindow, osPose, osReach, osMost };`)();
+  let seed = 7, shown = 0;
+  const any = (a, b) => { seed = (seed * 16807) % 2147483647; return a + ((b - a) * seed) / 2147483647; };
+  for (let n = 0; n < 300; n++) {
+    const W = Math.round(any(320, 2600)), H = Math.round(any(340, 1500)), boxes = [];
+    // as osTaken gives them: with 9 px of air around, then: a small button in a corner? glass (or words)?
+    const add = (x, y, w, h, small, glass) => boxes.push([x - 9, y - 9, x + w + 9, y + h + 9, 0, 0, +small, +glass]);
+    if (n % 2) {
+      const w = any(0.3, 0.97) * W, x = any(0, 1) < 0.7 ? (W - w) / 2 : any(0, W - w);
+      for (let y = any(0, 90); y < H;) {
+        const h = any(40, 420), k = Math.ceil(any(0, 3));
+        for (let i = 0; i < k; i++) add(x + (w / k) * i, y, w / k - 8, h, false, any(0, 1) < 0.2);
+        y += h + any(4, 40);
+      }
+    } else for (let k = any(1, 9); k > 0; k--) add(any(-40, W - 30), any(-40, H - 20), any(30, W * 0.8), any(16, H * 0.8), false, any(0, 1) < 0.35);
+    if (any(0, 1) < 0.6) add(W - 60, 12, 44, 44, true, true);
+    if (any(0, 1) < 0.5) add(any(8, W - 170), H - 56, 150, 40, true, true);
+    const room = osWindow(boxes, W, H, 5, H - 5), at = `screen ${n}, ${W}x${H}`;
+    if (!room) continue;      // nowhere free on it: the station isn't shown
+    shown++;
+    assert.ok(room.far > 0 && room.far <= room.near && room.near <= osMost(W), `${at}: ${room.near} px close by, ${room.far} far back`);
+    for (let t = 0; t < 184; t++) {      // two rounds, second by second
+      const p = osPose(room, t), r = osReach(p[2], p[3], p[4]), s = t % 92;
+      assert.ok(p.every(Number.isFinite), `${at}, second ${t}: ${p}`);
+      const [x0, y0, x1, y1] = [p[0] + r[0], p[1] + r[1], p[0] + r[2], p[1] + r[3]];
+      const over = (b, air) => b[0] < x1 - air && b[2] > x0 + air && b[1] < y1 - air && b[3] > y0 + air;
+      assert.ok(!boxes.some((b) => b[7] && !b[6] && over(b, 9.2)), `${at}, second ${t}: behind glass`);
+      if (s < 57 || s > 69) continue;
+      assert.ok(x0 > -1 && y0 > -1 && x1 < W + 1 && y1 < H + 1, `${at}, second ${t}: not all of it in view`);
+      assert.ok(!boxes.some((b) => over(b, 9.5)), `${at}, second ${t}: something in front of it`);
+    }
+  }
+  assert.ok(shown > 150, `${shown} of 300 screens had room for it`);
+});
+
+test('on a screen full of cards all of it stands in a clear spot between them', () => {
+  const code = page.slice(page.indexOf('function osClear('), page.indexOf('// ---- The station, close by')) + page.slice(page.indexOf('const OS_EYE'), page.indexOf('// over from one place to another'));
+  const { osWindow, osNook, osPose, osReach } = new Function('OS', 'osBoard', `${code}; return { osWindow, osNook, osPose, osReach };`)({ edge: 700 }, () => false);
+  // an iPad held upright: a title with a clear spot at its right, and cards from edge to edge under it
+  const boxes = [[0, 0, 834, 64, 0, 0, 0, 0], [20, 80, 420, 140, 0, 0, 0, 1], [0, 148, 834, 1190, 0, 0, 0, 0]];
+  assert.equal(osWindow(boxes, 834, 1194, 5, 1189), null, 'no window at an edge');
+  const room = osNook(boxes, 834, 1194, 5, 1189);
+  assert.ok(room.near > 112 && room.near <= 120, `as large as fits: ${room.near}`);
+  for (let t = 0; t < 184; t += 0.5) {
+    const p = osPose(room, t), o = osReach(p[2], p[3], p[4]);
+    assert.ok(p[0] + o[0] > 420 && p[0] + o[2] < 834 && p[1] + o[1] > 64 && p[1] + o[3] < 148, `second ${t}`);
+  }
+  // nothing clear but a sliver over the clouds: rather none than a smudge
+  assert.equal(osNook([[0, 0, 834, 1100, 0, 0, 0, 0], [0, 1152, 834, 1194, 0, 0, 0, 0]], 834, 1194, 5, 1189), null);
+});
+
+test('its flight over to another screen: one movement, and not seen on its way behind a board', () => {
+  const code = page.slice(page.indexOf('const OS_EYE'), page.indexOf('// looks after its way'));
+  const OS = { most: 1300, room: null, ways: null }, clock = { now: () => 0 };
+  const { osWindow, osPose, osCss, osGlide } = new Function('OS', 'performance', `${code}; return { osWindow, osPose, osCss, osGlide };`)(OS, clock);
+  let plays = [];
+  const part = (name) => ({ style: {}, querySelector: () => part('small'), animate: (frames, how) => { plays.push({ name, frames, ...how }); return { cancel() {} }; } });
+  const board = [420, 60, 1110, 800, 0, 0, 0, 1], from = [150, 200, 240, 3, 0], start = 2 * 92 - 2.8;
+  OS.room = osWindow([board], 1512, 900, 5, 895);
+  const at = (s) => plays[0].frames.find((f) => Math.abs(f.offset * 60 - s) < 1e-6)?.transform;
+  osGlide(part('fly'), start, { p: from, ms: 2800, ease: 0, seen: '1', glass: [board] });
+  assert.equal(at(0), osCss(from, 1300), 'it sets out from where it was');
+  for (const s of [3, 10, 45, 60]) assert.equal(at(s), osCss(osPose(OS.room, start + s), 1300), `${s} seconds on it is where it should be`);
+  assert.equal(plays.filter((p) => p.name === 'fly' && p.frames.some((f) => f.transform)).length, 1, 'one on top of another the browser would move itself, picture by picture');
+  const veil = plays.find((p) => p.name === 'fly' && p.frames.some((f) => 'opacity' in f)).frames.map((f) => Number(f.opacity));
+  assert.ok(Math.min(...veil) === 0 && veil.at(-1) === 1, `gone behind the board, and back: ${veil}`);
+  plays = []; osGlide(part('fly'), start + 40);
+  assert.equal(plays.length, 2, 'the next minute: the station and the small picture over it');
+});
+
 test('its pictures: there, small, kept for offline with the rest', () => {
   const dir = new URL('../public/themes/outerspace/', import.meta.url);
   const files = readdirSync(dir).filter((f) => !f.startsWith('.')).sort();
   assert.deepEqual(files, ['earth.webp', 'moon.webp', 'stars.svg', 'station.webp']);
-  assert.ok(files.reduce((n, f) => n + statSync(new URL(f, dir)).size, 0) < 300e3);
+  // most of it is the station, 2,400 dots wide: it passes close by up to 1,300 px wide, and an iPad draws two dots to a px
+  assert.ok(files.reduce((n, f) => n + statSync(new URL(f, dir)).size, 0) < 600e3);
   for (const f of files) assert.ok(page.includes(`}${f}`) || sky.includes(`/themes/outerspace/${f}`), f);
   // the stand-in Earth is for the day there is no network, so it has to be on the device already
   assert.ok(!read('scripts/precache.mjs').includes('themes\\/outerspace'), 'pinned for offline');
