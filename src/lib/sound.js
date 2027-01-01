@@ -271,7 +271,7 @@ export const SKIN_SOUNDS = {
   // Grand Theft: the user's own recordings (2026-12-07), the same files as Chess Arcade 6eb02dc's: move, capture (the
   // engine blower), castle, check, promotion, the match's start for a session, and one sound for checkmate that is a
   // won game's too (Chess Arcade's win), so it marks a finished line here. Check plays alone on a checking move.
-  // All of them 2 dB louder since 2026-12-30, to be heard over music.
+  // Made louder to be heard over music: 2 dB on 2026-12-30, 3 dB more on 2026-12-31 (the start 5).
   neon: {
     move: '/sounds/themes/neon/move.mp3',
     capture: '/sounds/themes/neon/capture.mp3',
